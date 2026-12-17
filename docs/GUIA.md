@@ -295,8 +295,14 @@ move os itens para uma pasta oculta no mesmo disco (`.ps4dm-trash`), e eles some
 3. Toque em **Instalar** e confirme. Funciona com o PKG no armazenamento do PS4 (`/data/...`) e também no
    SSD/HD externo, direto de lá, sem cópia. O jogo é instalado no armazenamento do PS4; a página mostra o
    espaço livre dele. O progresso aparece na página e na TV.
-4. **Se o PS4 recusar** (aparece "Falha ao instalar" com um código): se for um update, instale antes o
-   jogo base. Se ainda assim recusar, use o **GoldHEN → Debug Settings → Package Installer**.
+4. **Vários de uma vez (jogo + update + DLCs):** na aba **Arquivos**, entre na pasta, marque todos os `.pkg` e
+   toque em **Instalar**. Eles entram numa fila e instalam um depois do outro, do maior para o menor (o jogo antes
+   das DLCs). A página mostra "(mais N na fila)".
+   - **Se o PS4 recusar:**
+     - "provavelmente já está instalado": é isso mesmo, já estava lá;
+     - "a DLC não entrou": instale o jogo antes e depois a DLC de novo;
+     - "Falha ao instalar" com um código: se for um update, instale antes o jogo base. Se ainda assim recusar,
+       use o **GoldHEN → Debug Settings → Package Installer**.
 5. **Renomear pelo nome do jogo:** troca um nome como `[SPSX]-Nine.Parchments-CUSA05984-...pkg` por
    `Nine Parchments [CUSA05984] v1.00.pkg`, mais fácil de achar no Package Installer. Só aparece quando
    o nome do arquivo é diferente do nome do jogo.

@@ -106,6 +106,14 @@ int pkg_probe_install_busy(void)
 static char g_pkg_state_dir[200];
 static volatile int g_pkg_installing; /* one install at a time */
 
+/* 0.16.50: the installs asked while one runs wait in a queue. They were dropped ("an install is already running"),
+ * which went unnoticed while each install "finished" in 2 s; now that an install is followed to its real end, a
+ * row of DLCs asked one after the other lost all but the first (17/12). */
+#define INSTALL_QUEUE 64
+static pthread_mutex_t g_iq_lock = PTHREAD_MUTEX_INITIALIZER;
+static char g_iq[INSTALL_QUEUE][256];
+static int g_iq_n;
+
 void pkg_install_init(const char *state_dir)
 {
     if (state_dir) snprintf(g_pkg_state_dir, sizeof(g_pkg_state_dir), "%s", state_dir);
@@ -126,10 +134,49 @@ static void install_json_write(const char *name, const char *state, int percent,
         if (*p == '"' || *p == '\\') fputc('\\', f);
         if ((unsigned char)*p >= 0x20) fputc(*p, f);
     }
-    fprintf(f, "\",\"state\":\"%s\",\"percent\":%d,\"error\":%u,\"ts\":%lld}\n", state, percent, err_code,
-            (long long)time(NULL));
+    /* queued: how many more installs wait their turn (0.16.51), so the page follows a whole row of PKGs */
+    fprintf(f, "\",\"state\":\"%s\",\"percent\":%d,\"error\":%u,\"queued\":%d,\"ts\":%lld}\n", state, percent,
+            err_code, g_iq_n, (long long)time(NULL));
     fclose(f);
     rename(tmp, fin);
+}
+
+/* 0.16.51: a DLC that BGFT calls finished can still have been thrown away by the PS4 without an error (17/12: 12 Bleach
+ * DLCs sent before the game was installed all "finished" in 4 s and none was there). For a DLC (pkg content type 0x1B
+ * or 0x1C), finished means /user/addcont/<title>/<label>/ac.pkg exists. Returns 1 there, 0 missing, -1 not a DLC. */
+static int dlc_landed(const char *pkg)
+{
+    unsigned char h[0x80];
+    FILE *f = fopen(pkg, "rb");
+    if (!f) return -1;
+    size_t got = fread(h, 1, sizeof(h), f);
+    fclose(f);
+    if (got < sizeof(h) || memcmp(h, "\x7f" "CNT", 4) != 0) return -1;
+    unsigned type = (unsigned)h[0x74] << 24 | (unsigned)h[0x75] << 16 | (unsigned)h[0x76] << 8 | h[0x77];
+    if (type != 0x1B && type != 0x1C) return -1;
+    char cid[37];
+    memcpy(cid, h + 0x40, 36);
+    cid[36] = 0;
+    if (strlen(cid) != 36 || cid[6] != '-' || cid[19] != '-') return -1; /* JP0700-CUSA25090_00-BROS0ITMSCSET005 */
+    char ac[128];
+    snprintf(ac, sizeof(ac), "/user/addcont/%.9s/%.16s/ac.pkg", cid + 7, cid + 20);
+    for (int i = 0; i < 10; i++) { /* the folder can show up a moment after BGFT's last report */
+        if (access(ac, F_OK) == 0) {
+            log_line("pkg_probe: the DLC is there (%s)", ac);
+            return 1;
+        }
+        sleep(1);
+    }
+    log_line("pkg_probe: BGFT said finished but %s is not there -- the PS4 threw the DLC away (is the game installed?)", ac);
+    return 0;
+}
+
+/* done, or the DLC error (code 0xD1C0000E: ours, not the PS4's; the page explains it) */
+#define PS4DM_DLC_MISSING 0xD1C0000Eu
+static void install_done(const char *pkg, const char *name)
+{
+    if (dlc_landed(pkg) == 0) install_json_write(name, "error", 100, PS4DM_DLC_MISSING);
+    else install_json_write(name, "done", 100, 0);
 }
 
 static void step(const char *s)
@@ -360,7 +407,7 @@ static int bgft_install_local(const char *pkg_in)
                  * promoted). Treat as done rather than error. */
                 log_line("pkg_probe: getProgress rc=0x%x -- task no longer queued, treating as finished", rp);
                 finished = 1;
-                install_json_write(name, "done", 100, 0);
+                install_done(pkg_in, name);
                 break;
             }
             if (pr.errorResult != 0) {
@@ -383,7 +430,7 @@ static int bgft_install_local(const char *pkg_in)
             done_streak = all_done ? done_streak + 1 : 0;
             if (done_streak >= 2) {
                 log_line("pkg_probe: BGFT task reports complete (the whole pkg, two polls in a row)");
-                install_json_write(name, "done", 100, 0);
+                install_done(pkg_in, name);
                 finished = 1;
                 break;
             }
@@ -540,13 +587,6 @@ struct install_job {
     char path[256];
 };
 
-/* 0.16.50: the installs asked while one runs wait in a queue. They were dropped ("an install is already running"),
- * which went unnoticed while each install "finished" in 2 s; now that an install is followed to its real end, a
- * row of DLCs asked one after the other lost all but the first (17/12). */
-#define INSTALL_QUEUE 64
-static pthread_mutex_t g_iq_lock = PTHREAD_MUTEX_INITIALIZER;
-static char g_iq[INSTALL_QUEUE][256];
-static int g_iq_n;
 
 static void *install_thread(void *arg)
 {

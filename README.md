@@ -126,6 +126,8 @@ manda o link para o PS4) ou cole o link final que o navegador mostrou.
 - Verificado no console: RAR5 de 6,2 GB (janela de 32 MB) e RAR5 de 1,6 GB com senha.
 - **Senha pedida na hora:** se o compactado tiver senha e você não informou, a página pergunta; senha
   errada, ela avisa e pergunta de novo.
+- **Vários PKGs de uma vez (jogo + update + DLCs):** na aba **Arquivos**, marque todos e toque em
+  **Instalar**. Eles entram numa fila e instalam um depois do outro, do maior para o menor (o jogo antes das DLCs).
 - **PKG no SSD/HD externo:** o botão **Instalar** também funciona. O PS4 instala direto do disco externo,
   sem copiar para o console. Se for um update, instale antes o jogo base. Se o PS4 recusar, o
   **GoldHEN → Debug Settings → Package Installer** continua sendo a alternativa.

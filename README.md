@@ -23,7 +23,7 @@ arquivo, use o `.sha256` que está ao lado dele: `sha256sum -c PS4DM-<versão>.p
 Versão atual: **0.16.44**.
 
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
-- **Roteiros para vídeos tutoriais:** [`docs/ROTEIROS-VIDEO.md`](docs/ROTEIROS-VIDEO.md)
+  
 
 ## Em poucas palavras
 

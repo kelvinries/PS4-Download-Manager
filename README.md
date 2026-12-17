@@ -12,8 +12,9 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 > Baseado no **[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)**, criado por
 > **[jpemendonca](https://github.com/jpemendonca)**. Créditos completos no fim desta página.
 
-> ⚠️ **Testado só no console do autor: PS4 Pro com firmware 13.04 e GoldHEN.** Em outras firmwares e modelos
-> (Fat, Slim, outras versões do GoldHEN) o app **ainda não foi testado**. Pode funcionar, mas não há garantia.
+> ⚠️ **Testado em:** PS4 Pro com firmware **13.04** e GoldHEN (console do autor) e firmware **14.02** (console de
+> um usuário, desde a 0.16.53). Em outras firmwares e modelos o app **ainda não foi testado**. Pode funcionar,
+> mas não há garantia.
 > Se você testar, conte o modelo, a firmware e o resultado numa [Issue](../../issues/new/choose).
 
 ## ⬇️ Baixar
@@ -52,8 +53,9 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 | Celular ou PC **na mesma rede** do PS4 | É por onde você controla o app. |
 | **Conta no TorBox** (opcional, paga) | Baixa por você de sites que bloqueiam ou que são lentos, além de torrents e magnets. |
 
-> ⚠️ **Testado só no console do autor: PS4 Pro com firmware 13.04 e GoldHEN.** Em outras firmwares e modelos
-> (Fat, Slim, outras versões do GoldHEN) o app **ainda não foi testado**. Pode funcionar, mas não há garantia.
+> ⚠️ **Testado em:** PS4 Pro com firmware **13.04** e GoldHEN (console do autor) e firmware **14.02** (console de
+> um usuário, desde a 0.16.53). Em outras firmwares e modelos o app **ainda não foi testado**. Pode funcionar,
+> mas não há garantia.
 > Se você testar, conte o modelo, a firmware e o resultado numa [Issue](../../issues/new/choose).
 
 ## Como funciona
@@ -268,6 +270,6 @@ needs the app open.
   **GoldHEN → Debug Settings → Package Installer**. Open the app and browse to the address shown on the TV.
 - **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
   queue and settings stay.
-- **Tested only on** a PS4 Pro with firmware 13.04 and GoldHEN. Other firmwares and models are untested.
+- **Tested on** a PS4 Pro with firmware 13.04 and GoldHEN (the author's console) and on firmware 14.02 (a user's console, since 0.16.53). Other firmwares and models are untested.
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

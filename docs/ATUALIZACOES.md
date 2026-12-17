@@ -147,7 +147,8 @@ em diante, as próximas versões chegam pelo aviso.
 3. **Release title:** `PS4 Download Manager 0.16.54`.
 4. **Describe this release:** cole o `NOTAS.md` e ajuste. O cartão na página do app mostra esse texto, então
    escreva para o usuário, em frases curtas.
-5. Arraste para a caixa de anexos o `.pkg`, o `.pkg.sha256` e o `-source.zip`.
+5. Arraste para a caixa de anexos o `.pkg`, o `.pkg.sha256` e o `-source.zip`. Envie também **uma cópia do
+   `.pkg` com o nome `PS4DM.pkg`**: é ela que o link fixo `releases/latest/download/PS4DM.pkg` do README baixa.
 6. Espere todos os anexos terminarem de subir (barra cheia).
 7. Deixe **desmarcado** "Set as a pre-release". O app ignora pré-lançamentos e rascunhos.
 8. Deixe marcado **Set as the latest release**.

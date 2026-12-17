@@ -19,8 +19,14 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 
 ## ⬇️ Baixar
 
-Abra a **[última versão](../../releases/latest)** e baixe o `PS4DM-<versão>.pkg` (em *Assets*). Para conferir o
-arquivo, use o `.sha256` que está ao lado dele: `sha256sum -c PS4DM-<versão>.pkg.sha256`.
+- **Baixar o app (sempre a versão mais nova):** **[PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg)**
+- **Página da última versão** (novidades e todos os arquivos): **[releases/latest](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)**
+
+Esses dois links **nunca mudam**: levam sempre à versão atual. Para divulgar, use um deles. Links de versões
+antigas deixam de funcionar, porque só a versão atual fica publicada.
+
+O `PS4DM.pkg` e o `PS4DM-<versão>.pkg` são o mesmo arquivo. Para conferir, use o `.sha256` que está ao lado:
+`sha256sum -c PS4DM-<versão>.pkg.sha256`.
 
 Versão atual: **0.16.53**.
 
@@ -271,5 +277,6 @@ needs the app open.
 - **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
   queue and settings stay.
 - **Tested on** a PS4 Pro with firmware 13.04 and GoldHEN (the author's console) and on firmware 14.02 (a user's console, since 0.16.53). Other firmwares and models are untested.
+- **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

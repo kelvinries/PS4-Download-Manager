@@ -359,7 +359,10 @@ No card **Segurança**:
 
 ## 18. Atualizar o app
 
-### Pelo aviso (0.16.43 em diante)
+### Pelo aviso (0.16.45 em diante)
+
+> ⚠️ **Tem a 0.16.44 ou anterior?** Essas versões **não recebem o aviso**. Atualize uma única vez do jeito manual
+> (abaixo), com o [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg). Depois disso, as próximas chegam pelo aviso.
 
 Quando sai uma versão nova, o app avisa sozinho. Ele procura 20 segundos depois de abrir e depois a cada 6 horas.
 

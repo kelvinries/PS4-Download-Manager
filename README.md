@@ -179,7 +179,10 @@ Depois, instale o `.pkg` ou extraia o compactado pela aba **Arquivos** ou pela a
   "espaço livre desconhecido".
 
 ## Atualizar o app
-**Pelo aviso (0.16.44 em diante):**
+> ⚠️ **Tem a 0.16.44 ou anterior?** Essas versões **não recebem o aviso**. Atualize uma única vez do jeito manual
+> (abaixo), com o [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg). Depois disso, as próximas chegam pelo aviso.
+
+**Pelo aviso (0.16.45 em diante):**
 1. Quando sai uma versão nova, o PS4 mostra uma notificação e a página mostra o cartão
    **"Versão X disponível"**. Para procurar na hora, use **Opções → Procurar atualização** (o botão azul). **Pela TV:** o cartão da versão nova também aparece na tela do app, com as novidades (role com as setas ou o analógico direito); aperte **✕** para baixar e **✕** de novo para instalar. A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
 2. Toque em **Baixar a atualização**. O pkg vai para `/data/pkg`, e o app confere o SHA-256.
@@ -277,6 +280,7 @@ needs the app open.
 - **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
   queue and settings stay.
 - **Tested on** a PS4 Pro with firmware 13.04 and GoldHEN (the author's console) and on firmware 14.02 (a user's console, since 0.16.53). Other firmwares and models are untested.
+- **Updates:** from 0.16.45 on, new versions show up on your TV and on the page. On 0.16.44 or older, install the latest by hand once.
 - **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

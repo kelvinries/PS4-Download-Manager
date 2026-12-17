@@ -276,9 +276,10 @@ Na aba **Arquivos**:
   apagar o compactado depois. Se tiver senha, a página pede.
 - **Instalar**: num `.pkg`.
 
-**Lixeira:** por padrão, **Apagar** move para uma lixeira no mesmo disco, e os itens somem de vez em
-7 dias. Para liberar espaço na hora, apague a pasta `.ps4dm-trash`, ou troque para **Apagar de vez**
-em **Opções**.
+**Apagar é de vez** (desde a 0.16.46): o espaço volta na hora, e a página pede confirmação antes.
+Quem quiser uma segurança a mais pode ligar a **lixeira** em **Opções → Usar a lixeira**. Com ela, **Apagar**
+move os itens para uma pasta oculta no mesmo disco (`.ps4dm-trash`), e eles somem de vez em 7 dias. Até lá,
+**continuam ocupando espaço**.
 
 ---
 
@@ -308,6 +309,9 @@ No card **Enviar arquivos deste aparelho**:
 2. Escolha os arquivos e toque em **Enviar**.
 3. Deixe a página aberta até terminar. Arquivos grandes funcionam (o limite de 4 GB é só do pendrive
    FAT32, não do app).
+
+Serve para mandar ao PS4, sem pendrive e sem FTP, um `.pkg` ou um compactado que já está no PC ou no celular.
+Depois, é só instalar ou extrair pela aba **Arquivos** ou pela aba **Instalar PKG**.
 
 ---
 

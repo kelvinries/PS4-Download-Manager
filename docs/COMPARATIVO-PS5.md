@@ -64,7 +64,7 @@ Os dois são GPL-3.0. O PS4DM começou a partir do código do PS5DM e foi reescr
 - **Aba Instalar PKG com o ícone do jogo** e **"Renomear pelo nome do jogo"**.
 
 **Arquivos**
-- **Lixeira de 7 dias.** O PS5DM avisa que não tem lixeira e sempre pergunta antes de apagar.
+- **Lixeira opcional de 7 dias** (desligada por padrão desde a 0.16.46). O PS5DM não tem lixeira e sempre pergunta antes de apagar.
 - **Enviar arquivos do PC ou celular para o PS4**, também direto para o SSD.
 
 **Segurança**

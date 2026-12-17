@@ -111,6 +111,27 @@ static void test_verify_default(void)
     check(!settings_verify_certs(), "a choice to turn it off survives a restart");
 }
 
+/* 0.16.46: the trash is off by default, and the "trash":true every older version saved by default is not a choice */
+static void test_trash_default(void)
+{
+    char f[400];
+    snprintf(f, sizeof(f), "%s/settings.json", g_root);
+    remove(f);
+    settings_init(g_root);
+    check(!settings_trash_on(), "deleting removes for good by default");
+    FILE *o = fopen(f, "w");
+    if (o) { fputs("{\"trash\":true,\"verify\":true,\"verify_v\":2}", o); fclose(o); }
+    settings_init(g_root);
+    check(!settings_trash_on(), "the old saved default (up to 0.16.45) does not turn the trash on");
+    o = fopen(f, "w");
+    if (o) { fputs("{\"trash\":true,\"trash_v\":2}", o); fclose(o); }
+    settings_init(g_root);
+    check(settings_trash_on(), "a choice to use the trash survives a restart");
+    settings_apply("{\"trash\":false}");
+    settings_init(g_root);
+    check(!settings_trash_on(), "turning it off again survives a restart");
+}
+
 /* 0.16.30: the app and the daemon share settings.json/history.json/extractions.json; each picks up what the
  * other wrote (content fingerprint), and does not re-read its own writes */
 static void write_text(const char *path, const char *text)
@@ -181,6 +202,7 @@ int main(void)
     test_settings_survive_a_restart_and_follow_folders();
     test_guard_and_code();
     test_verify_default();
+    test_trash_default();
     test_shared_files_follow_the_other_process();
     snprintf(cmd, sizeof(cmd), "rm -rf '%s'", g_root);
     if (system(cmd) != 0) printf("cleanup failed\n");

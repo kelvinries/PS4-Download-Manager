@@ -42,6 +42,7 @@ static struct {
     char state_dir[256], pkg_dir[256];
     char pkg_path[512];
     int dl_id;          /* the download of the pkg; 0 none */
+    long long dl_since; /* when it was queued (now_ms) */
     long long checked;  /* time(NULL) of the last check, 0 never */
     char notified[24];  /* the version a notification was given for (kept in update.json) */
 } U = { .lock = PTHREAD_MUTEX_INITIALIZER };
@@ -328,6 +329,7 @@ static void watch_download(void)
 {
     pthread_mutex_lock(&U.lock);
     int id = U.dl_id;
+    long long since = U.dl_since;
     long long size = U.rel.pkg_size;
     char path[512], sha[65];
     snprintf(path, sizeof(path), "%s", U.pkg_path);
@@ -347,7 +349,9 @@ static void watch_download(void)
     }
     struct stat st;
     if (stat(path, &st) != 0 || (size > 0 && st.st_size != size)) {
-        if (!found && id > 0) set_error(pt() ? "o download da atualização sumiu da fila%s" : "the update's download left the queue%s", "");
+        /* the daemon's queue file is written a moment after it takes the download from its inbox: right after
+         * "Baixar" the download is not in the list yet, and that is not a failure (0.16.46, seen on 0.16.44) */
+        if (!found && id > 0 && now_ms() - since > 20000) set_error(pt() ? "o download da atualização sumiu da fila%s" : "the update's download left the queue%s", "");
         return;
     }
     char got[65];
@@ -500,6 +504,7 @@ int upd_download(char *err, size_t errn)
     }
     pthread_mutex_lock(&U.lock);
     U.dl_id = id;
+    U.dl_since = now_ms();
     snprintf(U.pkg_path, sizeof(U.pkg_path), "%s", path);
     U.state = U_DOWNLOADING;
     U.error[0] = 0;

@@ -31,6 +31,7 @@
 #include <stdint.h>
 /* libSceSystemService (linked by tools/build-ps4.sh): "exit" closes the app the way the system expects */
 int32_t sceSystemServiceLoadExec(const char *path, const char *args[]);
+void sceSystemServicePowerTick(void); /* resets the automatic rest-mode timer (0.16.46) */
 #endif
 
 #ifdef __PROSPERO__
@@ -178,6 +179,16 @@ static void keep_awake(void)
         log_line("main: keeping the console awake (power tick %s 0x%08x, timer reset %s 0x%08x)", tick ? "found" : "missing",
                  (unsigned)a, reset ? "found" : "missing", (unsigned)b);
     }
+#elif defined(PS4DM_SYSSVC)
+    /* PS4 (0.16.46): the console froze whole (PS button dead) when it went to rest mode by itself, one hour
+     * after the last button press, with the app and the daemon running. While the app is open it says it is
+     * in use, as a video player does, so the automatic rest mode never starts under it. */
+    static int said;
+    sceSystemServicePowerTick();
+    if (!said) {
+        said = 1;
+        log_line("main: keeping the console awake while the app is open (no automatic rest mode under it)");
+    }
 #endif
 }
 
@@ -293,7 +304,11 @@ int main(void)
             log_line("main: clock check: %lld s by the app's clock, %lld s by the wall clock", (now - clk0) / 1000, (long long)(time(NULL) - wall0));
             clk_told = 1;
         }
+#ifdef PS4DM_SYSSVC
+        if (now - awake >= AWAKE_MS) { /* PS4: always while open, see keep_awake */
+#else
         if (now - awake >= AWAKE_MS && (dl_is_active() || fs_job_running() || pkg_is_active() || tb_is_active())) {
+#endif
             awake = now;
             keep_awake();
         }

@@ -119,8 +119,16 @@ manda o link para o PS4) ou cole o link final que o navegador mostrou.
   sem copiar para o console. Se for um update, instale antes o jogo base. Se o PS4 recusar, o
   **GoldHEN → Debug Settings → Package Installer** continua sendo a alternativa.
 
+### Enviar arquivos do PC ou celular
+Sem pendrive e sem FTP: mande pela própria página um arquivo que já está no PC ou no celular.
+1. Escolha o destino em **Salvar em**. Pode ser o armazenamento do PS4 ou o **SSD/HD externo**.
+2. Abra **Enviar arquivos deste aparelho**, escolha os arquivos e toque em **Enviar**.
+3. Deixe a página aberta até terminar. Arquivos grandes funcionam.
+
+Depois, instale o `.pkg` ou extraia o compactado pela aba **Arquivos** ou pela aba **Instalar PKG**.
+
 ### Mais
-- **Gerenciador de arquivos:** ícone do jogo nos `.pkg`, pastas, renomear, copiar, mover, apagar, lixeira de 7 dias, favoritos,
+- **Gerenciador de arquivos:** ícone do jogo nos `.pkg`, pastas, renomear, copiar, mover, apagar (de vez, ou com a lixeira de 7 dias, que você liga em Opções), favoritos,
   também no SSD/HD externo.
 - **Aba Instalar PKG:** encontra os `.pkg` no PS4 e nos discos externos, mostra **o ícone do jogo**,
   nome, versão e tamanho, e instala com um toque (os do armazenamento interno).
@@ -128,7 +136,7 @@ manda o link para o PS4) ou cole o link final que o navegador mostrou.
   `Nine Parchments [CUSA05984] v1.00.pkg`.
 - **Histórico de downloads:** abrir a pasta, extrair, mover ou apagar o arquivo baixado; o que foi
   apagado ou renomeado aparece certo na hora, também no disco externo.
-- **Enviar arquivos do PC ou celular para o PS4**, também direto para o SSD/HD externo.
+- **Enviar arquivos do PC ou celular para o PS4** (veja acima), também direto para o SSD/HD externo.
 - **Extensão para Chrome/Edge/Brave** (`extension/`): você passa pelo site no PC e ela manda o link final ao PS4.
 - **Tela na TV** com QR code, downloads (tamanho, velocidade e "faltam X min"), extração e rede
   (cabo ou Wi-Fi, com o nome da rede).

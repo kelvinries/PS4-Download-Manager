@@ -347,8 +347,11 @@ static void watch_download(void)
         set_error(pt() ? "o download da atualização falhou: tente de novo%s" : "the update's download failed: try again%s", "");
         return;
     }
-    struct stat st;
-    if (stat(path, &st) != 0 || (size > 0 && st.st_size != size)) {
+    /* stat's st_size is wrong in the PS4 app (see pkg.c): until 0.16.47 the finished pkg never counted as
+     * finished, the bar sat at 100 % with no Install button, and clearing the list gave "left the queue".
+     * The size comes from the end of the open file. */
+    long long have = file_size_of(path);
+    if (have < 0 || (size > 0 && have != size)) {
         /* the daemon's queue file is written a moment after it takes the download from its inbox: right after
          * "Baixar" the download is not in the list yet, and that is not a failure (0.16.46, seen on 0.16.44) */
         if (!found && id > 0 && now_ms() - since > 20000) set_error(pt() ? "o download da atualização sumiu da fila%s" : "the update's download left the queue%s", "");

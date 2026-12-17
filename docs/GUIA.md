@@ -339,7 +339,7 @@ No card **Opções**:
   madrugada). Precisa do relógio do PS4 certo.
 - **Trocar sozinho para o TorBox** (seção 12).
 - **Usar a lixeira** / **Apagar de vez**.
-- **Salvar configurações em arquivo** / **Carregar configurações de arquivo**.
+
 - **Carregar daemon:** só se você ativou o GoldHEN depois de abrir o app.
 
 No card **Segurança**:
@@ -355,7 +355,7 @@ No card **Segurança**:
 Quando sai uma versão nova, o app avisa sozinho. Ele procura 20 segundos depois de abrir e depois a cada 6 horas.
 
 1. O PS4 mostra a notificação **"PS4DM X disponível"**, e a página mostra o cartão **"Versão X disponível"**,
-   com o que mudou. Para procurar na hora, use **Opções → Procurar atualização**.
+   com o que mudou. Para procurar na hora, toque em **Procurar atualização**, logo abaixo do nome do app no topo da página (também está em **Opções**). A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
 2. Toque em **Baixar a atualização**. O download aparece na lista, como qualquer outro, e vai para `/data/pkg`.
    - Quer deixar para outra hora? Toque em **Depois**: o cartão some até a próxima versão.
 3. Quando terminar, o app confere o arquivo (SHA-256), e o cartão vira **"Versão X baixada e conferida"**.

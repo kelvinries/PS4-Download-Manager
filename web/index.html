@@ -75,6 +75,9 @@ header h1 {
   display: flex; align-items: baseline; gap: 8px;
 }
 header .ver { color: var(--ink-dim); font-size: .72em; font-weight: 400; }
+header .ver-check { display: block; margin-top: 3px; padding: 1px 9px; font-size: .74em; font-weight: 500; border-radius: 999px; white-space: nowrap;
+  border: 1px solid var(--line-bright); background: var(--surface-soft); color: var(--ink-dim); cursor: pointer; }
+header .ver-check:hover, header .ver-check:focus-visible { color: var(--ink); border-color: var(--ps-cyan); background: var(--surface-soft-hover); }
 
 nav {
   display: inline-flex; gap: 4px; padding: 4px;
@@ -495,6 +498,7 @@ footer .support-foot { color: #f9a8d4; }
       </div>
       <div class="title-wrap">
         <h1>PS4 Download Manager<span class="ver" id="ver"></span></h1>
+        <button type="button" class="ver-check" id="verCheck" data-t="upd_check"></button>
       </div>
     </div>
 
@@ -753,7 +757,7 @@ const I18N = {
     opt_tb_fallback_hint: "When a link opens a web page (captcha, wait, blocked) or downloads under 1 MB/s with a lot left, the download goes to TorBox, if TorBox takes that site.",
     opt_parallel: "Downloads at the same time", opt_sched: "Start downloads", opt_sched_any: "at any time", opt_sched_only: "only between", opt_sched_and: "and",
     opt_trash_on: "Deleting moves items to a trash folder on the same drive. They are removed for good after 7 days, and take space until then.", opt_trash_off: "Deleting removes items for good.",
-    trash_turn_on: "Use the trash", trash_turn_off: "Delete for good", opt_export: "Save settings to a file", opt_import: "Load settings from a file", imported: "Settings loaded.", import_bad: "This is not a settings file.",
+    trash_turn_on: "Use the trash", trash_turn_off: "Delete for good",
     copy_log: "Copy log", copied: "Copied", sha_label: "SHA-256 (optional)", sha_invalid: "A SHA-256 has 64 characters (0-9, a-f).", sha_checking: "Checking the SHA-256…", sha_ok: "SHA-256 matches.", sha_bad: "SHA-256 is different: the file may be damaged.",
     auto_label: "When done: extract and install", auto_pw: "Archive password (if it has one)", auto_del: "Delete the archive after extracting",
     auto_hint: "A .pkg is installed. An archive is extracted into a new folder next to it (after its other parts finish), then the PKGs inside are installed: game, update, then DLC.",
@@ -847,7 +851,7 @@ const I18N = {
     opt_tb_fallback_hint: "Quando um link abre uma página (captcha, espera, bloqueio) ou baixa a menos de 1 MB/s com muito pela frente, o download vai para o TorBox, se o TorBox aceitar aquele site.",
     opt_parallel: "Downloads ao mesmo tempo", opt_sched: "Começar downloads", opt_sched_any: "a qualquer hora", opt_sched_only: "só entre", opt_sched_and: "e",
     opt_trash_on: "Apagar move para uma lixeira no mesmo disco. Os itens somem de vez depois de 7 dias e ocupam espaço até lá.", opt_trash_off: "Apagar remove os itens de vez.",
-    trash_turn_on: "Usar a lixeira", trash_turn_off: "Apagar de vez", opt_export: "Salvar configurações em arquivo", opt_import: "Carregar configurações de arquivo", imported: "Configurações carregadas.", import_bad: "Este não é um arquivo de configurações.",
+    trash_turn_on: "Usar a lixeira", trash_turn_off: "Apagar de vez",
     copy_log: "Copiar log", copied: "Copiado", sha_label: "SHA-256 (opcional)", sha_invalid: "Um SHA-256 tem 64 caracteres (0-9, a-f).", sha_checking: "Conferindo o SHA-256…", sha_ok: "SHA-256 confere.", sha_bad: "SHA-256 diferente: o arquivo pode estar danificado.",
     auto_label: "Ao terminar: extrair e instalar", auto_pw: "Senha do arquivo compactado (se tiver)", auto_del: "Apagar o compactado depois de extrair",
     auto_hint: "Um .pkg é instalado. Um arquivo compactado é extraído numa pasta nova ao lado dele (depois que as outras partes terminarem), e os PKGs de dentro são instalados: jogo, atualização e depois DLC.",
@@ -1229,13 +1233,18 @@ $("lang").onchange = function () { lang = $("lang").value; langFromUser = true; 
 
 /* ---------- state ---------- */
 let state = null;
-let fsRootsTick = 0;
+let fsRootsTick = 0, updAutoAsked = false;
 async function poll() {
   try {
     const r = await fetch("/api/state", { cache: "no-store" });
     state = await r.json();
     if (!langFromUser && state.lang && state.lang !== lang) { lang = state.lang; applyLang(); }
     $("ver").textContent = "v" + state.version;
+    const uc = state.update;
+    if (!updAutoAsked && uc && uc.state !== "off" && uc.state !== "checking" && Date.now() / 1000 - (uc.checked || 0) > 3600) {
+      updAutoAsked = true; /* the page was opened long after the last look: look now, quietly (the card shows if newer) */
+      api("POST", "/api/update/check").catch(function () {});
+    }
     renderPhone();
     renderDownloads(); renderJob(); renderSettings(); renderTorbox(); renderUpdate();
     if (tab === "dl") { loadHistory(); loadExtractions(); }
@@ -1756,7 +1765,6 @@ function renderOptions() {
   optShown = now;
   const box = $("opt-box"); box.innerHTML = "";
   const updBtn = actionBtn(t("upd_check"), function () { updBtn.textContent = t("upd_checking"); checkUpdate().then(function () { updBtn.textContent = t("upd_check"); }); });
-  setTimeout(function () { const r = el("div", "row"); r.style.marginTop = "14px"; r.appendChild(updBtn); box.appendChild(r); }, 0);
   const tz = -new Date().getTimezoneOffset();
   box.appendChild(el("label", "", t("opt_parallel")));
   const par = el("select");
@@ -1794,27 +1802,9 @@ function renderOptions() {
   da.appendChild(actionBtn(t("daemon_load"), function () { act(function () { return api("POST", "/api/daemon/load"); }); }));
   box.appendChild(da);
   box.appendChild(el("p", "hint", t("daemon_load_hint")));
-  const fa = el("div", "actions");
-  fa.appendChild(actionBtn(t("opt_export"), async function () {
-    const r = await fetch("/api/settings/export", { cache: "no-store" });
-    const url = URL.createObjectURL(new Blob([await r.text()], { type: "application/json" }));
-    const a = el("a"); a.href = url; a.download = "ps4dm-settings.json"; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-  }));
-  box.appendChild(fa);
-  box.appendChild(el("label", "", t("opt_import")));
-  const file = el("input"); file.type = "file"; file.accept = ".json,application/json";
-  const msg = el("p", "msg"); msg.hidden = true;
-  file.onchange = async function () {
-    const f = file.files && file.files[0]; if (!f) return;
-    try {
-      const obj = JSON.parse(await f.text());
-      await api("POST", "/api/settings/import", obj);
-      msg.textContent = t("imported"); msg.className = "msg ok";
-    } catch (e) { msg.textContent = t("import_bad"); msg.className = "msg bad"; }
-    msg.hidden = false; file.value = ""; optShown = ""; poll();
-  };
-  box.appendChild(file); box.appendChild(msg);
+  /* 0.16.48: the update check takes the place of "save/load settings to a file", which went away (the settings
+   * already survive updates and reinstalls, and the file held little). It is also at the top of the page. */
+  const ua = el("div", "actions"); ua.appendChild(updBtn); box.appendChild(ua);
   if (st.sched_on && st.tz !== tz) api("POST", "/api/settings", { tz: tz }).catch(function () {});
 }
 $("log-copy").onclick = function () {
@@ -2529,6 +2519,10 @@ $("exit").onclick = async function () {
 
 applyLang();
 showFolder();
+$("verCheck").addEventListener("click", function () {
+  const b = this; b.disabled = true; b.textContent = t("upd_checking");
+  checkUpdate().then(function () { b.disabled = false; b.textContent = t("upd_check"); });
+});
 poll();
 /* Every second, visible or not: the PS4's browser may call a page on screen hidden, which froze
  * the progress there */

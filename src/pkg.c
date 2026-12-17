@@ -15,6 +15,7 @@
 #include "fs.h"
 #include "json.h"
 #include "log.h"
+#include "util.h"
 
 #include <dirent.h>
 #include <stdint.h>
@@ -182,9 +183,9 @@ static void pkg_icon_cached(const char *path, long long size, char *out, size_t 
     char name[40], full[FS_PATH_MAX + 48];
     icon_name(path, size, name, sizeof(name));
     snprintf(full, sizeof(full), "%s/%s", g_icon_dir, name);
-    struct stat st;
-    if (stat(full, &st) == 0) {
-        if (st.st_size > 0) snprintf(out, n, "%s", name);
+    long long isz = file_size_of(full); /* not stat's st_size: wrong in the app (see pkg_read_meta) */
+    if (isz >= 0) {
+        if (isz > 0) snprintf(out, n, "%s", name);
         return; /* an empty file: this PKG has no usable icon, asked before */
     }
     FILE *f = fopen(path, "rb");
@@ -245,8 +246,8 @@ static void emit_pkg_obj(jb_t *b, const char *path, const char *fallback)
     char title[128], tid[24], ver[24], cat[16];
     long long sz = 0;
     if (!pkg_read_meta(path, title, sizeof(title), tid, sizeof(tid), ver, sizeof(ver), cat, sizeof(cat), &sz)) {
-        struct stat st; /* not a valid pkg: still list it, by file name and file size */
-        sz = (stat(path, &st) == 0) ? (long long)st.st_size : 0;
+        sz = file_size_of(path); /* not a valid pkg: still list it, by file name and file size */
+        if (sz < 0) sz = 0;
         title[0] = 0;
     }
     jb_printf(b, "{\"path\":");

@@ -138,8 +138,7 @@ static void set_paths(void)
 
 static void trim_log(void)
 {
-    struct stat st;
-    if (stat(LOG_PATH, &st) == 0 && st.st_size > LOG_MAX_BYTES) {
+    if (file_size_of(LOG_PATH) > LOG_MAX_BYTES) { /* not stat's st_size: wrong in the app (see pkg.c) */
         char old[320];
         snprintf(old, sizeof(old), "%s.old", LOG_PATH);
         rename(LOG_PATH, old);

@@ -1,6 +1,7 @@
 # Aviso de atualização — como funciona e como publicar uma versão
 
-Versão do recurso: **0.16.43**. Este documento é para quem publica as versões (o Kelvin). O usuário final só vê
+Versão do recurso: **0.16.43**; atualizado para a **0.16.53**. Este documento é para quem publica as
+versões (o Kelvin). O usuário final só vê
 o resumo da seção 18 do `GUIA.md`.
 
 ## Sumário
@@ -66,6 +67,9 @@ Passos do daemon na troca, cada um com uma trava:
 
 ## 3. Criar o repositório no GitHub (uma vez só)
 
+> ✅ **Já feito.** O repositório é `https://github.com/kelvinries/PS4-Download-Manager`. Os passos ficam aqui
+> como registro.
+
 Precisa de uma conta no GitHub (grátis).
 
 1. Entre em <https://github.com/new>.
@@ -84,18 +88,20 @@ Precisa de uma conta no GitHub (grátis).
 9. Opcional: envie também a pasta `.github/` da `repositorio-github/`, com o modelo para relatar problemas.
    Use **Add file → Upload files** e arraste a pasta.
 
-O endereço do repositório fica assim: `https://github.com/SEU_USUARIO/PS4-Download-Manager`.
+O endereço do repositório fica assim: `https://github.com/kelvinries/PS4-Download-Manager`.
 
 ## 4. Ligar o aviso no app (uma vez só)
+
+> ✅ **Já feito**, desde a 0.16.45: o app procura em `kelvinries/PS4-Download-Manager`.
 
 O app só procura atualização num repositório gravado nele na hora de compilar. Em `src/version.h`:
 
 ```c
-#define PSDM_UPDATE_REPO "SEU_USUARIO/PS4-Download-Manager"
+#define PSDM_UPDATE_REPO "kelvinries/PS4-Download-Manager"
 ```
 
-Vazio (`""`) desliga o aviso. Essa é a situação da 0.16.43, que ainda não sabe o seu usuário: o botão mostra
-"Esta versão não procura atualizações".
+Vazio (`""`) desliga o aviso: o botão mostra "Esta versão não procura atualizações". Era a situação da 0.16.43
+à 0.16.44, antes de o repositório existir.
 
 Depois de mudar, compile e instale essa versão do jeito antigo, pelo Package Installer, **uma última vez**. Daí
 em diante, as próximas versões chegam pelo aviso.
@@ -108,10 +114,13 @@ em diante, as próximas versões chegam pelo aviso.
 ### 5.1 Preparar os arquivos (no WSL)
 
 1. Aumente `PSDM_VERSION` e `PSDM_BUILD` em `src/version.h`. A versão publicada **precisa ser maior** que a
-   instalada (`0.16.44` > `0.16.43`).
+   instalada (`0.16.54` > `0.16.53`).
 2. Compile e teste como sempre:
-   - o daemon;
-   - `make test`, que tem que dar 0 falhas;
+   - o daemon, com o kit novo (desde a 0.16.53; ele conhece as firmwares 14.xx):
+     `touch daemon/ps4dm-daemon/main.c` e depois
+     `(cd daemon/ps4dm-daemon && PS4_PAYLOAD_SDK=$HOME/ps4sdk-new make -s)`;
+   - `make test`, que tem que dar 0 falhas. Se o gcc travar com "internal compiler error", rode de novo:
+     é instabilidade do WSL, não do código;
    - `sh tools/build-ps4.sh`.
 3. Gere a pasta da release:
 
@@ -131,11 +140,11 @@ em diante, as próximas versões chegam pelo aviso.
 
 ### 5.2 Publicar no GitHub (no navegador)
 
-1. Abra `https://github.com/SEU_USUARIO/PS4-Download-Manager/releases/new`.
+1. Abra `https://github.com/kelvinries/PS4-Download-Manager/releases/new`.
 2. **Choose a tag:**
-   1. digite `v0.16.44`, com `v` e a versão exata do `version.h`;
-   2. clique em **Create new tag: v0.16.44 on publish**.
-3. **Release title:** `PS4DM 0.16.44`.
+   1. digite `v0.16.54`, com `v` e a versão exata do `version.h`;
+   2. clique em **Create new tag: v0.16.54 on publish**.
+3. **Release title:** `PS4 Download Manager 0.16.54`.
 4. **Describe this release:** cole o `NOTAS.md` e ajuste. O cartão na página do app mostra esse texto, então
    escreva para o usuário, em frases curtas.
 5. Arraste para a caixa de anexos o `.pkg`, o `.pkg.sha256` e o `-source.zip`.
@@ -143,11 +152,14 @@ em diante, as próximas versões chegam pelo aviso.
 7. Deixe **desmarcado** "Set as a pre-release". O app ignora pré-lançamentos e rascunhos.
 8. Deixe marcado **Set as the latest release**.
 9. Clique em **Publish release**.
+10. **Apague a release anterior.** Só a versão atual fica publicada: abra a release antiga, clique no lixinho
+    (**Delete**) e confirme. O aviso sempre procura a mais nova, então ninguém perde a atualização.
+11. Atualize o "Versão atual" no `README.md` do repositório e no `docs/GUIA.md`.
 
 ### 5.3 Conferir
 
-1. Abra `https://api.github.com/repos/SEU_USUARIO/PS4-Download-Manager/releases/latest` no navegador. Deve aparecer
-   `"tag_name": "v0.16.44"` e o anexo `.pkg`, com um campo `"digest": "sha256:..."`.
+1. Abra `https://api.github.com/repos/kelvinries/PS4-Download-Manager/releases/latest` no navegador. Deve aparecer
+   `"tag_name": "v0.16.54"` e o anexo `.pkg`, com um campo `"digest": "sha256:..."`.
 2. No PS4, com a versão anterior instalada, vá em **Opções → Procurar atualização**. O cartão deve aparecer.
 
 **Erros que quebram o aviso:**
@@ -164,7 +176,7 @@ Teste a troca **sem arriscar o app de verdade**. O "PS4DM Teste" é o mesmo app 
 (**BREW09999**) e outro nome. A pasta `teste-atualizacao/` deste pacote tem tudo pronto. Ele também já está no
 console desde 16/12.
 
-**Gerar os pacotes de teste** (no WSL; já foram gerados para a 0.16.43):
+**Gerar os pacotes de teste** (no WSL; a versão do teste é só um número, que sobe a cada pacote: 0.0.1, 0.0.2, ..., 0.0.24):
 
 ```sh
 PS4DM_TEST=1 PS4DM_TEST_VERSION=0.0.1 sh tools/build-ps4.sh

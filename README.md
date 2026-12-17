@@ -208,10 +208,10 @@ cd ~/PS4-Download-Manager && sh tools/build-ps4.sh                              
   publicar uma versão no GitHub e como testar com o app descartável (`PS4DM_TEST=1`): `docs/ATUALIZACOES.md`.
 
 ## Origem e licença
-**PS4 Download Manager** — criado por **Kelvin Casimiro** (2026).
+**PS4 Download Manager** — criado por **Kelvin Ries** (2026).
 
 Derivado do [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) de jpemendonca
-(GPL-3.0), modificado e adaptado para PS4 por Kelvin Casimiro em 2026. Este projeto continua sob a
+(GPL-3.0), modificado e adaptado para PS4 por Kelvin Ries em 2026. Este projeto continua sob a
 **GPL-3.0** (veja `LICENSE`).
 
 Use o app para baixar arquivos que você tem o direito de baixar.

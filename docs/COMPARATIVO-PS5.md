@@ -2,7 +2,7 @@
 
 Comparação feita em 16/12/2026 entre:
 
-- o **PS4 Download Manager 0.16.43**, de Kelvin Casimiro;
+- o **PS4 Download Manager 0.16.43**, de Kelvin Ries;
 - o **PS5 Download Manager 1.3.1** (12/12/2026), de jpemendonca, que deu origem ao PS4DM.
 
 O lado do PS5 vem do README e das notas de versão do repositório dele

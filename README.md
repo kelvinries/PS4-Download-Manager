@@ -69,3 +69,13 @@ with parallel connections, a queue, resume, ZIP/RAR/7z extraction and PKG instal
   queue and settings stay.
 - **Source:** every release carries `PS4DM-<version>-source.zip` (GPL-3.0). Based on jpemendonca's PS5 Download
   Manager.
+
+
+
+
+<img width="2880" height="1800" alt="instalar-pkg" src="https://github.com/user-attachments/assets/cad1436e-adf3-4008-9ab5-90e146fa5208" />
+<img width="3200" height="1040" alt="creditos" src="https://github.com/user-attachments/assets/499039f9-2574-41cb-bb0b-b6d14a244cc3" />
+<img width="3200" height="1280" alt="como-funciona" src="https://github.com/user-attachments/assets/2c58430f-eb3b-466c-b37a-7692ce5078f2" />
+<img width="1120" height="1840" alt="celular" src="https://github.com/user-attachments/assets/26f0bc99-28e7-4784-9c32-8b6b71ee64b7" />
+<img width="2560" height="1280" alt="banner" src="https://github.com/user-attachments/assets/8ada4c4f-e77d-41ec-ad77-5fd0ca5bcbcd" />
+<img width="2880" height="1800" alt="pagina-pc" src="https://github.com/user-attachments/assets/de9041d8-990d-4b75-891d-3976f3244efa" />

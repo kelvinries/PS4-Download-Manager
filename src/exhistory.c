@@ -54,12 +54,17 @@ static void write_records(jb_t *b, int live)
 }
 
 static unsigned long long g_sig; /* content of extractions.json at the last read/write here */
+static int g_unreadable;        /* the file is there but could not be read: never save over it */
 
 static void save_locked(void)
 {
     char tmp[FS_PATH_MAX + 40];
     jb_t b;
     if (!g_file[0]) return;
+    if (g_unreadable) {
+        log_line("exhistory: not saved (the file on disk could not be read, so it is kept)");
+        return;
+    }
     jb_init(&b);
     write_records(&b, 0);
     snprintf(tmp, sizeof(tmp), "%s.tmp", g_file);
@@ -74,8 +79,15 @@ static void save_locked(void)
 static void load_locked(void)
 {
     FILE *f = fopen(g_file, "rb");
-    char *s = f ? calloc(1, FILE_MAX) : NULL;
-    size_t got = s ? fread(s, 1, FILE_MAX - 1, f) : 0;
+    /* 0.16.50: a buffer the size of the file, not FILE_MAX every time (the daemon has ~10 MB in all), and a file that
+     * is there but cannot be read is never written over: with no memory left (17/12, after a leak elsewhere) the
+     * daemon read nothing, started from 0 records and saved that over the whole history. */
+    long long fsz = f ? file_size_of(g_file) : 0;
+    size_t want = fsz > 0 ? (size_t)(fsz < FILE_MAX - 1 ? fsz : FILE_MAX - 1) : 0;
+    char *s = f && want ? calloc(1, want + 1) : NULL;
+    size_t got = s ? fread(s, 1, want, f) : 0;
+    g_unreadable = f && want && got == 0;
+    if (g_unreadable) log_line("%s: %s is there but could not be read (memory?): it is not written over", "exhistory", g_file);
     if (got > 0) {
         g_n = 0;
         g_sig = buf_sig(s, got);

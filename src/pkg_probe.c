@@ -9,6 +9,7 @@
 #include "pkg_probe.h"
 
 #include "log.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -241,7 +242,11 @@ static int bgft_install_local(const char *pkg_in)
         return -1;
     }
 
-    void *heap = calloc(1, BGFT_HEAP_SIZE); /* kept for the service's lifetime; never freed on purpose */
+    /* One heap for the daemon's whole life (0.16.50). It was a new 1 MB block on every install, never freed, while
+     * BGFT only takes the first (the next inits answer 0x80990001, "already initialised"): the daemon has ~10 MB of
+     * such blocks, so after ~8 installs every one failed with "heap alloc failed" (17/12: 12 DLCs of one game). */
+    static void *heap;
+    if (!heap) heap = calloc(1, BGFT_HEAP_SIZE);
     if (!heap) {
         log_line("pkg_probe: BGFT heap alloc failed");
         return -1;
@@ -257,12 +262,14 @@ static int bgft_install_local(const char *pkg_in)
 
     int32_t uid = bgft_foreground_user();
 
-    struct stat stt;
+    /* the size from the end of the file, not stat's st_size (wrong in the app's sandbox, see pkg.c): since 0.16.50
+     * "done" waits for this many bytes, so a wrong size would make an install look unfinished */
     uint64_t sz = 0;
-    if (stat(pkg_in, &stt) == 0)
-        sz = (uint64_t)stt.st_size;
+    long long fsz = file_size_of(pkg_in);
+    if (fsz > 0)
+        sz = (uint64_t)fsz;
     else
-        log_line("pkg_probe: WARNING stat(%s) failed (errno=%d) -- size left 0", pkg_in, errno);
+        log_line("pkg_probe: WARNING the size of %s could not be read (errno=%d) -- size left 0", pkg_in, errno);
 
     /* The BGFT service sees the global VFS: a pkg at /data/... must be given as /user/data/... */
     char url[300];
@@ -320,16 +327,23 @@ static int bgft_install_local(const char *pkg_in)
          * for OrbisWeb -- 1.5MB/1.5MB -> a false "complete" at once), so never trust a single 100%.
          * Require two polls in a row that all read finished before calling it done; prefer the
          * copy/prepare percents, which ramp, for the number the app shows. */
-        int done_streak = 0;
+        int done_streak = 0, same = 0;
+        uint64_t last_tr = 0;
         int last_percent = 0;
         int finished = 0;
-        for (int i = 0; i < 90 && !finished; i++) { /* up to ~3 min; the install may still outlive it */
+        /* 0.16.50: how long to watch grows with the pkg (at least 3 min, about 10 MB/s, at most 1 h). Watching only
+         * 3 min, a 39 GB game was over long before the install was. */
+        long long polls = 90 + (long long)(sz / (20ULL * 1024 * 1024));
+        if (polls > 1800) polls = 1800;
+        for (long long i = 0; i < polls && !finished; i++) {
             sleep(2);
             struct bgft_progress pr;
             memset(&pr, 0, sizeof(pr));
             int rp = p_prog(tid, &pr);
             int percent = 0;
-            if (pr.transferredTotal > 0)
+            if (sz > 0 && pr.transferred > 0)
+                percent = (int)(pr.transferred * 100ULL / sz); /* of the whole pkg, not of the total seen so far */
+            else if (pr.transferredTotal > 0)
                 percent = (int)(pr.transferred * 100ULL / pr.transferredTotal);
             else if (pr.localCopyPercent > 0)
                 percent = pr.localCopyPercent;
@@ -338,7 +352,7 @@ static int bgft_install_local(const char *pkg_in)
             if (percent > 100) percent = 100;
             if (percent < last_percent) percent = last_percent; /* never go backwards in the UI */
             last_percent = percent;
-            log_line("pkg_probe: progress[%d]: rc=0x%x err=0x%x transferred=%llu/%llu localCopy=%d%% prep=%d%% "
+            log_line("pkg_probe: progress[%lld]: rc=0x%x err=0x%x transferred=%llu/%llu localCopy=%d%% prep=%d%% "
                      "-> %d%%", i, rp, pr.errorResult, (unsigned long long)pr.transferred,
                      (unsigned long long)pr.transferredTotal, pr.localCopyPercent, pr.preparingPercent, percent);
             if (rp != 0) {
@@ -355,11 +369,20 @@ static int bgft_install_local(const char *pkg_in)
                 finished = 1;
                 break;
             }
+            /* 0.16.50: the total BGFT reports grows while it copies (458752/458752, then 851968/851968 of a 6.6 MB pkg
+             * with a 7 GB extraction slowing the disk), so "transferred == total" twice was a false "done": the
+             * update said "installed" and the app opened in the old version. Done is the whole pkg copied. */
+            /* ...but the copy can end a little short of the file's size (65994752 of a 67 MB pkg: the header is not
+             * counted), so it is also done once the count stands still near the end: 3 polls (6 s) at 90 % or more,
+             * or 15 polls (30 s) anywhere, which a copy that is still going never does. */
+            same = pr.transferred > 0 && pr.transferred == last_tr ? same + 1 : 0;
+            last_tr = pr.transferred;
+            int near = sz == 0 || pr.transferred >= sz || (pr.transferred * 10ULL >= sz * 9ULL && same >= 3) || same >= 15;
             int all_done = pr.localCopyPercent >= 100 && pr.preparingPercent >= 100 &&
-                           (pr.transferredTotal == 0 || pr.transferred >= pr.transferredTotal);
+                           (pr.transferredTotal == 0 || pr.transferred >= pr.transferredTotal) && near;
             done_streak = all_done ? done_streak + 1 : 0;
             if (done_streak >= 2) {
-                log_line("pkg_probe: BGFT task reports complete (two polls in a row)");
+                log_line("pkg_probe: BGFT task reports complete (the whole pkg, two polls in a row)");
                 install_json_write(name, "done", 100, 0);
                 finished = 1;
                 break;
@@ -517,23 +540,45 @@ struct install_job {
     char path[256];
 };
 
+/* 0.16.50: the installs asked while one runs wait in a queue. They were dropped ("an install is already running"),
+ * which went unnoticed while each install "finished" in 2 s; now that an install is followed to its real end, a
+ * row of DLCs asked one after the other lost all but the first (17/12). */
+#define INSTALL_QUEUE 64
+static pthread_mutex_t g_iq_lock = PTHREAD_MUTEX_INITIALIZER;
+static char g_iq[INSTALL_QUEUE][256];
+static int g_iq_n;
+
 static void *install_thread(void *arg)
 {
     struct install_job *j = arg;
-    uint64_t authid0 = kernel_get_ucred_authid(-1);
-    log_line("pkg_probe: install request: %s (authid 0x%llx -> ShellCore for the BGFT calls)", j->path,
-             (unsigned long long)authid0);
-    kernel_set_ucred_authid(-1, SCE_AUTHID_SHELLCORE);
-    int rc = bgft_install_local(j->path);
-    kernel_set_ucred_authid(-1, authid0);
-    log_line("pkg_probe: install of %s finished, bgft rc=0x%x", j->path, rc);
-    g_pkg_installing = 0;
+    for (;;) {
+        uint64_t authid0 = kernel_get_ucred_authid(-1);
+        log_line("pkg_probe: install request: %s (authid 0x%llx -> ShellCore for the BGFT calls)", j->path,
+                 (unsigned long long)authid0);
+        kernel_set_ucred_authid(-1, SCE_AUTHID_SHELLCORE);
+        int rc = bgft_install_local(j->path);
+        kernel_set_ucred_authid(-1, authid0);
+        log_line("pkg_probe: install of %s finished, bgft rc=0x%x", j->path, rc);
+        pthread_mutex_lock(&g_iq_lock);
+        if (g_iq_n == 0) {
+            g_pkg_installing = 0;
+            pthread_mutex_unlock(&g_iq_lock);
+            break;
+        }
+        snprintf(j->path, sizeof(j->path), "%s", g_iq[0]);
+        memmove(g_iq[0], g_iq[1], sizeof(g_iq[0]) * (size_t)(g_iq_n - 1));
+        g_iq_n--;
+        int left = g_iq_n;
+        pthread_mutex_unlock(&g_iq_lock);
+        log_line("pkg_probe: next install from the queue (%d more waiting)", left);
+    }
     free(j);
     return NULL;
 }
 
 /* Inbox handler for {"cmd":"install","path":...}. Starts the BGFT install on its own thread (the poll
- * takes minutes, so it must not block the inbox drain) and returns 1 -- the command is used up. */
+ * takes minutes, so it must not block the inbox drain) and returns 1 -- the command is used up. While an install
+ * runs, the request waits in the queue. */
 int pkg_install_apply_json(const char *json)
 {
     char path[256] = "";
@@ -541,14 +586,27 @@ int pkg_install_apply_json(const char *json)
         log_line("pkg_probe: install command had no path -- dropped");
         return 1;
     }
+    pthread_mutex_lock(&g_iq_lock);
     if (g_pkg_installing) {
-        log_line("pkg_probe: an install is already running -- the request for %s is dropped", path);
+        int dup = 0;
+        for (int i = 0; i < g_iq_n; i++)
+            if (!strcmp(g_iq[i], path)) dup = 1;
+        if (!dup && g_iq_n < INSTALL_QUEUE) snprintf(g_iq[g_iq_n++], sizeof(g_iq[0]), "%s", path);
+        int n = g_iq_n;
+        pthread_mutex_unlock(&g_iq_lock);
+        if (dup) log_line("pkg_probe: %s is already waiting to be installed", path);
+        else if (n >= INSTALL_QUEUE) log_line("pkg_probe: the install queue is full -- the request for %s is dropped", path);
+        else log_line("pkg_probe: an install is running -- %s waits in the queue (%d waiting)", path, n);
         return 1;
     }
     struct install_job *j = calloc(1, sizeof(*j));
-    if (!j) return 1;
+    if (!j) {
+        pthread_mutex_unlock(&g_iq_lock);
+        return 1;
+    }
     snprintf(j->path, sizeof(j->path), "%s", path);
     g_pkg_installing = 1;
+    pthread_mutex_unlock(&g_iq_lock);
     pthread_t th;
     if (pthread_create(&th, NULL, install_thread, j) != 0) {
         g_pkg_installing = 0;
@@ -777,8 +835,22 @@ static void *selfupdate_thread(void *arg)
     su_write("done", j->version, "");
     notify_ps5(su_pt() ? "PS4DM atualizado para %s. Abra o app de novo." : "PS4DM updated to %s. Open the app again.", j->version);
 out:
-    g_pkg_installing = 0;
     free(j);
+    /* installs asked during the update waited in the queue: start them now (0.16.50) */
+    pthread_mutex_lock(&g_iq_lock);
+    struct install_job *next = g_iq_n ? calloc(1, sizeof(*next)) : NULL;
+    if (next) {
+        snprintf(next->path, sizeof(next->path), "%s", g_iq[0]);
+        memmove(g_iq[0], g_iq[1], sizeof(g_iq[0]) * (size_t)(g_iq_n - 1));
+        g_iq_n--;
+    }
+    pthread_t th;
+    if (next && pthread_create(&th, NULL, install_thread, next) == 0) pthread_detach(th);
+    else {
+        free(next);
+        g_pkg_installing = 0;
+    }
+    pthread_mutex_unlock(&g_iq_lock);
     return NULL;
 }
 
@@ -802,12 +874,15 @@ int pkg_selfupdate_apply_json(const char *json)
         free(j);
         return 1;
     }
+    pthread_mutex_lock(&g_iq_lock);
     if (g_pkg_installing) {
+        pthread_mutex_unlock(&g_iq_lock);
         su_fail(j, su_pt() ? "outra instalação está rodando" : "another install is running", 0);
         free(j);
         return 1;
     }
     g_pkg_installing = 1;
+    pthread_mutex_unlock(&g_iq_lock);
     pthread_t th;
     if (pthread_create(&th, NULL, selfupdate_thread, j) != 0) {
         g_pkg_installing = 0;

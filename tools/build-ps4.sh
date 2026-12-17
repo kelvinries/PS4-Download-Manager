@@ -29,6 +29,10 @@ if [ "${PS4DM_TEST:-}" = "1" ]; then
     PSDM_SFO_VER=$(echo "$TV" | awk -F. '{ printf "%02d.%02d", $2, $3 }')
     TEST_FLAGS="-DPSDM_TITLE_ID=\\\"BREW09999\\\" -DPSDM_VERSION=\\\"$TV\\\""
     echo "THROWAWAY TEST APP: PS4DM Teste, BREW09999, version $TV"
+else
+    # 0.16.50: the real app always gets its own name and title id back. A test build left them in the project
+    # Makefile, and the next normal build would have made a "PS4DM Teste" pkg with the real version number.
+    sed -i "s/^TITLE *:= .*/TITLE       := PS4 Download Manager/; s/^TITLE_ID *:= .*/TITLE_ID    := BREW00084/; s/^CONTENT_ID *:= .*/CONTENT_ID  := IV0000-BREW00084_00-PS4DLMANAGER0000/" "$PROJ/Makefile"
 fi
 if [ -n "$PSDM_SFO_VER" ]; then
     sed -i "s/^VERSION *:= .*/VERSION     := $PSDM_SFO_VER/" "$PROJ/Makefile"
@@ -93,7 +97,14 @@ if [ -f "$OO_PS4_TOOLCHAIN/lib/libSceSystemService.so" ]; then
     grep -q -- "-lSceSystemService" "$PROJ/Makefile" || sed -i "s/-lkernel/-lkernel -lSceSystemService/" "$PROJ/Makefile"
     if grep -q -- "-lSceSystemService" "$PROJ/Makefile"; then SYSSVC_FLAG="-DPS4DM_SYSSVC"; echo "clean exit through the system: on (-lSceSystemService)"; fi
 fi
-if ! make EXTRAFLAGS="$FLAGS $SCREEN_FLAG $NETCTL_FLAG $SYSSVC_FLAG $TEST_FLAGS"; then
+# 0.16.50: the controller, for the TV's update card (X to download/install). Only with the screen; when the
+# libraries are missing the card just says to use the page.
+PAD_FLAG=""
+if [ -n "$SCREEN_FLAG" ] && [ -f "$OO_PS4_TOOLCHAIN/lib/libScePad.so" ] && [ -f "$OO_PS4_TOOLCHAIN/lib/libSceUserService.so" ]; then
+    grep -q -- "-lScePad" "$PROJ/Makefile" || sed -i "s/-lkernel/-lkernel -lScePad -lSceUserService/" "$PROJ/Makefile"
+    if grep -q -- "-lScePad" "$PROJ/Makefile"; then PAD_FLAG="-DPS4DM_PAD"; echo "controller on the TV's update card: on (-lScePad -lSceUserService)"; fi
+fi
+if ! make EXTRAFLAGS="$FLAGS $SCREEN_FLAG $NETCTL_FLAG $SYSSVC_FLAG $PAD_FLAG $TEST_FLAGS"; then
     if [ -n "$SCREEN_FLAG" ]; then
         echo "The build with the console screen failed: trying again without it"
         [ -f "$PROJ/Makefile.orig" ] && cp "$PROJ/Makefile.orig" "$PROJ/Makefile"

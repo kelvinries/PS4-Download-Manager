@@ -443,6 +443,26 @@ void upd_json(jb_t *b)
     pthread_mutex_unlock(&U.lock);
 }
 
+int upd_screen_view(char *ver, size_t vn, char *err, size_t en, char *file, size_t fn)
+{
+    pthread_mutex_lock(&U.lock);
+    int st = U.state, r = 0;
+    int newer = U.rel.version[0] && upd_version_cmp(U.rel.version, PSDM_VERSION) > 0;
+    if (st == U_NEWER) r = 1;
+    else if (st == U_DOWNLOADING) r = 2;
+    else if (st == U_READY) r = 3;
+    else if (st == U_INSTALLING) r = 4;
+    else if (st == U_ERROR && newer) r = 5;
+    if (ver && vn) snprintf(ver, vn, "%s", U.rel.version);
+    if (err && en) snprintf(err, en, "%s", U.error);
+    if (file && fn) {
+        const char *b = strrchr(U.pkg_path, '/');
+        snprintf(file, fn, "%s", b ? b + 1 : U.pkg_path);
+    }
+    pthread_mutex_unlock(&U.lock);
+    return r;
+}
+
 void upd_check_now(void)
 {
     pthread_mutex_lock(&U.lock);

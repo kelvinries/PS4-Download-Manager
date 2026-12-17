@@ -47,6 +47,10 @@ int upd_download(char *err, size_t errn);
 /* The user said yes to installing: hands it to the daemon; the app then closes (upd_exit_requested). */
 int upd_install(char *err, size_t errn);
 
+/* For the TV's update card (0.16.50): 0 nothing to show, 1 a newer version, 2 downloading it, 3 downloaded and
+ * checked, 4 installing, 5 an error while a newer version is known. ver gets that version, err the error, file the
+ * pkg's file name (to find its download's progress). */
+int upd_screen_view(char *ver, size_t vn, char *err, size_t en, char *file, size_t fn);
 /* 1 once the app should close for the daemon to install the new version */
 int upd_exit_requested(void);
 

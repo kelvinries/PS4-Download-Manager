@@ -36,6 +36,10 @@ typedef struct {
     long long disk_free, disk_total; /* the first drive whose size is known; 0 when it is not */
     int link;      /* the console's connection: -1 unknown, 0 cable, 1 Wi-Fi */
     char ssid[34]; /* the Wi-Fi network's name; "" for cable or unknown */
+    /* the update card over the screen (0.16.50): 0 none, 1 a newer version, 2 downloading, 3 downloaded, 4 installing,
+     * 5 an error; pad = the controller works (else: use the page) */
+    int upd, upd_pad, upd_pct;
+    char upd_ver[24], upd_err[96];
 } ui_state_t;
 
 /* Draws the whole screen into px (UI_W x UI_H, 0xAARRGGBB, pitch in pixels) */

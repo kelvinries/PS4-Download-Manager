@@ -6,6 +6,8 @@
 #include "settings.h"
 #include "torbox.h"
 #include "ui.h"
+#include "tvpad.h"
+#include "update.h"
 #include "ui_text.h"
 #include "util.h"
 #include "version.h"
@@ -219,6 +221,17 @@ static void collect(ui_state_t *s)
     s->protected_page = settings_guard_on();
     if (s->protected_page) settings_code(s->pin, sizeof(s->pin));
     s->uptime_s = (now_ms() - g_t0) / 5000 * 5; /* in steps, so a quiet screen is not redrawn every second */
+    stage("reading the update");
+    {
+        char file[160], gone[24];
+        int st = upd_screen_view(s->upd_ver, sizeof(s->upd_ver), s->upd_err, sizeof(s->upd_err), file, sizeof(file));
+        tvpad_view(gone, sizeof(gone), &s->upd_pad);
+        if ((st == 1 || st == 3 || st == 5) && !strcmp(s->upd_ver, gone)) st = 0; /* hidden with O on the TV */
+        s->upd = st;
+        s->upd_pct = -1;
+        for (int i = 0; st == 2 && i < nv; i++)
+            if (!strcmp(v[i].name, file) && v[i].size > 0) s->upd_pct = (int)(v[i].done * 100 / v[i].size);
+    }
 }
 
 #ifdef PS4DM_SCREEN
@@ -386,12 +399,15 @@ void screen_start(const char *state_dir, int port)
     }
 #endif
     g_run = 1;
-    if (thread_start(&g_th, screen_thread, NULL, "screen")) g_started = 1;
-    else g_run = 0;
+    if (thread_start(&g_th, screen_thread, NULL, "screen")) {
+        g_started = 1;
+        tvpad_start(); /* the controller for the TV's update card: only with a screen to show it on */
+    } else g_run = 0;
 }
 
 void screen_stop(void)
 {
+    tvpad_stop();
     g_run = 0;
     if (g_started) {
         pthread_join(g_th, NULL);

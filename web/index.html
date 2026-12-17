@@ -709,7 +709,7 @@ const I18N = {
     pause: "Pause", resume: "Resume", cancel: "Cancel", retry: "Try again",
     new_link: "New link", open_folder: "Open folder",
     confirm_cancel_t: "Cancel this download?", confirm_cancel: "\"{name}\" stops and the part already downloaded ({done}) is deleted. This cannot be undone.",
-    clear_finished: "Clear finished ({n})", clear_finished_t: "Clear finished downloads?",
+    dl_dismiss: "Remove from the list", clear_finished: "Clear finished ({n})", clear_finished_t: "Clear finished downloads?",
     clear_finished_confirm: "Removes {n} done/failed download(s) from this list. Finished files are kept, and they stay in the History tab below -- this only clears the list itself.",
     clear_finished_yes: "Clear",
    
@@ -803,7 +803,7 @@ const I18N = {
     pause: "Pausar", resume: "Continuar", cancel: "Cancelar", retry: "Tentar de novo",
     new_link: "Novo link", open_folder: "Abrir pasta",
     confirm_cancel_t: "Cancelar este download?", confirm_cancel: "\"{name}\" para e a parte já baixada ({done}) é apagada. Não dá para desfazer.",
-    clear_finished: "Limpar concluídos ({n})", clear_finished_t: "Limpar downloads concluídos?",
+    dl_dismiss: "Tirar da lista", clear_finished: "Limpar concluídos ({n})", clear_finished_t: "Limpar downloads concluídos?",
     clear_finished_confirm: "Remove {n} download(s) concluído(s)/com erro dessa lista. Os arquivos já baixados são mantidos, e eles continuam aparecendo na aba Histórico abaixo -- isso só limpa a lista em si.",
     clear_finished_yes: "Limpar",
    
@@ -1675,7 +1675,12 @@ function renderDownloads() {
   /* newest first; a download the daemon has not taken yet has a pending id (-1, -2...): it is the newest of all
      (0.16.37 -- it showed second, under an old failed one, for its first seconds) */
   const newest = function (d) { return d.id < 0 ? 1e9 - d.id : d.id; };
-  const items = all.filter(function (d) { return d.state !== "done"; }).sort(function (a, b) { return newest(b) - newest(a); });
+  /* 0.16.50 (Kelvin): a finished download stays in the list, under the ones still going, until "Clear finished"
+     or its own "Remove from the list". Before, it left the list the moment it ended and seemed to drop to the
+     history further down the page. Removing a finished one never touches the file. */
+  const byNew = function (a, b) { return newest(b) - newest(a); };
+  const items = all.filter(function (d) { return d.state !== "done"; }).sort(byNew)
+    .concat(all.filter(function (d) { return d.state === "done"; }).sort(byNew));
   if (!items.length) { if (!(state && state.torbox && state.torbox.length)) list.appendChild(el("p", "empty", t("no_downloads"))); return; }
   items.forEach(function (d) {
     const box = el("div", "dl");
@@ -1723,7 +1728,8 @@ function renderDownloads() {
       const url = await modal({ title: t("new_link_t", { name: d.name || d.host }), input: "", multiline: true, hint: t("new_link_hint"), yes: t("save") });
       if (url && url.trim()) act(function () { return api("POST", "/api/downloads/" + id + "/url", readLink(url.trim())); });
     }));
-    {
+    if (d.state === "done") a.appendChild(actionBtn(t("dl_dismiss"), function () { act(function () { return api("DELETE", "/api/downloads/" + id); }); }));
+    else {
       a.appendChild(actionBtn(t("cancel"), async function () {
         const ok = await modal({ title: t("confirm_cancel_t"), text: t("confirm_cancel", { name: d.name || d.host, done: fmtBytes(d.done) }),
           yes: t("yes_cancel"), no: t("keep"), danger: true });

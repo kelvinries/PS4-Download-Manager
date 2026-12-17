@@ -1,0 +1,184 @@
+#include "tvpad.h"
+
+#include "log.h"
+#include "update.h"
+#include "util.h"
+
+#include <pthread.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
+static int g_usable;
+static char g_dismissed[24];
+static volatile int g_run;
+static pthread_t g_th;
+static int g_started;
+
+void tvpad_view(char *dismissed, size_t n, int *usable)
+{
+    pthread_mutex_lock(&g_lock);
+    if (dismissed && n) snprintf(dismissed, n, "%s", g_dismissed);
+    if (usable) *usable = g_usable;
+    pthread_mutex_unlock(&g_lock);
+}
+
+static void dismiss(const char *ver)
+{
+    pthread_mutex_lock(&g_lock);
+    snprintf(g_dismissed, sizeof(g_dismissed), "%s", ver);
+    pthread_mutex_unlock(&g_lock);
+    log_line("tvpad: O pressed: the update card for %s is hidden on the TV (the page still offers it)", ver);
+}
+
+/* What the card does when X is pressed, for the update state st (see upd_screen_view) */
+static void cross(int st, const char *ver)
+{
+    char err[192] = "";
+    if (st == 1 || st == 5) {
+        log_line("tvpad: X pressed: downloading the update %s", ver);
+        if (!upd_download(err, sizeof(err))) log_line("tvpad: the download did not start: %s", err);
+    } else if (st == 3) {
+        /* no "install now?" step (Kelvin, 17/12): the card already says the app closes and comes back updated */
+        log_line("tvpad: X pressed: installing %s", ver);
+        if (!upd_install(err, sizeof(err))) log_line("tvpad: the install did not start: %s", err);
+    }
+}
+
+static void circle(int st, const char *ver)
+{
+    (void)st;
+    dismiss(ver);
+}
+
+#if defined(PS4DM_ORBIS) && defined(PS4DM_PAD)
+#include <orbis/Pad.h>
+#include <orbis/UserService.h>
+
+static int open_pad(void)
+{
+    static int said;
+    int32_t user = -1;
+    int r1 = sceUserServiceInitialize(NULL); /* 0x80960003 when the app already did it: fine */
+    int r2 = scePadInit();
+    int r3 = sceUserServiceGetInitialUser(&user);
+    int h = r3 == 0 ? scePadOpen(user, 0, 0, NULL) : -1;
+    if (h >= 0 || !said) {
+        log_line("tvpad: controller %s (userservice 0x%x, pad init 0x%x, user 0x%x id %d, handle %d)", h >= 0 ? "open" : "NOT open",
+                 (unsigned)r1, (unsigned)r2, (unsigned)r3, (int)user, h);
+        said = 1;
+    }
+    return h;
+}
+
+/* buttons held now, -1 when the controller cannot be read */
+static long read_buttons(int h)
+{
+    OrbisPadData d;
+    memset(&d, 0, sizeof(d));
+    if (scePadReadState(h, &d) != 0 || !d.connected) return -1;
+    return (long)d.buttons;
+}
+#define B_CROSS  ORBIS_PAD_BUTTON_CROSS
+#define B_CIRCLE ORBIS_PAD_BUTTON_CIRCLE
+#define HAVE_PAD 1
+#else
+#define HAVE_PAD 0
+#define B_CROSS  0x4000
+#define B_CIRCLE 0x2000
+#endif
+
+static void *pad_main(void *arg)
+{
+    (void)arg;
+    log_thread_name("tvpad");
+    int h = -1, tries = 0, fresh = 1;
+    long prev = 0;
+    long long next_try = 0, quiet = 0;
+    while (g_run) {
+        char ver[24];
+        int st = upd_screen_view(ver, sizeof(ver), NULL, 0, NULL, 0);
+        char gone[24];
+        tvpad_view(gone, sizeof(gone), NULL);
+        int wants = (st == 1 || st == 3 || st == 5) && strcmp(ver, gone) != 0;
+        if (!wants) {
+            fresh = 1;
+            sleep_ms(300); /* nothing on the card: the controller is not read at all */
+            continue;
+        }
+#if HAVE_PAD
+        long long now = now_ms();
+        if (h < 0) {
+            if (tries < 6 && now >= next_try) {
+                h = open_pad();
+                tries++;
+                next_try = now + 10000;
+                pthread_mutex_lock(&g_lock);
+                g_usable = h >= 0;
+                pthread_mutex_unlock(&g_lock);
+            }
+            if (h < 0) {
+                sleep_ms(300);
+                continue;
+            }
+        }
+        long b = read_buttons(h);
+        if (b < 0) {
+            sleep_ms(100);
+            continue;
+        }
+        long pressed = b & ~prev;
+        prev = b;
+        if (fresh) { /* the card just came up: a button already held does not count */
+            fresh = 0;
+            quiet = now + 400;
+        } else if (now >= quiet && (pressed & B_CROSS)) {
+            cross(st, ver);
+            quiet = now_ms() + 800;
+        } else if (now >= quiet && (pressed & B_CIRCLE)) {
+            circle(st, ver);
+            quiet = now_ms() + 800;
+        }
+        sleep_ms(50);
+#else
+        (void)h; (void)tries; (void)fresh; (void)prev; (void)next_try; (void)quiet;
+        sleep_ms(300);
+#endif
+    }
+#if HAVE_PAD
+    if (h >= 0) scePadClose(h);
+#endif
+    return NULL;
+}
+
+void tvpad_start(void)
+{
+#if !HAVE_PAD && !defined(PS4DM_ORBIS)
+    /* a PC: no controller; PS4DM_TV_PAD=1 draws the button hints for a look */
+    g_usable = getenv("PS4DM_TV_PAD") != NULL;
+    return;
+#endif
+    g_run = 1;
+    if (thread_start(&g_th, pad_main, NULL, "tvpad")) g_started = 1;
+    else g_run = 0;
+}
+
+void tvpad_stop(void)
+{
+    g_run = 0;
+    if (g_started) {
+        pthread_join(g_th, NULL);
+        g_started = 0;
+    }
+}
+
+/* the PC build keeps these referenced */
+void tvpad_test_press(int cross_btn)
+{
+    char ver[24];
+    int st = upd_screen_view(ver, sizeof(ver), NULL, 0, NULL, 0);
+    if (cross_btn) cross(st, ver);
+    else circle(st, ver);
+}

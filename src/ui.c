@@ -179,7 +179,8 @@ typedef struct {
 } str_t;
 
 enum { S_TITLE, S_OPEN, S_SCAN, S_STEP1, S_STEP2, S_STEP3, S_NET, S_ONLINE, S_OFFLINE, S_NOIP, S_ACTIVE, S_SPEED, S_DOWNLOADS, S_NONE, S_NONE2,
-       S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_LOCKED, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD };
+       S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_LOCKED, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD,
+       S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT };
 static const str_t T[] = {
     [S_TITLE] = { "PS4 Download Manager", "PS4 Download Manager" },
     [S_OPEN] = { "ABRA NO CELULAR OU NO PC", "OPEN ON YOUR PHONE OR PC" },
@@ -220,6 +221,21 @@ static const str_t T[] = {
     [S_USED] = { "usado", "used" },
     [S_TB_PREP] = { "Preparando", "Preparing" }, /* the TorBox stage, without the name (Kelvin, 0.16.39) */
     [S_TB_ADD] = { "Preparando…", "Preparing…" },
+    /* the update card (0.16.50) */
+    [S_U_NEW] = { "Versão %s disponível", "Version %s is out" },
+    [S_U_HAVE] = { "Você tem a %s. Seus downloads e configurações continuam.", "You have %s. Your downloads and settings stay." },
+    [S_U_DL] = { "Baixando a versão %s", "Downloading version %s" },
+    [S_U_READY] = { "Versão %s baixada", "Version %s downloaded" },
+    [S_U_READY2] = { "Conferida. Ao instalar, o app fecha e volta atualizado.", "Checked. To install, the app closes and comes back updated." },
+    [S_U_INST] = { "Instalando a versão %s…", "Installing version %s…" },
+    [S_U_INST2] = { "Espere o aviso \"PS4DM atualizado\" e abra o app de novo.", "Wait for \"PS4DM updated\" and open the app again." },
+    [S_U_ERR] = { "Atualização: %s", "Update: %s" },
+    [S_U_GET] = { "Baixar", "Download" },
+    [S_U_LATER] = { "Agora não", "Not now" },
+    [S_U_INSTALL] = { "Instalar agora", "Install now" },
+    [S_U_RETRY] = { "Tentar de novo", "Try again" },
+    [S_U_NOPAD] = { "Para atualizar, abra a página no celular ou no PC.", "To update, open the page on your phone or PC." },
+    [S_U_WAIT] = { "Pode continuar usando o app enquanto baixa.", "You can keep using the app while it downloads." },
 };
 #define TX(s, id) ((s)->lang_pt ? T[id].pt : T[id].en)
 
@@ -255,6 +271,70 @@ static void draw_qr(cv_t *c, int x, int y, int size, const char *url)
     for (int j = 0; j < n; j++)
         for (int i = 0; i < n; i++)
             if (m[j * n + i]) rect(c, x + off + i * unit, y + off + j * unit, unit, unit, 0x0b1222);
+}
+
+/* A controller button and what it does: a round chip with X or O, then the words. Returns the width drawn. */
+static int pad_hint(cv_t *c, int x, int y, int cross, const char *label)
+{
+    const int d = 56;
+    rrect(c, x, y, d, d, d / 2, cross ? 0x5a8dff : 0xff6b8a);
+    rrect(c, x + 3, y + 3, d - 6, d - 6, (d - 6) / 2, C_CARD);
+    text(c, x + (d - FONT_W) / 2, y + (d - FONT_H) / 2, cross ? "X" : "O", 1, cross ? 0x5a8dff : 0xff6b8a, 0);
+    return d + 16 + text(c, x + d + 16, y + (d - FONT_H) / 2, label, 1, C_TEXT, 0);
+}
+
+/* The update card over everything (0.16.50): the screen behind is dimmed, the card says what is going on and which
+ * buttons do what. */
+static void draw_update(cv_t *c, const ui_state_t *s)
+{
+    char buf[200];
+    /* the screen behind at about 3/8 of its brightness, with shifts and masks: mix() on every pixel took ~300 ms per
+     * picture on the console (log, 17/12), and the TV thread must stay light */
+    for (int y = 0; y < UI_H; y++) {
+        uint32_t *row = c->px + (long)y * c->pitch;
+        for (int x = 0; x < UI_W; x++) {
+            uint32_t p = row[x];
+            row[x] = ((p >> 2) & 0x3f3f3f) + ((p >> 3) & 0x1f1f1f);
+        }
+    }
+    const int W = 1180, H = 460, X = (UI_W - W) / 2, Y = (UI_H - H) / 2 - 20;
+    rrect(c, X - 3, Y - 3, W + 6, H + 6, 26, C_ACC);
+    rrect(c, X, Y, W, H, 24, C_CARD);
+    rrect_g(c, X + 40, Y + 44, 10, 64, 5, C_ACC, C_ACC2, 0);
+    int title, line2;
+    uint32_t line2col = C_DIM;
+    switch (s->upd) {
+    case 1: title = S_U_NEW; line2 = S_U_HAVE; break;
+    case 2: title = S_U_DL; line2 = S_U_WAIT; break;
+    case 3: title = S_U_READY; line2 = S_U_READY2; break;
+    case 4: title = S_U_INST; line2 = S_U_INST2; break;
+    default: title = S_U_NEW; line2 = S_U_ERR; line2col = C_RED; break;
+    }
+    snprintf(buf, sizeof(buf), TX(s, title), s->upd_ver);
+    text(c, X + 74, Y + 40, buf, 2, C_TEXT, W - 114);
+    if (line2 == S_U_HAVE) snprintf(buf, sizeof(buf), TX(s, S_U_HAVE), s->version);
+    else if (line2 == S_U_ERR) snprintf(buf, sizeof(buf), TX(s, S_U_ERR), s->upd_err);
+    else snprintf(buf, sizeof(buf), "%s", TX(s, line2));
+    text(c, X + 74, Y + 140, buf, 1, line2col, W - 114);
+    if (s->upd == 2) {
+        double f = s->upd_pct >= 0 ? s->upd_pct / 100.0 : 0;
+        bar(c, X + 74, Y + 230, W - 148, 22, f, C_ACC, C_ACC2);
+        if (s->upd_pct >= 0) {
+            snprintf(buf, sizeof(buf), "%d%%", s->upd_pct);
+            text_right(c, X + W - 74, Y + 270, buf, 1, C_DIM);
+        }
+    }
+    int by = Y + H - 110, bx = X + 74;
+    if (s->upd == 1 || s->upd == 3 || s->upd == 5) {
+        if (!s->upd_pad) {
+            text(c, bx, by + 12, TX(s, S_U_NOPAD), 1, C_AMBER, W - 148);
+        } else {
+            const char *yes = s->upd == 1 ? TX(s, S_U_GET) : s->upd == 5 ? TX(s, S_U_RETRY) : TX(s, S_U_INSTALL);
+            const char *no = TX(s, S_U_LATER);
+            bx += pad_hint(c, bx, by, 1, yes) + 64;
+            pad_hint(c, bx, by, 0, no);
+        }
+    }
 }
 
 void ui_draw(uint32_t *px, int pitch, const ui_state_t *s)
@@ -479,4 +559,5 @@ void ui_draw(uint32_t *px, int pitch, const ui_state_t *s)
     fmt_time(s->uptime_s, a, sizeof(a), s->lang_pt);
     snprintf(buf, sizeof(buf), "%s %s", TX(s, S_UP), a);
     text_right(c, UI_W - 80, 982, buf, 1, C_DIM);
+    if (s->upd) draw_update(c, s);
 }

@@ -29,7 +29,18 @@ Versão atual: **0.16.45**.
 1. Ative o GoldHEN no PS4 e instale o `PS4DM-<versão>.pkg` (veja "Atualizar o app" abaixo).
 2. Abra o app. A TV mostra um **QR code**, o endereço (`http://<IP do PS4>:8130`) e um **código de 4 dígitos**.
 3. No celular ou PC, abra o endereço, digite o código, cole o link e toque em **Baixar**.
-4. O download continua mesmo com o app fechado, porque um serviço de fundo (o *daemon*) faz o trabalho.
+4. Pode jogar enquanto baixa: o download, a extração e a instalação continuam mesmo com o app fechado, porque um
+   serviço de fundo (o *daemon*) faz o trabalho. Só a página do celular ou PC precisa do app aberto.
+
+## 🎮 Jogue enquanto baixa
+
+O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botão PS e **jogue normalmente**:
+
+- os **downloads**, a **extração** (ZIP, RAR, 7z) e a **instalação dos PKGs** continuam sozinhos, por um serviço de
+  fundo (o *daemon*);
+- isso vale **mesmo com o app fechado**. Se o PS4 fechar o app quando você abrir um jogo, o trabalho continua;
+- **para ver e controlar pelo celular ou PC, o app precisa estar aberto.** A página fica dentro do app: com ele
+  fechado, ela não abre. Quando você abrir o app de novo, a página mostra tudo do jeito que está.
 
 ## Requisitos
 
@@ -246,8 +257,9 @@ chaves, senhas nem links particulares.
 ### English
 
 A download manager for **PS4 with GoldHEN**: big downloads straight to the console, driven from your phone or PC,
-with parallel connections, a queue, resume, ZIP/RAR/7z extraction and PKG install. It keeps working with the app
-closed, thanks to a background service.
+with parallel connections, a queue, resume, ZIP/RAR/7z extraction and PKG install. You can play while it works:
+downloads, extraction and installs go on with the app closed, thanks to a background service. The phone/PC page
+needs the app open.
 
 - **Install:** get `PS4DM-<version>.pkg` from the [latest release](../../releases/latest) and install it with
   **GoldHEN → Debug Settings → Package Installer**. Open the app and browse to the address shown on the TV.

@@ -47,6 +47,10 @@ Ele tem duas partes:
 Você controla tudo por uma **página no celular ou no PC**: cola o link, escolhe a pasta, toca em
 **Baixar** e acompanha o progresso.
 
+**Pode jogar enquanto baixa.** Depois de mandar o download, aperte o botão PS e jogue normalmente: o download, a
+extração e a instalação continuam pelo serviço de fundo, mesmo que o app feche. Só a **página** precisa do app
+aberto: ela fica dentro do app, então com ele fechado não abre. Abra o app de novo para ver como está.
+
 ---
 
 ## 2. O que você precisa

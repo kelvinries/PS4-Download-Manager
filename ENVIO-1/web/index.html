@@ -1,0 +1,2504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PS4 Download Manager</title>
+<style>
+:root {
+  --bg-deep: #060a14;
+  --bg-glow-1: rgba(0, 112, 243, .22);
+  --bg-glow-2: rgba(56, 189, 248, .12);
+  --surface: rgba(16, 23, 41, .84);
+  --surface-soft: rgba(255, 255, 255, .06);
+  --surface-soft-hover: rgba(255, 255, 255, .11);
+  --ink: #f1f5ff;
+  --ink-dim: #9aa8c7;
+  --ink-mute: #6b7b9e;
+  --line: rgba(148, 179, 245, .14);
+  --line-bright: rgba(148, 197, 255, .32);
+  --ps-blue: #0070f3;
+  --ps-cyan: #38bdf8;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --bar-bg: rgba(255, 255, 255, .09);
+  --focus-ring: #ffffff;
+  --focus-glow: rgba(56, 189, 248, .65);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg-deep); }
+body {
+  color: var(--ink);
+  font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(ellipse 80% 50% at 15% -10%, var(--bg-glow-1), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 8%, var(--bg-glow-2), transparent 55%),
+    linear-gradient(180deg, #070c18 0%, #060a14 45%, #04070e 100%);
+  background-attachment: fixed;
+}
+@media (min-width: 1400px) { body { font-size: 19px; } }
+.tv { font-size: 20px; }
+
+/* Luminous PS4 focus ring: easy to spot from the couch */
+.btn:focus, nav button:focus, input:focus, select:focus, textarea:focus, .path button:focus, .fav button:focus, .by-hand:focus, footer button:focus {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--focus-glow), 0 8px 24px rgba(0, 112, 243, .35);
+}
+
+header {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(8, 13, 25, .86);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+.head-inner {
+  max-width: 1360px; margin: 0 auto;
+  padding: 12px 24px;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo {
+  width: 36px; height: 36px; border-radius: 10px; flex: none;
+  background: linear-gradient(135deg, #0070f3 0%, #38bdf8 100%);
+  display: grid; place-items: center;
+  box-shadow: 0 4px 18px rgba(0, 112, 243, .45);
+}
+.logo svg { width: 20px; height: 20px; color: #fff; }
+.title-wrap { min-width: 0; }
+header h1 {
+  font-size: 1.05em; font-weight: 600; letter-spacing: -.01em; margin: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: baseline; gap: 8px;
+}
+header .ver { color: var(--ink-dim); font-size: .72em; font-weight: 400; }
+
+nav {
+  display: inline-flex; gap: 4px; padding: 4px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+nav button {
+  border: 0; background: transparent; color: var(--ink-dim);
+  font: inherit; font-size: .92em; font-weight: 600;
+  padding: 8px 20px; border-radius: 999px;
+  cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px;
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+nav button svg { width: 17px; height: 17px; opacity: .75; flex: none; }
+nav button:hover { color: var(--ink); background: rgba(255, 255, 255, .06); }
+nav button.sel {
+  color: #fff;
+  background: linear-gradient(135deg, #0070f3 0%, #1d8cf8 100%);
+  box-shadow: 0 4px 16px rgba(0, 112, 243, .45), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+nav button.sel svg { opacity: 1; }
+
+.head-right { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.lang-sel {
+  width: auto;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: .86em; font-weight: 600;
+  color: var(--ink); cursor: pointer;
+}
+.lang-sel option { background: #11182b; color: #f1f5ff; }
+
+main { max-width: 1360px; margin: 0 auto; padding: 22px 24px 56px; }
+.card {
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+h2 {
+  font-size: 1.05em; font-weight: 600; letter-spacing: -.01em;
+  margin: 0 0 16px; color: #fff;
+  display: flex; align-items: center; gap: 10px;
+}
+.card h2::before {
+  content: ""; width: 4px; height: 1.05em; border-radius: 4px;
+  background: linear-gradient(180deg, var(--ps-cyan), var(--ps-blue));
+  flex: none;
+}
+
+.dl-grid {
+  display: grid;
+  grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.dl-side { position: static; }
+.tv .dl-grid { grid-template-columns: 1fr; }
+
+label { display: block; font-weight: 600; font-size: .84em; color: var(--ink-dim); margin: 14px 0 6px; letter-spacing: .01em; }
+label:first-of-type { margin-top: 0; }
+input[type=text], input[type=password], select, textarea {
+  width: 100%; font: inherit; color: var(--ink);
+  background: rgba(5, 9, 20, .72); border: 1px solid var(--line); border-radius: 12px;
+  padding: 11px 14px; transition: border-color .18s, background .18s;
+}
+input:hover, select:hover, textarea:hover { border-color: var(--line-bright); }
+textarea { min-height: 52px; resize: vertical; word-break: break-all; }
+select option { background: #0f172a; color: #f1f5ff; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row > .grow { flex: 1; min-width: 0; }
+/* a title beside buttons keeps its words on one line: on a phone the buttons drop below it instead of
+   squeezing it into one word per line ("PKGs / no / PS4..." seen on a phone, 0.16.21) */
+.row > h2.grow { flex: 1 0 auto; max-width: 100%; }
+
+.btn {
+  font: inherit; font-weight: 600; font-size: .92em;
+  border: 1px solid var(--line); background: var(--surface-soft); color: var(--ink);
+  padding: 10px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  transition: transform .15s, background .18s, border-color .18s, box-shadow .18s;
+}
+.btn:hover:not(:disabled) { background: var(--surface-soft-hover); border-color: var(--line-bright); transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary {
+  background: linear-gradient(135deg, #0070f3 0%, #2589ff 100%);
+  border-color: rgba(125, 211, 252, .35); color: #fff;
+  box-shadow: 0 6px 20px rgba(0, 112, 243, .38);
+}
+.btn.primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #107eff 0%, #3b9eff 100%);
+  box-shadow: 0 8px 26px rgba(0, 112, 243, .55);
+}
+.btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, .28); background: rgba(248, 113, 113, .08); }
+.btn.danger:hover:not(:disabled) { background: rgba(248, 113, 113, .18); border-color: rgba(248, 113, 113, .55); color: #fff; }
+.btn.small { padding: 7px 14px; font-size: .84em; }
+
+.up-row { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line, rgba(128,128,128,.25)); }
+.up-row .bar { height: 6px; border-radius: 3px; background: rgba(128,128,128,.25); margin: 6px 0; overflow: hidden; }
+.up-row .fill { height: 100%; width: 0; background: var(--ps-cyan); transition: width .2s; }
+.check { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; margin-top: 12px; color: var(--ink); cursor: pointer; }
+.check input { margin: 0; }
+/* Every checkbox is an on/off switch: the track lights up and the knob slides right when on */
+input[type=checkbox]:not(.box) {
+  -webkit-appearance: none; appearance: none; position: relative; flex: none;
+  width: 40px; height: 22px; margin: 0; border-radius: 11px; cursor: pointer;
+  background: rgba(148, 163, 184, .28); border: 1px solid var(--line-bright);
+  transition: background .18s ease, border-color .18s ease;
+}
+input[type=checkbox]:not(.box)::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--ink-dim); box-shadow: 0 1px 3px rgba(0, 0, 0, .45); transition: transform .18s ease, background .18s ease;
+}
+input[type=checkbox]:not(.box):checked { background: var(--ps-cyan); border-color: var(--ps-cyan); }
+input[type=checkbox]:not(.box):checked::before { transform: translateX(18px); background: #fff; }
+input[type=checkbox]:not(.box):focus-visible { outline: 2px solid var(--ps-cyan); outline-offset: 2px; }
+input[type=checkbox]:not(.box):disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { input[type=checkbox]:not(.box), input[type=checkbox]:not(.box)::before { transition: none; } }
+/* Picking items from a list stays a checkbox */
+input[type=checkbox].box { width: 20px; height: 20px; margin: 0; flex: none; cursor: pointer; accent-color: var(--ps-cyan); }
+.check input.box { margin-top: 2px; }
+
+.favs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+.favs:empty { display: none; }
+.fav {
+  display: inline-flex; align-items: center;
+  border: 1px solid rgba(56, 189, 248, .25); border-radius: 999px; overflow: hidden;
+  background: rgba(56, 189, 248, .1); max-width: 100%;
+}
+.fav button {
+  border: 0; background: transparent; color: var(--ink); font: inherit; font-size: .84em;
+  padding: 6px 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fav button:hover { background: rgba(56, 189, 248, .16); }
+.fav button.x { color: var(--ink-dim); padding: 6px 12px 6px 4px; flex: none; }
+
+.hint { color: var(--ink-dim); font-size: .85em; margin: 5px 0 0; }
+.msg { margin: 10px 0 0; font-size: .9em; }
+.msg.bad, .err { color: var(--bad); }
+.msg.ok { color: var(--ok); }
+.room .bar { margin: 14px 0 12px; }
+.room-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.room-grid > div { display: flex; flex-direction: column; gap: 2px; }
+.room-grid b { font-family: ui-monospace, Consolas, monospace; }
+.folder {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .88em;
+  padding: 11px 14px; background: rgba(5, 9, 20, .72); border: 1px solid var(--line);
+  border-radius: 12px; word-break: break-all; color: var(--ps-cyan);
+}
+
+#job {
+  position: sticky; top: 74px; z-index: 15;
+  background: linear-gradient(135deg, rgba(0, 112, 243, .22), rgba(16, 24, 44, .94));
+  border-color: rgba(56, 189, 248, .42);
+}
+
+.dl { border-top: 1px solid var(--line); padding: 18px 0; }
+.dl:first-child { border-top: 0; padding-top: 0; }
+.dl:last-child { padding-bottom: 0; }
+#tb-list .dl:last-child { padding-bottom: 18px; }
+#tb-card summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+#tb-card[open] summary { margin-bottom: 12px; }
+#tb-list:not(:empty) + #dl-list .dl:first-child { border-top: 1px solid var(--line); padding-top: 18px; }
+.dl .name { font-weight: 600; font-size: 1.02em; word-break: break-all; color: #fff; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: .72em; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, .08); color: var(--ink-dim);
+  margin-left: 8px; vertical-align: middle; text-transform: uppercase; letter-spacing: .05em;
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+.badge.running, .badge.installing { color: #7dd3fc; background: rgba(0, 112, 243, .22); border-color: rgba(56, 189, 248, .4); }
+.badge.running::before, .badge.installing::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ps-cyan);
+  box-shadow: 0 0 8px var(--ps-cyan); animation: hz-blink 1.4s ease-in-out infinite;
+}
+@keyframes hz-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.badge.done { color: #6ee7b7; background: rgba(52, 211, 153, .16); border-color: rgba(52, 211, 153, .35); }
+.badge.failed, .badge.deleted, .badge.cancelled { color: #fca5a5; background: rgba(248, 113, 113, .15); border-color: rgba(248, 113, 113, .35); }
+.badge.paused, .badge.missing, .badge.unknown, .badge.waiting { color: #fde68a; background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .35); }
+
+.bar { height: 8px; border-radius: 999px; background: var(--bar-bg); overflow: hidden; margin: 12px 0 10px; position: relative; }
+.bar > div {
+  height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #0070f3 0%, #38bdf8 100%);
+  box-shadow: 0 0 14px rgba(56, 189, 248, .65);
+  transition: width .5s cubic-bezier(.22, 1, .36, 1);
+  position: relative; overflow: hidden;
+}
+.bar.running > div::after, .bar.active > div::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .55) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: hz-shimmer 1.8s ease-in-out infinite;
+}
+@keyframes hz-shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(220%); } }
+.bar.done > div { background: linear-gradient(90deg, #10b981, #34d399); box-shadow: 0 0 12px rgba(52, 211, 153, .5); }
+.bar.failed > div { background: linear-gradient(90deg, #dc2626, #f87171); box-shadow: none; }
+.bar.paused > div { background: linear-gradient(90deg, #d97706, #fbbf24); box-shadow: none; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; font-size: .88em; font-variant-numeric: tabular-nums; }
+.stats b { display: block; font-size: .74em; color: var(--ink-mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.speed { font-size: 1.32em; font-weight: 700; color: var(--ps-cyan); text-shadow: 0 0 18px rgba(56, 189, 248, .4); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.empty { color: var(--ink-mute); text-align: center; padding: 26px 12px; margin: 0; }
+
+/* Storage drive cards */
+.roots { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.roots .root-btn {
+  text-align: left; border-radius: 16px; padding: 14px 16px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  background: rgba(255, 255, 255, .04); border: 1px solid var(--line);
+}
+.roots .root-btn.primary {
+  background: linear-gradient(135deg, rgba(0, 112, 243, .32), rgba(56, 189, 248, .12));
+  border-color: rgba(56, 189, 248, .55);
+  box-shadow: 0 8px 24px rgba(0, 112, 243, .22);
+}
+.roots .root-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+.roots small { display: block; font-weight: 400; color: var(--ink-dim); font-size: .82em; }
+.roots .root-meter { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; margin-top: 2px; }
+.roots .root-meter i { display: block; height: 100%; background: var(--ps-cyan); border-radius: 99px; transition: width .4s; }
+.roots .root-meter.full i { background: #ff6b6b; }
+
+.path {
+  font-family: ui-monospace, Consolas, monospace; font-size: .92em; word-break: break-all;
+  margin: 10px 0 8px; color: var(--ink-dim); display: flex; align-items: center; flex-wrap: wrap; gap: 2px;
+}
+.path button { border: 0; background: transparent; color: var(--ps-cyan); font: inherit; padding: 4px 6px; border-radius: 8px; cursor: pointer; }
+.path button:hover:not(:disabled) { background: rgba(56, 189, 248, .12); }
+.path button:disabled { color: #fff; cursor: default; font-weight: 700; }
+
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.bar-actions {
+  position: sticky; top: 68px; z-index: 6;
+  background: rgba(13, 19, 35, .94); backdrop-filter: blur(12px);
+  padding: 8px 4px 4px; margin: 0 -4px; border-radius: 12px;
+}
+.bar-actions .count { align-self: center; margin-right: 6px; color: var(--ps-cyan); font-size: .92em; }
+.check.all { margin: 4px 0 10px 12px; }
+
+.list { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: rgba(5, 9, 20, .45); }
+/* the PKG tab's list: room inside the frame, a gap under the hint above it, long paths break anywhere (0.16.21) */
+#pkg-list { margin-top: 12px; }
+#pkg-list > .dl { padding: 14px 16px; }
+#pkg-list .hint { overflow-wrap: anywhere; }
+.pkg-head { display: flex; align-items: center; gap: 14px; }
+.pkg-head .name { flex: 1; min-width: 0; }
+#pkg-list .name { word-break: normal; overflow-wrap: anywhere; }
+.pkg-icon { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; background: rgba(255,255,255,.05); }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); cursor: pointer; transition: background .15s; }
+.item:first-child { border-top: 0; }
+.item:hover { background: rgba(255, 255, 255, .06); }
+.item.sel { background: rgba(0, 112, 243, .2); }
+.item input { margin: 0; }
+.item .ic { width: 24px; height: 24px; display: grid; place-items: center; flex: none; color: var(--ps-cyan); }
+.item .ic.ic-file { color: var(--ink-dim); }
+.item .ic.ic-pkg { color: #a78bfa; }
+.item .ic.ic-arc { color: #fbbf24; }
+.item .ic svg { width: 20px; height: 20px; }
+.item .nm { flex: 1; min-width: 0; word-break: break-all; font-weight: 500; }
+.item .sz, .item .dt { color: var(--ink-dim); font-size: .84em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item .go { color: var(--ink-mute); flex: none; font-size: 1.2em; }
+
+.pkgs { list-style: none; margin: 10px 0 0; padding: 0; }
+.pkgs li {
+  display: flex; gap: 10px; align-items: center; padding: 9px 12px;
+  border-radius: 12px; background: rgba(255, 255, 255, .04); margin-top: 6px;
+  border: 1px solid var(--line);
+}
+.pkgs li span { flex: 1; min-width: 0; word-break: break-all; font-size: .9em; display: flex; align-items: center; gap: 8px; }
+.pkg-ic { width: 18px; height: 18px; display: inline-flex; flex: none; color: #a78bfa; }
+.pkg-ic svg { width: 100%; height: 100%; }
+
+pre.log {
+  margin: 0; max-height: 68vh; overflow: auto; padding: 14px;
+  background: rgba(3, 6, 14, .85); border: 1px solid var(--line); border-radius: 14px;
+  font: 12.5px/1.5 ui-monospace, Consolas, monospace; color: #b8c7e0;
+  white-space: pre-wrap; word-break: break-all;
+}
+
+.modal-back {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(2, 5, 12, .72); backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  animation: hz-fade .18s ease-out;
+}
+@keyframes hz-fade { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: linear-gradient(180deg, #162038 0%, #0f1628 100%);
+  border-radius: 22px; border: 1px solid var(--line-bright);
+  padding: 22px; width: 100%; max-width: 560px; max-height: 88vh; overflow: auto;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .65);
+  animation: hz-pop .2s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes hz-pop { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: none; } }
+.modal h3 { margin: 0 0 12px; font-size: 1.12em; color: #fff; }
+.modal p { margin: 0 0 10px; color: var(--ink-dim); }
+.modal ul { margin: 8px 0 12px; padding-left: 20px; word-break: break-all; color: #fca5a5; }
+.modal .actions { justify-content: flex-end; }
+.picker { max-height: 40vh; overflow: auto; }
+
+.phone {
+  display: flex; gap: 22px; align-items: center;
+  background: linear-gradient(135deg, rgba(0, 112, 243, .16) 0%, rgba(16, 24, 44, .85) 60%);
+  border-color: rgba(56, 189, 248, .3);
+}
+.phone .qr {
+  flex: none; width: 148px; height: 148px; background: #fff;
+  border-radius: 16px; padding: 8px;
+  box-shadow: 0 10px 30px rgba(0, 112, 243, .3), 0 0 0 4px rgba(56, 189, 248, .22);
+}
+.phone .qr svg { width: 100%; height: 100%; display: block; }
+.phone h2 { margin-bottom: 8px; }
+.phone h2::before { display: none; }
+.phone p { margin: 0; color: var(--ink-dim); }
+.phone .addr { font-family: ui-monospace, Consolas, monospace; color: var(--ps-cyan); font-weight: 700; word-break: break-all; margin-top: 4px; }
+.phone ol { margin: 0 0 12px; padding-left: 1.35em; color: var(--ink-dim); }
+.phone ol li { margin-bottom: 4px; }
+.phone .or { font-size: 1.1em; }
+.phone .ok {
+  margin-top: 14px; color: var(--ok); font-weight: 700;
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(52, 211, 153, .14); border: 1px solid rgba(52, 211, 153, .35);
+  padding: 6px 14px; border-radius: 999px;
+}
+
+.tv .phone { gap: 44px; padding: 34px 38px; display: flex !important; }
+.tv .phone[hidden] { display: none !important; }
+.tv .phone .qr { width: 290px; height: 290px; padding: 12px; border-radius: 22px; }
+.tv .phone h2 { font-size: 1.65em; margin-bottom: 14px; color: #fff; }
+.tv .phone ol { font-size: 1.12em; line-height: 1.75; color: #dce7ff; }
+.tv .phone .or { font-size: 1.15em; color: var(--ink-dim); }
+.tv .phone .addr { display: block; font-size: 1.45em; color: var(--ps-cyan); letter-spacing: .02em; }
+.by-hand {
+  display: block; margin: 0 auto 18px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04); color: var(--ink-dim);
+  font: inherit; font-size: .86em; padding: 9px 20px; border-radius: 999px; cursor: pointer;
+}
+.by-hand:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+
+footer { text-align: center; padding-top: 8px; }
+footer button { border: 0; background: transparent; color: var(--ink-mute); font: inherit; font-size: .82em; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+footer button:hover { color: var(--ink-dim); background: rgba(255, 255, 255, .05); }
+footer .support-foot { color: #f9a8d4; }
+.support-btn {
+  font: inherit; font-size: .86em; font-weight: 600; cursor: pointer;
+  border: 1px solid rgba(244, 114, 182, .45); border-radius: 999px; padding: 6px 14px;
+  background: rgba(244, 114, 182, .12); color: #fbcfe8;
+}
+.support-btn:hover { background: rgba(244, 114, 182, .22); }
+.support { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.support-way {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: rgba(255, 255, 255, .03);
+}
+.support-way b { font-size: 1.05em; color: #fff; }
+.support-way .qr { width: 160px; height: 160px; background: #fff; border-radius: 12px; padding: 6px; margin: 6px 0; }
+.support-way .qr svg { width: 100%; height: 100%; display: block; }
+.support-way .addr { font-family: ui-monospace, Consolas, monospace; font-size: .82em; color: var(--ink-dim); word-break: break-all; }
+.support-way a.btn { text-decoration: none; margin-top: 4px; }
+.tv .support-way .qr { width: 210px; height: 210px; }
+
+@media (max-width: 900px) {
+  .dl-grid { grid-template-columns: 1fr; }
+  .dl-side { position: static; }
+  .head-inner { grid-template-columns: 1fr auto; padding: 10px 14px; gap: 10px; }
+  nav { grid-column: 1 / -1; order: 3; width: 100%; justify-content: space-between; }
+  nav button { flex: 1; justify-content: center; padding: 8px 6px; font-size: .84em; gap: 5px; }
+  nav button svg { width: 15px; height: 15px; }
+  .bar-actions { top: 100px; }
+  #job { top: 104px; }
+}
+@media (max-width: 640px) {
+  .support { grid-template-columns: 1fr; }
+  .support-btn { padding: 5px 10px; font-size: .8em; }
+  .support-btn [data-t] { display: none; }
+  .brand { gap: 8px; }
+  .logo { width: 30px; height: 30px; border-radius: 9px; }
+  .logo svg { width: 17px; height: 17px; }
+  header h1 { font-size: .92em; gap: 5px; }
+  .lang-sel { padding: 5px 10px; font-size: .8em; }
+  main { padding: 14px 12px 40px; }
+  .card { padding: 15px; border-radius: 16px; }
+  .phone { display: none !important; }
+  .item .dt { display: none; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .roots { grid-template-columns: 1fr; }
+}
+[hidden] { display: none !important; }
+/* PS4 Download Manager: features of the PS5 original that are not here yet */
+#support, #support-foot { display: none !important; }
+.login { position: fixed; inset: 0; z-index: 100; background: rgba(5,8,18,.92); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.login .card { max-width: 360px; width: 100%; }
+.login input { width: 100%; margin: 10px 0; }
+#upd-card { border-color: var(--acc, #6aa8ff); }
+#upd-card .notes { white-space: pre-wrap; max-height: 9em; overflow: auto; font-size: .9em; opacity: .85; margin: 8px 0; }
+.banner { background: #3a2a05; color: #ffd98a; padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: .92em; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      </div>
+      <div class="title-wrap">
+        <h1>PS4 Download Manager<span class="ver" id="ver"></span></h1>
+      </div>
+    </div>
+
+    <nav aria-label="Primary">
+      <button id="tab-dl" class="sel" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+        <span data-t="tab_downloads"></span>
+      </button>
+      <button id="tab-fs" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span data-t="tab_files"></span>
+      </button>
+      <button id="tab-pkg" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12l8.73-5.04M12 22V12"/></svg>
+        <span data-t="tab_pkg"></span>
+      </button>
+    </nav>
+
+    <div class="head-right">
+      <button id="support" class="support-btn" type="button" aria-label="Support"><span aria-hidden="true">♥</span> <span data-t="support_btn"></span></button>
+      <select id="lang" class="lang-sel" aria-label="Language">
+        <option value="pt">PT</option><option value="en">EN</option>
+      </select>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="card" id="upd-card" hidden></div>
+  <div class="card" id="job" hidden>
+    <div class="row"><div class="grow" id="job-text"></div><button class="btn small danger" id="job-cancel" data-t="cancel"></button></div>
+    <div class="bar" id="job-bar"><div></div></div>
+  </div>
+  <section id="page-dl">
+    <div class="card phone" id="phone-card" hidden>
+      <div class="qr" id="qr" aria-hidden="true"></div>
+      <div>
+        <h2 data-t="phone_title"></h2>
+        <ol><li data-t="phone_1"></li><li data-t="phone_2"></li><li data-t="phone_3"></li></ol>
+        <p class="or"><span data-t="phone_or"></span> <span class="addr" id="phone-addr"></span></p>
+        <p class="ok" id="phone-on" data-t="phone_on" hidden></p>
+      </div>
+    </div>
+    <button class="by-hand" id="by-hand" data-t="by_hand" hidden></button>
+    <div class="dl-grid">
+      <div class="dl-side" id="dl-side">
+        <div class="card" id="new-card">
+          <h2 data-t="new_download"></h2>
+          <label for="url" data-t="link"></label>
+          <textarea id="url" rows="1" spellcheck="false" autocomplete="off" placeholder="https://vik1ngf1le.online/f/xxxxxx"></textarea>
+          <p class="hint" id="multi-hint" hidden></p>
+          <p class="msg bad" id="akira-hint" data-t="akira_downloads" hidden></p>
+          <label class="check" id="use-tb-row" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
+          <p class="hint" id="tb-auto" data-t="tb_auto" hidden></p>
+          <label data-t="folder"></label>
+          <div class="row"><div class="folder grow" id="dl-folder"></div><button class="btn" id="pick-folder" data-t="choose"></button></div>
+          <div class="favs" id="dl-favs"></div>
+          <div class="row" style="margin-top:6px">
+            <div class="grow">
+              <label for="conns" data-t="connections"></label>
+              <select id="conns"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option selected>32</option><option>64</option></select>
+            </div>
+            <div class="grow">
+              <label for="limit" data-t="limit"></label>
+              <select id="limit"></select>
+            </div>
+          </div>
+          <label for="sha" data-t="sha_label" style="margin-top:10px"></label>
+          <input id="sha" spellcheck="false" autocomplete="off" maxlength="64" placeholder="e3b0c442…">
+          <label class="check" style="margin-top:12px"><input type="checkbox" id="auto"><span data-t="auto_label"></span></label>
+          <div id="auto-opts" hidden>
+            <label for="auto-pw" data-t="auto_pw"></label>
+            <input id="auto-pw" type="password" spellcheck="false" autocomplete="off" maxlength="255">
+            <label class="check"><input type="checkbox" id="auto-del"><span data-t="auto_del"></span></label>
+            <p class="hint" data-t="auto_hint"></p>
+          </div>
+          <div class="row" style="margin-top:16px"><button class="btn primary" id="start" data-t="download" style="width:100%"></button></div>
+          <p class="msg" id="add-msg" hidden></p>
+        </div>
+        <details class="card" id="up-card">
+          <summary data-t="up_title"></summary>
+          <p class="hint" data-t="up_hint"></p>
+          <input type="file" id="up-file" multiple>
+          <div class="row" style="margin-top:12px"><button class="btn primary" id="up-go" data-t="up_btn" style="width:100%"></button></div>
+          <div id="up-list"></div>
+        </details>
+        <details class="card" id="pw-card">
+          <summary data-t="guard_title"></summary>
+          <div id="pw-box"></div>
+        </details>
+        <details class="card" id="opt-card">
+          <summary data-t="opt_title"></summary>
+          <div id="opt-box"></div>
+        </details>
+        <details class="card" id="tb-card">
+          <summary>TorBox</summary>
+          <div id="tb-key"></div>
+          <p class="hint" data-t="tb_file_hint"></p>
+          <input type="file" id="tb-file" accept=".torrent,application/x-bittorrent">
+          <p class="msg" id="tb-file-msg" hidden></p>
+        </details>
+      </div>
+      <div class="dl-main">
+        <div class="card">
+          <h2 data-t="downloads"></h2>
+          <div id="dl-clear-row"></div>
+          <div id="tb-list"></div>
+          <div id="dl-list"></div>
+        </div>
+        <div class="card">
+          <h2 data-t="history"></h2>
+          <div id="history"></div>
+        </div>
+        <div class="card">
+          <h2 data-t="ex_history"></h2>
+          <div id="ex-history"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-fs" hidden>
+    <div class="card">
+      <div class="roots" id="roots"></div>
+      <div class="favs" id="fs-favs"></div>
+      <div class="path" id="fs-path"></div>
+      <div class="bar-actions">
+        <div class="toolbar" id="fs-plain">
+          <button class="btn small" id="fs-mkdir"></button>
+          <button class="btn small" id="fs-here"></button>
+          <button class="btn small" id="fs-fav"></button>
+        </div>
+        <div class="toolbar" id="fs-picked" hidden>
+          <b class="count" id="fs-count"></b>
+          <button class="btn small primary" id="fs-extract"></button>
+          <button class="btn small primary" id="fs-install"></button>
+          <button class="btn small" id="fs-move"></button>
+          <button class="btn small" id="fs-copy"></button>
+          <button class="btn small" id="fs-rename"></button>
+          <button class="btn small danger" id="fs-delete"></button>
+          <button class="btn small" id="fs-none"></button>
+        </div>
+      </div>
+      <label class="check all" id="fs-all-row"><input type="checkbox" class="box" id="fs-all"><span data-t="select_all"></span></label>
+      <div class="list" id="fs-list"></div>
+      <p class="msg" id="fs-msg" hidden></p>
+    </div>
+  </section>
+
+  <section id="page-pkg" hidden>
+    <div class="card">
+      <h2 class="sec" data-t="pkg_installs" style="margin:0 0 12px"></h2>
+      <div id="pkg-installs"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0" data-t="pkg_found"></h2>
+        <button class="btn small" id="pkg-pick" data-t="pkg_pick"></button>
+        <button class="btn small" id="pkg-rescan" data-t="pkg_rescan"></button>
+      </div>
+      <p class="hint" data-t="pkg_delete_hint"></p>
+      <div class="list" id="pkg-list"></div>
+    </div>
+  </section>
+
+  <section id="page-log" hidden>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0" data-t="log"></h2>
+        <button class="btn small" id="log-refresh" data-t="refresh"></button>
+        <button class="btn small" id="log-copy" data-t="copy_log"></button>
+        <button class="btn small danger" id="exit" data-t="exit"></button></div>
+      <pre class="log" id="log"></pre>
+    </div>
+  </section>
+  <footer id="foot"><button id="support-foot" class="support-foot" data-t="support_foot"></button><button id="show-log" data-t="tab_log"></button></footer>
+</main>
+
+<div class="modal-back" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn" id="modal-no"></button>
+      <button class="btn primary" id="modal-yes"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const I18N = {
+  en: {
+    tab_downloads: "Downloads", tab_files: "Files", tab_log: "Log", tab_pkg: "Install PKG",
+    pkg_installs: "Installs", pkg_no_installs: "Nothing installed from here yet.", pkg_found: "PKGs on the PS4 and drives", pkg_rescan: "Scan again", pkg_scanning: "Scanning the drives…", pkg_none: "No .pkg files found on the drives.", pkg_capped: "Showing the first results only — narrow down by moving pkgs into fewer folders.", pkg_delete_hint: "To save space you can delete the PKG of an already-installed game. The game stays installed.", pkg_space: "Needs {need} · {free} free", pkg_type_game: "game", pkg_type_homebrew: "homebrew", pkg_type_patch: "update", pkg_type_dlc: "add-on", pkg_type_other: "package", pkg_delete: "Delete PKG", pkg_rename: "Rename to the game name", pkg_rename_t: "Rename to \"{name}\"?", pkg_rename_text: "Only the file name changes; the game and the PKG stay the same.", pkg_delete_t: "Delete \"{name}\"?", pkg_delete_confirm: "This deletes the .pkg file. An already-installed game is not removed.", pkg_pick: "Choose another file", pkg_pick_title: "Choose a .pkg file", pkg_pick_text: "Browse the drives and tap a .pkg file to add it to the list.", pkg_pick_bad: "That file could not be read as a PKG.", pkg_usb_note: "On an external drive: the PS4 installs it straight from here, with no copy.", pkg_usb_refused: "If it is an update, install the base game first. If the PS4 still refuses, use GoldHEN → Debug Settings → Package Installer.",
+    new_download: "New download", link: "Paste your link here",
+    folder: "Save to", choose: "Choose", connections: "Connections",
+    download: "Download", downloads: "Downloads", no_downloads: "No downloads yet. Paste a link above.",
+    need_url: "Paste a link first.", need_folder: "Choose a folder first.", added: "Added to the list.",
+    added_n: "{n} downloads added to the list.", added_some: "{n} of {total} links added. The others: {err}",
+    multi_links: "{n} links: each one becomes a download, in this order. Parts of the same archive are extracted together when all of them are done.",
+    bad_link: "This is not a link: {link}", sha_one: "The SHA-256 check is for one link at a time.",
+    st_queued: "queued", st_running: "downloading", st_paused: "paused", st_done: "done", st_failed: "failed",
+    of: "{done} of {size}", unknown_size: "{done} (size unknown)",
+    speed: "Speed", average: "Average", left: "Time left", conns: "Connections",
+    conns_val: "{active} open of {asked}", conns_accepted: "server took {n}", conns_refused: "{n} refused", no_ranges: "1 (the server cannot split)",
+    saved_in: "Folder",
+    pause: "Pause", resume: "Resume", cancel: "Cancel", retry: "Try again",
+    new_link: "New link", open_folder: "Open folder",
+    confirm_cancel_t: "Cancel this download?", confirm_cancel: "\"{name}\" stops and the part already downloaded ({done}) is deleted. This cannot be undone.",
+    clear_finished: "Clear finished ({n})", clear_finished_t: "Clear finished downloads?",
+    clear_finished_confirm: "Removes {n} done/failed download(s) from this list. Finished files are kept, and they stay in the History tab below -- this only clears the list itself.",
+    clear_finished_yes: "Clear",
+    daemon_load: "Load daemon", daemon_load_hint: "The app already tries this by itself when it opens. Use this only if GoldHEN was activated after the app was already open.",
+    yes_cancel: "Cancel and delete", keep: "Keep downloading", back: "Back",
+    new_link_t: "New link for \"{name}\"", new_link_hint: "Paste a fresh direct link to the same file. It resumes where it stopped if the file is the same.",
+    save: "Save", ok: "OK",
+    support_btn: "Support", support_foot: "Like the project? Support my work", support_t: "Like the project? Support my work",
+    support_text: "PS4 Download Manager is free. Any amount helps keep it going.", support_scan: "Point your phone's camera at one of the codes.",
+    support_livepix: "Pix, from Brazil", support_kofi: "Card or PayPal, from anywhere", support_open: "Open {name}", support_close: "Close",
+    up: "Up", new_folder: "New folder", rename: "Rename", copy: "Copy",
+    delete: "Delete", select_all: "Select all", select_none: "Clear", download_here: "Save downloads here", back_to: "Back to {name}", picked: "{n} selected",
+    empty_folder: "This folder is empty.", free_of: "{used} / {total}", free_unknown: "free space unknown", no_roots: "No drive found.",
+    storage_line: "{free} free of {total}",
+    folder_name: "Folder name", new_name: "New name",
+    move_to: "Move to which folder?", copy_to: "Copy to which folder?", move_here: "Move here", copy_here: "Copy here", same_folder: "They are already in this folder.",
+    confirm_delete_t: "Delete for good?", confirm_delete: "These items will be deleted for good. This cannot be undone:",
+    confirm_trash_t: "Move to the recycle bin?", confirm_trash: "These items go to the recycle bin on the same drive and are deleted for good after 7 days (Options turns the bin off):",
+    and_more: "and {n} more", yes_delete: "Delete",
+    job_copy: "Copying", job_move: "Moving", job_delete: "Deleting",
+    job_left: "{time} left", job_done: "Finished.", job_failed: "Failed: {error}", job_cancelled: "Cancelled.",
+    pick_title: "Choose the folder", pick_this: "Use this folder", folder_set: "Downloads will go to {path}",
+    exit: "Stop the payload", confirm_exit_t: "Stop PS4 Download Manager?", confirm_exit: "Running downloads are saved and resume on the next start.",
+    yes_exit: "Stop", stopped: "The payload stopped. Send the ELF again to use it.", offline: "No answer from the PS4.",
+    phone_title: "Paste the link on your phone", phone_1: "Point the phone's camera at the code.", phone_2: "Paste the link on the page that opens.",
+    phone_3: "Press Download. The PS4 does the rest.", phone_or: "or go to", phone_on: "✓ Phone connected. Paste the link there.", by_hand: "Type with the controller",
+    history: "Download history", no_history: "Finished and cancelled downloads show up here.",
+    h_done: "on the PS4", h_missing: "not found", h_deleted: "deleted", h_cancelled: "cancelled",
+    move: "Move", delete_file: "Delete file", forget: "Remove from history",
+    extract: "Extract", extract_t: "Extract \"{name}\"", extract_to: "Choose the folder to extract into.",
+    subfolder: "Put everything in a new subfolder: {name}", exists: "\"{name}\" already exists in this folder. Nothing was extracted. Choose another folder or use a new subfolder.",
+    delete_after: "Delete the archive when everything was extracted and checked", password_t: "Password of \"{name}\"", extract_daemon: "Extraction handed to the daemon: it keeps going even with the app closed, and its progress shows here.",
+    install: "Install", install_t: "Install \"{name}\"?", install_confirm: "The daemon will install this package on the console. Watch the PS4 screen for the result.", install_sent: "Install of \"{name}\" handed to the daemon…", installing: "Installing \"{name}\"… {pct}%", install_done: "\"{name}\" installed.", install_failed: "Install of \"{name}\" failed ({code}).", install_size: "Game size: {size}", install_free: "Free space: {free}", install_nofit: "⚠ It may not fit on the drive.", install_clear: "Clear",
+    password_hint: "It is only used for this extraction. It is not saved.", wrong_password: "Wrong password. Try again.",
+    job_extract: "Extracting", one_link: "Paste one link at a time.",
+    curl_bad: "This cURL command could not be read. Copy it again: Copy as cURL (cmd) or Copy as cURL (bash).",
+    curl_post: "This command sends a form (POST). Copy the one of the download itself.",
+    limit: "Speed limit", no_limit: "No limit", fav_add: "Add to favourites", fav_remove: "Remove from favourites",
+    page_error: "This link opens a web page, not the file. Use TorBox (if it takes this site) or the PC browser extension, or open the page on your phone or PC, copy the download button\u2019s own link and use New link.",
+    ex_history: "Extraction history", no_ex: "Extracted archives show up here.",
+    ex_done: "extracted", ex_failed: "failed", ex_cancelled: "cancelled", ex_missing: "folder not found", ex_deleted: "deleted",
+    akira_downloads: "This AkiraBox link has no file in it: the site keeps it in the browser that opened the page. Copy the shared link instead (long-press or right-click it, \"Copy link\"): it looks like akirabox.to/AbCd1234/file.",
+    tb_auto: "TorBox can get the file from this site: ticked for you. Untick it to try the link here.", tb_instead: "Download through TorBox",
+    pass_need: "\uD83D\uDD12 This file has a password. Type it to download.", pass_wrong: "\uD83D\uDD12 The password is wrong. Check it and try again.",
+    pass_btn: "Type the password", pass_t: "File password", pass_hint: "The password the site asks for this file (it often comes with the link).", pass_go: "Try with the password",
+    tb_use: "Use TorBox", tb_hint: "Paste a magnet link in the box above, or tick Use TorBox under it, and TorBox downloads it for the PS4. It needs your TorBox API key: torbox.app, Settings, API key.",
+    login_title: "Code needed", login_hint: "Type the code shown at the top of the PS4 screen.", login_btn: "Enter", login_bad: "Wrong code.", pw_label: "Code",
+    opt_title: "Options", opt_tb_fallback: "Switch to TorBox by itself",
+    opt_tb_fallback_hint: "When a link opens a web page (captcha, wait, blocked) or downloads under 1 MB/s with a lot left, the download goes to TorBox, if TorBox takes that site.",
+    opt_parallel: "Downloads at the same time", opt_sched: "Start downloads", opt_sched_any: "at any time", opt_sched_only: "only between", opt_sched_and: "and",
+    opt_trash_on: "Deleting moves items to a trash folder on the same drive. They are removed for good after 7 days, and take space until then.", opt_trash_off: "Deleting removes items for good.",
+    trash_turn_on: "Use the trash", trash_turn_off: "Delete for good", opt_export: "Save settings to a file", opt_import: "Load settings from a file", imported: "Settings loaded.", import_bad: "This is not a settings file.",
+    copy_log: "Copy log", copied: "Copied", sha_label: "SHA-256 (optional)", sha_invalid: "A SHA-256 has 64 characters (0-9, a-f).", sha_checking: "Checking the SHA-256…", sha_ok: "SHA-256 matches.", sha_bad: "SHA-256 is different: the file may be damaged.",
+    auto_label: "When done: extract and install", auto_pw: "Archive password (if it has one)", auto_del: "Delete the archive after extracting",
+    auto_hint: "A .pkg is installed. An archive is extracted into a new folder next to it (after its other parts finish), then the PKGs inside are installed: game, update, then DLC.",
+    auto_marked: "When done: extract and install.",
+    up_title: "Send files from this device", up_hint: "Choose files on this PC or phone. They go over the network into the folder chosen in Save to, above. Big files are fine; keep this page open until they finish.", up_btn: "Send", up_none: "Choose at least one file.", up_sent: "sent", up_moving: "sent; the PS4 is now moving it to the drive", up_fail: "failed", up_cancel: "Cancel", up_wait: "waiting", up_to: "to",
+    guard_title: "Security", guard_on: "The page asks for the code shown on the TV.", guard_off: "The page is open to everyone on your network.",
+    guard_turn_off: "Stop asking for the code", guard_turn_on: "Ask for the code",
+    verify_on: "HTTPS certificates are checked: a site with an invalid certificate is refused.", verify_off: "HTTPS certificates are only looked at (see the log): downloads go on even if one is invalid.",
+    verify_turn_on: "Refuse sites with an invalid certificate", verify_turn_off: "Do not refuse (only look)",
+    tb_key: "TorBox API key", tb_save: "Save key", tb_saved: "TorBox key saved. Magnet links go through TorBox, and any other link when you tick Use TorBox.", tb_remove_key: "Remove key",
+    tb_key_ok: "Key accepted.", tb_need_key: "A magnet link needs your TorBox key. Save it in the TorBox box.",
+    tb_magnet: "Magnet link", tb_file_hint: "Or choose a .torrent file from this device.", tb_file_bad: "That is not a valid .torrent file.",
+    tb_st_adding: "Sending to TorBox", tb_st_waiting: "In TorBox", tb_st_choose: "Choose", tb_st_failed: "Failed",
+    tb_in: "TorBox has", tb_choose: "Which files do you want?", tb_take: "Download the ticked files", tb_none: "Tick at least one file.",
+    tb_retrying: "TorBox did not answer. Trying again. ({error})", tb_remove: "Remove",
+    tb_bad_key: "TorBox did not accept this key.", tb_not_key: "This is not a TorBox key. It is at torbox.app, Settings, API key.",
+    tb_gone: "This torrent is no longer in your TorBox account.",
+    upd_new: "Version {v} is out", upd_have: "You have {v}. Size: {size}.", upd_get: "Download the update", upd_later: "Later",
+    upd_dl: "Downloading version {v}…", upd_ready: "Version {v} is downloaded and checked", upd_ready_text: "When you tap Install, the app closes and the daemon swaps the old version for the new one. Your downloads, settings and history stay. Wait for the PS4 notification \"PS4DM updated\" (about a minute), then open the app again.",
+    upd_install: "Install now", upd_installing: "Installing version {v}. The app is closing — wait for the PS4 notification, then open it again.",
+    upd_error: "Update: {error}", upd_retry: "Try again", upd_check: "Look for an update", upd_latest: "You have the latest version ({v}).", upd_off: "This build does not look for updates.", upd_checking: "Looking…",
+    upd_confirm_t: "Install version {v} now?", upd_nosha: "This release has no SHA-256 published: the file could not be checked against it.",
+    lang_name: "English",
+  },
+  pt: {
+    tab_downloads: "Downloads", tab_files: "Arquivos", tab_log: "Log", tab_pkg: "Instalar PKG",
+    pkg_installs: "Instalações", pkg_no_installs: "Nada foi instalado por aqui ainda.", pkg_found: "PKGs no PS4 e nos HDs", pkg_rescan: "Procurar de novo", pkg_scanning: "Procurando nos HDs…", pkg_none: "Nenhum arquivo .pkg encontrado nos HDs.", pkg_capped: "Mostrando só os primeiros resultados — junte os pkgs em menos pastas pra ver todos.", pkg_delete_hint: "Para economizar espaço, você pode excluir o PKG de um jogo já instalado. O jogo continua instalado.", pkg_space: "Precisa de {need} · {free} livres", pkg_type_game: "jogo", pkg_type_homebrew: "homebrew", pkg_type_patch: "atualização", pkg_type_dlc: "conteúdo", pkg_type_other: "pacote", pkg_delete: "Excluir PKG", pkg_rename: "Renomear pelo nome do jogo", pkg_rename_t: "Renomear para \"{name}\"?", pkg_rename_text: "Só o nome do arquivo muda; o jogo e o PKG continuam iguais.", pkg_delete_t: "Excluir \"{name}\"?", pkg_delete_confirm: "Isso apaga o arquivo .pkg. Um jogo já instalado não é removido.", pkg_pick: "Escolher outro arquivo", pkg_pick_title: "Escolher um arquivo .pkg", pkg_pick_text: "Navegue pelos HDs e toque num arquivo .pkg para adicioná-lo à lista.", pkg_pick_bad: "Não foi possível ler esse arquivo como PKG.", pkg_usb_note: "No HD externo: o PS4 instala direto daqui, sem cópia.", pkg_usb_refused: "Se for um update, instale antes o jogo base. Se o PS4 ainda recusar, use o GoldHEN → Configurações de depuração → Package Installer.",
+    new_download: "Novo download", link: "Cole seu link aqui",
+    folder: "Salvar em", choose: "Escolher", connections: "Conexões",
+    download: "Baixar", downloads: "Downloads", no_downloads: "Nenhum download ainda. Cole um link acima.",
+    need_url: "Cole um link primeiro.", need_folder: "Escolha uma pasta primeiro.", added: "Adicionado à lista.",
+    added_n: "{n} downloads adicionados à lista.", added_some: "{n} de {total} links adicionados. Os outros: {err}",
+    multi_links: "{n} links: cada um vira um download, nesta ordem. As partes do mesmo arquivo são extraídas juntas quando todas terminarem.",
+    bad_link: "Isto não é um link: {link}", sha_one: "A conferência SHA-256 é para um link por vez.",
+    st_queued: "na fila", st_running: "baixando", st_paused: "pausado", st_done: "concluído", st_failed: "falhou",
+    of: "{done} de {size}", unknown_size: "{done} (tamanho desconhecido)",
+    speed: "Velocidade", average: "Média", left: "Falta", conns: "Conexões",
+    conns_val: "{active} abertas de {asked}", conns_accepted: "servidor aceitou {n}", conns_refused: "{n} recusadas", no_ranges: "1 (o servidor não divide)",
+    saved_in: "Pasta",
+    pause: "Pausar", resume: "Continuar", cancel: "Cancelar", retry: "Tentar de novo",
+    new_link: "Novo link", open_folder: "Abrir pasta",
+    confirm_cancel_t: "Cancelar este download?", confirm_cancel: "\"{name}\" para e a parte já baixada ({done}) é apagada. Não dá para desfazer.",
+    clear_finished: "Limpar concluídos ({n})", clear_finished_t: "Limpar downloads concluídos?",
+    clear_finished_confirm: "Remove {n} download(s) concluído(s)/com erro dessa lista. Os arquivos já baixados são mantidos, e eles continuam aparecendo na aba Histórico abaixo -- isso só limpa a lista em si.",
+    clear_finished_yes: "Limpar",
+    daemon_load: "Carregar daemon", daemon_load_hint: "O app já tenta isso sozinho quando abre. Use esse botão só se o GoldHEN foi ativado depois que o app já estava aberto.",
+    yes_cancel: "Cancelar e apagar", keep: "Continuar baixando", back: "Voltar",
+    new_link_t: "Novo link para \"{name}\"", new_link_hint: "Cole um link direto novo do mesmo arquivo. Ele continua de onde parou se o arquivo for o mesmo.",
+    save: "Salvar", ok: "OK",
+    support_btn: "Apoiar", support_foot: "Curtiu o projeto? Apoie meu trabalho", support_t: "Curtiu o projeto? Apoie meu trabalho",
+    support_text: "O PS4 Download Manager é grátis. Qualquer valor ajuda a manter o projeto.", support_scan: "Aponte a câmera do celular para um dos códigos.",
+    support_livepix: "Pix, do Brasil", support_kofi: "Cartão ou PayPal, de qualquer país", support_open: "Abrir {name}", support_close: "Fechar",
+    up: "Subir", new_folder: "Nova pasta", rename: "Renomear", copy: "Copiar",
+    delete: "Apagar", select_all: "Selecionar tudo", select_none: "Limpar", download_here: "Salvar downloads aqui", back_to: "Voltar para {name}", picked: "{n} selecionado(s)",
+    empty_folder: "Esta pasta está vazia.", free_of: "{used} / {total}", free_unknown: "espaço livre desconhecido", no_roots: "Nenhum disco encontrado.",
+    storage_line: "{free} livres de {total}",
+    folder_name: "Nome da pasta", new_name: "Novo nome",
+    move_to: "Mover para qual pasta?", copy_to: "Copiar para qual pasta?", move_here: "Mover para cá", copy_here: "Copiar para cá", same_folder: "Eles já estão nesta pasta.",
+    confirm_delete_t: "Apagar de vez?", confirm_delete: "Estes itens vão ser apagados de vez. Não dá para desfazer:",
+    confirm_trash_t: "Mover para a lixeira?", confirm_trash: "Estes itens vão para a lixeira no mesmo disco e somem de vez em 7 dias (dá para desligar a lixeira em Opções):",
+    and_more: "e mais {n}", yes_delete: "Apagar",
+    job_copy: "Copiando", job_move: "Movendo", job_delete: "Apagando",
+    job_left: "faltam {time}", job_done: "Concluído.", job_failed: "Falhou: {error}", job_cancelled: "Cancelado.",
+    pick_title: "Escolha a pasta", pick_this: "Usar esta pasta", folder_set: "Os downloads vão para {path}",
+    exit: "Parar o payload", confirm_exit_t: "Parar o PS4 Download Manager?", confirm_exit: "Os downloads em andamento são salvos e continuam no próximo início.",
+    yes_exit: "Parar", stopped: "O payload parou. Mande o ELF de novo para usar.", offline: "O PS4 não responde.",
+    phone_title: "Cole o link pelo celular", phone_1: "Aponte a câmera do celular para o código.", phone_2: "Cole o link na página que abrir.",
+    phone_3: "Aperte Baixar. O PS4 faz o resto.", phone_or: "ou acesse", phone_on: "✓ Celular conectado. Cole o link por lá.", by_hand: "Digitar com o controle",
+    history: "Histórico de downloads", no_history: "Downloads concluídos e cancelados aparecem aqui.",
+    h_done: "no PS4", h_missing: "não encontrado", h_deleted: "excluído", h_cancelled: "cancelado",
+    move: "Mover", delete_file: "Excluir arquivo", forget: "Tirar do histórico",
+    extract: "Extrair", extract_t: "Extrair \"{name}\"", extract_to: "Escolha a pasta para onde extrair.",
+    subfolder: "Colocar tudo numa subpasta nova: {name}", exists: "\"{name}\" já existe nesta pasta. Nada foi extraído. Escolha outra pasta ou use uma subpasta nova.",
+    delete_after: "Apagar o compactado quando tudo for extraído e conferido", password_t: "Senha de \"{name}\"", extract_daemon: "Extração entregue ao daemon: ela continua mesmo com o app fechado, e o progresso aparece aqui.",
+    install: "Instalar", install_t: "Instalar \"{name}\"?", install_confirm: "O daemon vai instalar este pacote no console. Acompanhe o resultado na tela do PS4.", install_sent: "Instalação de \"{name}\" entregue ao daemon…", installing: "Instalando \"{name}\"… {pct}%", install_done: "\"{name}\" instalado.", install_failed: "Falha ao instalar \"{name}\" ({code}).", install_size: "Tamanho do jogo: {size}", install_free: "Espaço livre: {free}", install_nofit: "⚠ Pode não caber no disco.", install_clear: "Limpar",
+    password_hint: "É usada só nesta extração. Não fica salva.", wrong_password: "Senha errada. Tente de novo.",
+    job_extract: "Extraindo", one_link: "Cole um link por vez.",
+    curl_bad: "Não deu para ler este comando cURL. Copie de novo: Copiar como cURL (cmd) ou Copiar como cURL (bash).",
+    curl_post: "Este comando envia um formulário (POST). Copie o do download em si.",
+    limit: "Limite de velocidade", no_limit: "Sem limite", fav_add: "Favoritar pasta", fav_remove: "Tirar das favoritas",
+    page_error: "Este link abre uma página, não o arquivo. Use o TorBox (se ele aceitar o site) ou a extensão do navegador do PC, ou abra a página no celular ou no PC, copie o link do botão de baixar e use Novo link.",
+    ex_history: "Histórico de extração", no_ex: "Os arquivos extraídos aparecem aqui.",
+    ex_done: "extraído", ex_failed: "falhou", ex_cancelled: "cancelado", ex_missing: "pasta não encontrada", ex_deleted: "excluído",
+    akira_downloads: "Este link do AkiraBox não tem o arquivo: o site guarda isso no navegador que abriu a página. Copie o link compartilhado (segure ou clique com o botão direito nele, \"Copiar link\"): ele é do tipo akirabox.to/AbCd1234/file.",
+    tb_auto: "O TorBox consegue baixar deste site: marcado para você. Desmarque para tentar o link por aqui.", tb_instead: "Baixar pelo TorBox",
+    pass_need: "\uD83D\uDD12 Este arquivo tem senha. Digite a senha para baixar.", pass_wrong: "\uD83D\uDD12 A senha está errada. Confira e tente de novo.",
+    pass_btn: "Digitar a senha", pass_t: "Senha do arquivo", pass_hint: "A senha que o site pede para este arquivo (costuma vir junto do link).", pass_go: "Tentar com a senha",
+    tb_use: "Usar o TorBox", tb_hint: "Cole um link magnet na caixa acima, ou marque Usar o TorBox embaixo dela, e o TorBox baixa para o PS4. Precisa da sua chave da API do TorBox: torbox.app, Settings, API key.",
+    login_title: "Código necessário", login_hint: "Digite o código mostrado no alto da tela do PS4.", login_btn: "Entrar", login_bad: "Código errado.", pw_label: "Código",
+    opt_title: "Opções", opt_tb_fallback: "Trocar sozinho para o TorBox",
+    opt_tb_fallback_hint: "Quando um link abre uma página (captcha, espera, bloqueio) ou baixa a menos de 1 MB/s com muito pela frente, o download vai para o TorBox, se o TorBox aceitar aquele site.",
+    opt_parallel: "Downloads ao mesmo tempo", opt_sched: "Começar downloads", opt_sched_any: "a qualquer hora", opt_sched_only: "só entre", opt_sched_and: "e",
+    opt_trash_on: "Apagar move para uma lixeira no mesmo disco. Os itens somem de vez depois de 7 dias e ocupam espaço até lá.", opt_trash_off: "Apagar remove os itens de vez.",
+    trash_turn_on: "Usar a lixeira", trash_turn_off: "Apagar de vez", opt_export: "Salvar configurações em arquivo", opt_import: "Carregar configurações de arquivo", imported: "Configurações carregadas.", import_bad: "Este não é um arquivo de configurações.",
+    copy_log: "Copiar log", copied: "Copiado", sha_label: "SHA-256 (opcional)", sha_invalid: "Um SHA-256 tem 64 caracteres (0-9, a-f).", sha_checking: "Conferindo o SHA-256…", sha_ok: "SHA-256 confere.", sha_bad: "SHA-256 diferente: o arquivo pode estar danificado.",
+    auto_label: "Ao terminar: extrair e instalar", auto_pw: "Senha do arquivo compactado (se tiver)", auto_del: "Apagar o compactado depois de extrair",
+    auto_hint: "Um .pkg é instalado. Um arquivo compactado é extraído numa pasta nova ao lado dele (depois que as outras partes terminarem), e os PKGs de dentro são instalados: jogo, atualização e depois DLC.",
+    auto_marked: "Ao terminar: extrair e instalar.",
+    up_title: "Enviar arquivos deste aparelho", up_hint: "Escolha arquivos deste PC ou celular. Eles vão pela rede para a pasta escolhida em Salvar em, acima. Arquivos grandes funcionam; deixe esta página aberta até terminar.", up_btn: "Enviar", up_none: "Escolha pelo menos um arquivo.", up_sent: "enviado", up_moving: "enviado; o PS4 está passando para o disco", up_fail: "falhou", up_cancel: "Cancelar", up_wait: "aguardando", up_to: "para",
+    guard_title: "Segurança", guard_on: "A página pede o código mostrado na TV.", guard_off: "A página está aberta a todos na sua rede.",
+    guard_turn_off: "Parar de pedir o código", guard_turn_on: "Pedir o código",
+    verify_on: "Os certificados HTTPS são conferidos: um site com certificado inválido é recusado.", verify_off: "Os certificados HTTPS só são observados (veja o log): o download continua mesmo se um for inválido.",
+    verify_turn_on: "Recusar sites com certificado inválido", verify_turn_off: "Não recusar (só observar)",
+    tb_key: "Chave da API do TorBox", tb_save: "Salvar chave", tb_saved: "Chave do TorBox salva. Links magnet passam pelo TorBox, e qualquer outro link quando você marca Usar o TorBox.", tb_remove_key: "Remover chave",
+    tb_key_ok: "Chave aceita.", tb_need_key: "Um link magnet precisa da sua chave do TorBox. Salve ela na caixa do TorBox.",
+    tb_magnet: "Link magnet", tb_file_hint: "Ou escolha um arquivo .torrent deste aparelho.", tb_file_bad: "Esse não é um arquivo .torrent válido.",
+    tb_st_adding: "Enviando ao TorBox", tb_st_waiting: "No TorBox", tb_st_choose: "Escolha", tb_st_failed: "Falhou",
+    tb_in: "O TorBox tem", tb_choose: "Quais arquivos você quer?", tb_take: "Baixar os marcados", tb_none: "Marque pelo menos um arquivo.",
+    tb_retrying: "O TorBox não respondeu. Tentando de novo. ({error})", tb_remove: "Remover",
+    tb_bad_key: "O TorBox não aceitou essa chave.", tb_not_key: "Isso não é uma chave do TorBox. Ela fica em torbox.app, Settings, API key.",
+    tb_gone: "Este torrent não está mais na sua conta do TorBox.",
+    upd_new: "Versão {v} disponível", upd_have: "Você tem a {v}. Tamanho: {size}.", upd_get: "Baixar a atualização", upd_later: "Depois",
+    upd_dl: "Baixando a versão {v}…", upd_ready: "Versão {v} baixada e conferida", upd_ready_text: "Ao tocar em Instalar, o app fecha e o daemon troca a versão antiga pela nova. Seus downloads, configurações e histórico continuam. Espere a notificação do PS4 \"PS4DM atualizado\" (cerca de 1 minuto) e abra o app de novo.",
+    upd_install: "Instalar agora", upd_installing: "Instalando a versão {v}. O app está fechando — espere a notificação do PS4 e abra de novo.",
+    upd_error: "Atualização: {error}", upd_retry: "Tentar de novo", upd_check: "Procurar atualização", upd_latest: "Você já tem a versão mais nova ({v}).", upd_off: "Esta versão não procura atualizações.", upd_checking: "Procurando…",
+    upd_confirm_t: "Instalar a versão {v} agora?", upd_nosha: "Esta versão não publicou o SHA-256: o arquivo não pôde ser conferido com ele.",
+    lang_name: "Português",
+  },
+};
+
+const SVG_ICONS = {
+  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  pkg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  arc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>',
+  file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0l6 6m-6-6l6-6"/></svg>',
+};
+
+function store(key, value) {
+  try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; }
+  return null;
+}
+let lang = store("ps4dm.lang") || ((navigator.language || "").toLowerCase().indexOf("pt") === 0 ? "pt" : "en");
+let langFromUser = !!store("ps4dm.lang");
+function t(key, vars) {
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  if (vars) Object.keys(vars).forEach(function (k) { s = s.split("{" + k + "}").join(String(vars[k])); });
+  return s;
+}
+const $ = function (id) { return document.getElementById(id); };
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function applyLang() {
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  $("lang").value = lang;
+  document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.getAttribute("data-t")); });
+  renderDownloads(); renderHistory(); renderExtractions(); renderFs(); settingsShown = ""; renderSettings();
+  tbKeyShown = tbListShown = ""; optShown = ""; renderTorbox();
+}
+
+function fmtBytes(n) {
+  if (n === undefined || n === null || n < 0) return "?";
+  const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; let v = n;
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; } /* decimal, like the PS4's storage screen (0.16.21) */
+  return (i === 0 ? v.toFixed(0) : v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2)) + " " + u[i];
+}
+function fmtGB(n) { /* decimal GB (÷1e9), the unit the PS4 storage screen uses -- verified on hardware
+                      09/12: raw free 99.43e9 bytes shown by the console as 99.08 GB, not the 92.6 GiB a
+                      ÷2^30 would give. */
+  return (n / 1e9).toLocaleString(lang === "pt" ? "pt-BR" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " GB";
+}
+/* and in megabits, the unit internet plans are sold in (0.16.21) */
+function fmtSpeed(n) { return n > 0 ? fmtBytes(n) + "/s · " + (n * 8 / 1e6).toFixed(n * 8 < 1e7 ? 1 : 0) + " Mbps" : "–"; }
+function fmtTime(s) {
+  if (s === undefined || s < 0) return "–";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60);
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
+}
+function fmtLeft(s) { /* "1 h 20 min", "14 min", "40 s" */
+  if (s >= 3600) return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min";
+  if (s >= 60) return Math.ceil(s / 60) + " min";
+  return Math.max(1, Math.round(s)) + " s";
+}
+function fmtDate(t) { const d = new Date(t * 1000); return d.toLocaleDateString() + " " + d.toLocaleTimeString().slice(0, 5); }
+
+/* The page's code (shown on the TV): the box below asks for it, and every request to the API carries it (HTTP Basic, user name empty) */
+const nativeFetch = window.fetch.bind(window);
+let loginShown = false;
+window.fetch = function (url, opt) {
+  opt = opt || {};
+  const pw = store("ps4dm.pw");
+  if (pw) { const h = new Headers(opt.headers || {}); h.set("Authorization", "Basic " + btoa(":" + pw)); opt.headers = h; }
+  return nativeFetch(url, opt).then(function (r) {
+    if (r.status === 401 && String(url).indexOf("/api/") === 0) showLogin(!!pw);
+    return r;
+  });
+};
+function showLogin(wrong) {
+  if (loginShown) { if (wrong) $("login-msg").textContent = t("login_bad"); return; }
+  loginShown = true;
+  const box = el("div", "login");
+  const card = el("div", "card");
+  card.appendChild(el("h2", "", t("login_title")));
+  card.appendChild(el("p", "hint", t("login_hint")));
+  const input = el("input"); input.type = "text"; input.inputMode = "numeric"; input.maxLength = 4; input.autocomplete = "off"; input.placeholder = t("pw_label"); input.setAttribute("aria-label", t("pw_label"));
+  const msg = el("p", "msg bad", wrong ? t("login_bad") : ""); msg.id = "login-msg";
+  const go = el("button", "btn primary", t("login_btn"));
+  const submit = function () { store("ps4dm.pw", input.value.trim()); location.reload(); };
+  go.onclick = submit; input.onkeydown = function (e) { if (e.key === "Enter") submit(); };
+  card.appendChild(input); card.appendChild(msg); card.appendChild(go); box.appendChild(card);
+  document.body.appendChild(box); input.focus();
+}
+async function api(method, path, body) {
+  const opt = { method: method, headers: {} };
+  if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  let data = null;
+  try { data = await r.json(); } catch (e) { data = null; }
+  if (!r.ok || (data && data.ok === false)) {
+    const e = new Error((data && data.error) || ("HTTP " + r.status));
+    e.code = (data && data.code) || "";
+    throw e;
+  }
+  return data;
+}
+
+/* ---------- QR code (byte mode, error correction level M, versions 1 to 10) ---------- */
+const QR_ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
+const QR_BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+function qrRawModules(v) {
+  let n = (16 * v + 128) * v + 64;
+  if (v >= 2) { const a = Math.floor(v / 7) + 2; n -= (25 * a - 10) * a - 55; if (v >= 7) n -= 36; }
+  return n;
+}
+function qrDataCodewords(v) { return Math.floor(qrRawModules(v) / 8) - QR_ECC_PER_BLOCK[v] * QR_BLOCKS[v]; }
+function qrGfMul(x, y) {
+  let z = 0;
+  for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; }
+  return z & 0xff;
+}
+function qrRsDivisor(degree) {
+  const r = [];
+  for (let i = 0; i < degree - 1; i++) r.push(0);
+  r.push(1);
+  let root = 1;
+  for (let i = 0; i < degree; i++) {
+    for (let j = 0; j < r.length; j++) { r[j] = qrGfMul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; }
+    root = qrGfMul(root, 0x02);
+  }
+  return r;
+}
+function qrRsRemainder(data, div) {
+  const r = div.map(function () { return 0; });
+  data.forEach(function (b) {
+    const f = b ^ r.shift();
+    r.push(0);
+    div.forEach(function (c, i) { r[i] ^= qrGfMul(c, f); });
+  });
+  return r;
+}
+/* The modules of a QR code for text, true for dark, or null when it is too long */
+function qrEncode(text) {
+  const bytes = Array.from(unescape(encodeURIComponent(text)), function (c) { return c.charCodeAt(0); });
+  let v = 1;
+  const countBits = function (ver) { return ver < 10 ? 8 : 16; };  /* the length field grows at version 10 */
+  while (v <= 10 && 4 + countBits(v) + bytes.length * 8 > qrDataCodewords(v) * 8) v++;
+  if (v > 10) return null;
+  const bits = [];
+  const put = function (val, len) { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  put(4, 4); put(bytes.length, countBits(v)); bytes.forEach(function (b) { put(b, 8); });
+  const cap = qrDataCodewords(v) * 8;
+  put(0, Math.min(4, cap - bits.length));
+  put(0, (8 - bits.length % 8) % 8);
+  for (let pad = 0xec; bits.length < cap; pad ^= 0xec ^ 0x11) put(pad, 8);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+  /* Blocks with their error correction, interleaved */
+  const nb = QR_BLOCKS[v], ecl = QR_ECC_PER_BLOCK[v], raw = Math.floor(qrRawModules(v) / 8);
+  const shortLen = Math.floor(raw / nb), nShort = nb - raw % nb, div = qrRsDivisor(ecl), blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) {
+    const dat = data.slice(k, k + shortLen - ecl + (i < nShort ? 0 : 1));
+    k += dat.length;
+    const ecc = qrRsRemainder(dat, div);
+    if (i < nShort) dat.push(0);
+    blocks.push(dat.concat(ecc));
+  }
+  const words = [];
+  for (let i = 0; i < blocks[0].length; i++)
+    blocks.forEach(function (b, j) { if (i !== shortLen - ecl || j >= nShort) words.push(b[i]); });
+  /* Fixed patterns */
+  const size = v * 4 + 17, m = [], fn = [];
+  for (let y = 0; y < size; y++) { m.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+  const set = function (x, y, dark) { m[y][x] = dark; fn[y][x] = true; };
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  const finder = function (cx, cy) {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+      if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4);
+    }
+  };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  if (v >= 2) {
+    const na = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (na * 2 - 2)) * 2, pos = [6];
+    for (let p = size - 7; pos.length < na; p -= step) pos.splice(1, 0, p);
+    pos.forEach(function (ax, i) {
+      pos.forEach(function (ay, j) {
+        if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) return;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      });
+    });
+  }
+  const format = function (mask, onlyDraw) {
+    const d = mask;  /* level M is 00 in the two high bits */
+    let r = d;
+    for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const b = ((d << 10) | r) ^ 0x5412, bit = function (i) { return ((b >>> i) & 1) !== 0; };
+    const draw = onlyDraw ? function (x, y, dk) { m[y][x] = dk; } : set;
+    for (let i = 0; i <= 5; i++) draw(8, i, bit(i));
+    draw(8, 7, bit(6)); draw(8, 8, bit(7)); draw(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) draw(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) draw(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) draw(8, size - 15 + i, bit(i));
+    draw(8, size - 8, true);
+  };
+  format(0, false);
+  if (v >= 7) {
+    let r = v;
+    for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
+    const b = (v << 12) | r;
+    for (let i = 0; i < 18; i++) {
+      const dk = ((b >>> i) & 1) !== 0, a = size - 11 + i % 3, c = Math.floor(i / 3);
+      set(a, c, dk); set(c, a, dk);
+    }
+  }
+  /* Data, in the zigzag order */
+  let n = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+      const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+      if (!fn[y][x] && n < words.length * 8) { m[y][x] = ((words[n >>> 3] >>> (7 - (n & 7))) & 1) !== 0; n++; }
+    }
+  }
+  const masks = [
+    function (x, y) { return (x + y) % 2 === 0; }, function (x, y) { return y % 2 === 0; },
+    function (x) { return x % 3 === 0; }, function (x, y) { return (x + y) % 3 === 0; },
+    function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; },
+    function (x, y) { return x * y % 2 + x * y % 3 === 0; },
+    function (x, y) { return (x * y % 2 + x * y % 3) % 2 === 0; },
+    function (x, y) { return ((x + y) % 2 + x * y % 3) % 2 === 0; },
+  ];
+  const apply = function (k) {
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && masks[k](x, y)) m[y][x] = !m[y][x];
+  };
+  /* The mask with the fewest long runs and 2x2 blocks, and the best dark/light balance */
+  const penalty = function () {
+    let p = 0, dark = 0;
+    for (let a = 0; a < size; a++) {
+      let rx = 1, ry = 1;
+      for (let b = 0; b < size; b++) {
+        if (m[a][b]) dark++;
+        if (b > 0) {
+          if (m[a][b] === m[a][b - 1]) { rx++; if (rx === 5) p += 3; else if (rx > 5) p++; } else rx = 1;
+          if (m[b][a] === m[b - 1][a]) { ry++; if (ry === 5) p += 3; else if (ry > 5) p++; } else ry = 1;
+        }
+        if (a > 0 && b > 0 && m[a][b] === m[a - 1][b] && m[a][b] === m[a][b - 1] && m[a][b] === m[a - 1][b - 1]) p += 3;
+      }
+    }
+    return p + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+  };
+  let best = 0, bestP = Infinity;
+  for (let k = 0; k < 8; k++) {
+    apply(k); format(k, true);
+    const p = penalty();
+    if (p < bestP) { bestP = p; best = k; }
+    apply(k);
+  }
+  apply(best); format(best, true);
+  return m;
+}
+function qrSvg(text) {
+  const m = qrEncode(text);
+  if (!m) return "";
+  const n = m.length, q = 4;
+  let d = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) d += "M" + (x + q) + " " + (y + q) + "h1v1h-1z";
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + 2 * q) + " " + (n + 2 * q) +
+    '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+/* On the TV the code is the main thing: the tile opens 127.0.0.1, which is only the PS4 itself */
+const TV = location.hostname === "127.0.0.1" || /PlayStation/.test(navigator.userAgent);
+document.body.classList.toggle("tv", TV); $("new-card").hidden = TV; $("dl-side").hidden = TV;
+let qrFor = "", byHand = false;
+function renderPhone() {
+  const addr = state && state.address, hide = TV && !!addr && !byHand;
+  $("phone-card").hidden = !addr;
+  $("phone-on").hidden = !TV || !state.phone;
+  $("new-card").hidden = hide;
+  $("dl-side").hidden = hide;
+  $("by-hand").hidden = !hide;
+  if (!addr || addr === qrFor) return;
+  qrFor = addr;
+  $("qr").innerHTML = qrSvg(addr);
+  $("phone-addr").textContent = addr.replace("http://", "");
+}
+$("by-hand").onclick = function () { byHand = true; renderPhone(); $("url").focus(); };
+
+/* ---------- ways to support the project ---------- */
+const SUPPORT = [
+  { id: "livepix", name: "LivePix", url: "https://livepix.gg/jpemendonca" },
+  { id: "kofi", name: "Ko-fi", url: "https://ko-fi.com/jpemendonca" }
+];
+function showSupport() {
+  const box = el("div", "support"), ways = lang === "pt" ? SUPPORT : SUPPORT.slice().reverse();
+  ways.forEach(function (w) {
+    const c = el("div", "support-way"), q = el("div", "qr");
+    q.innerHTML = qrSvg(w.url);
+    c.appendChild(el("b", "", w.name));
+    c.appendChild(el("span", "hint", t("support_" + w.id)));
+    c.appendChild(q);
+    c.appendChild(el("span", "addr", w.url.replace("https://", "")));
+    /* On the TV the phone does the paying: a link would only leave the page */
+    if (!TV) {
+      const a = el("a", "btn primary", t("support_open", { name: w.name }));
+      a.href = w.url; a.target = "_blank"; a.rel = "noopener";
+      c.appendChild(a);
+    }
+    box.appendChild(c);
+  });
+  modal({ title: t("support_t"), text: t("support_text") + (TV ? " " + t("support_scan") : ""), node: box, yes: t("support_close"), no: null });
+}
+$("support").onclick = showSupport;
+$("support-foot").onclick = showSupport;
+
+/* ---------- modal ---------- */
+let modalDone = null;
+function modal(opts) {
+  return new Promise(function (resolve) {
+    $("modal-title").textContent = opts.title;
+    const body = $("modal-body"); body.innerHTML = "";
+    if (opts.text) body.appendChild(el("p", "", opts.text));
+    if (opts.items) {
+      const ul = el("ul"); opts.items.slice(0, 10).forEach(function (i) { ul.appendChild(el("li", "", i)); });
+      if (opts.items.length > 10) ul.appendChild(el("li", "", t("and_more", { n: opts.items.length - 10 })));
+      body.appendChild(ul);
+    }
+    let input = null;
+    if (opts.input !== undefined) {
+      input = opts.multiline ? el("textarea") : el("input");
+      if (!opts.multiline) input.type = opts.password ? "password" : "text";
+      input.value = opts.input; input.spellcheck = false;
+      body.appendChild(input);
+      if (opts.hint) body.appendChild(el("p", "hint", opts.hint));
+    }
+    if (opts.node) body.appendChild(opts.node);
+    $("modal-yes").textContent = opts.yes || t("ok");
+    $("modal-yes").className = "btn " + (opts.danger ? "danger" : "primary");
+    $("modal-no").textContent = opts.no || t("back");
+    $("modal-no").hidden = opts.no === null;
+    $("modal").hidden = false;
+    modalDone = function (ok) { $("modal").hidden = true; modalDone = null; resolve(ok ? (input ? input.value : true) : null); };
+    setTimeout(function () { (input || $("modal-yes")).focus(); }, 30);
+  });
+}
+$("modal-yes").onclick = function () { if (modalDone) modalDone(true); };
+$("modal-no").onclick = function () { if (modalDone) modalDone(false); };
+document.addEventListener("keydown", function (e) { if (modalDone && e.key === "Escape") modalDone(false); });
+
+/* ---------- tabs ---------- */
+let tab = "dl";
+function showTab(name) {
+  tab = name;
+  ["dl", "fs", "pkg", "log"].forEach(function (n) { $("page-" + n).hidden = n !== name; if ($("tab-" + n)) $("tab-" + n).classList.toggle("sel", n === name); });
+  $("foot").hidden = name === "log";
+  if (name === "fs") { fsRootsTick = 0; openFolder(fsPath || store("ps4dm.fs") || ""); }
+  if (name === "pkg") { loadInstalls(); loadPkgs(); }
+  if (name === "log") loadLog(true);
+}
+$("tab-dl").onclick = function () { showTab("dl"); };
+$("tab-fs").onclick = function () { showTab("fs"); };
+$("tab-pkg").onclick = function () { showTab("pkg"); };
+$("show-log").onclick = function () { showTab("log"); window.scrollTo(0, 0); };
+$("lang").onchange = function () { lang = $("lang").value; langFromUser = true; store("ps4dm.lang", lang); applyLang(); };
+
+/* ---------- state ---------- */
+let state = null;
+let fsRootsTick = 0;
+async function poll() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    state = await r.json();
+    if (!langFromUser && state.lang && state.lang !== lang) { lang = state.lang; applyLang(); }
+    $("ver").textContent = "v" + state.version;
+    renderPhone();
+    renderDownloads(); renderJob(); renderSettings(); renderTorbox(); renderUpdate();
+    if (tab === "dl") { loadHistory(); loadExtractions(); }
+    if (tab === "fs" && fsRootsTick-- <= 0) { fsRootsTick = 2; refreshFsRoots(); } /* ~3s: live drive space */
+    if (tab === "pkg") loadInstalls();
+  } catch (e) { /* offline: the next poll tries again */ }
+}
+
+/* ---------- the update notice (0.16.43, src/update.h) ---------- */
+let updShown = "";
+function renderUpdate() {
+  const u = state && state.update, card = $("upd-card");
+  if (!u || !card) return;
+  const skip = store("ps4dm.upd.later");
+  let pct = "";
+  if (u.state === "downloading" && state.downloads) {
+    const d = state.downloads.filter(function (x) { return x.id === u.dl; })[0];
+    if (d && d.size > 0) pct = Math.floor(d.done * 100 / d.size) + "%";
+  }
+  const key = lang + JSON.stringify([u.state, u.latest, u.error, pct, skip]);
+  if (key === updShown) return;
+  updShown = key;
+  const show = u.state === "downloading" || u.state === "ready" || u.state === "installing" ||
+    (u.state === "newer" && skip !== u.latest) || (u.state === "error" && u.latest && u.latest !== u.current && skip !== u.latest);
+  card.hidden = !show;
+  card.innerHTML = "";
+  if (!show) return;
+  const row = el("div", "row");
+  if (u.state === "newer" || u.state === "error") {
+    card.appendChild(el("h2", "", t("upd_new", { v: u.latest })));
+    card.appendChild(el("p", "hint", t("upd_have", { v: u.current, size: u.size > 0 ? fmtBytes(u.size) : "?" })));
+    if (u.notes) card.appendChild(el("div", "notes", u.notes));
+    if (u.state === "error") card.appendChild(el("p", "msg bad", t("upd_error", { error: u.error })));
+    row.appendChild(actionBtn(u.state === "error" ? t("upd_retry") : t("upd_get"), function () {
+      act(function () { return api("POST", "/api/update/download"); });
+    }, "primary"));
+    row.appendChild(actionBtn(t("upd_later"), function () { store("ps4dm.upd.later", u.latest); updShown = ""; renderUpdate(); }));
+  } else if (u.state === "downloading") {
+    card.appendChild(el("h2", "", t("upd_dl", { v: u.latest }) + (pct ? " " + pct : "")));
+    const bar = el("div", "bar"), fill = el("div"); fill.style.width = pct || "0%"; bar.appendChild(fill); card.appendChild(bar);
+  } else if (u.state === "ready") {
+    card.appendChild(el("h2", "", t("upd_ready", { v: u.latest })));
+    card.appendChild(el("p", "", t("upd_ready_text")));
+    if (!u.sha) card.appendChild(el("p", "hint", t("upd_nosha")));
+    row.appendChild(actionBtn(t("upd_install"), async function () {
+      const ok = await modal({ title: t("upd_confirm_t", { v: u.latest }), text: t("upd_ready_text"), yes: t("upd_install") });
+      if (ok) act(function () { return api("POST", "/api/update/install"); });
+    }, "primary"));
+  } else {
+    card.appendChild(el("h2", "", t("upd_installing", { v: u.latest })));
+  }
+  if (row.childNodes.length) card.appendChild(row);
+}
+async function checkUpdate() {
+  try { await api("POST", "/api/update/check"); } catch (e) { /* shown below */ }
+  store("ps4dm.upd.later", "");
+  for (let i = 0; i < 20; i++) {
+    await new Promise(function (r) { setTimeout(r, 750); });
+    await poll();
+    const u = state && state.update;
+    if (!u || u.state === "checking" || u.state === "idle") continue;
+    if (u.state === "off") return modal({ title: t("upd_off"), no: null });
+    if (u.state === "latest") return modal({ title: t("upd_latest", { v: u.current }), no: null });
+    if (u.state === "error" && !(u.latest && u.latest !== u.current)) return modal({ title: t("upd_error", { error: u.error }), no: null });
+    updShown = ""; renderUpdate(); window.scrollTo(0, 0); return;
+  }
+}
+
+/* ---------- speed limit and favourite folders ---------- */
+const LIMITS = [0, 1, 2, 5, 10, 20, 30, 50];
+let settingsShown = "";
+function favorites() { return state && state.settings ? state.settings.favorites : []; }
+async function setFavorite(path, on) {
+  try { await api("POST", "/api/favorites", { path: path, on: on }); await poll(); } catch (e) { modal({ title: t("job_failed", { error: e.message }), no: null }); }
+}
+function renderFavs(box, onPick) {
+  box.innerHTML = "";
+  favorites().forEach(function (p) {
+    const chip = el("span", "fav"), go = el("button", "", "★ " + (p.slice(p.lastIndexOf("/") + 1) || p)), x = el("button", "x", "×");
+    go.title = p; go.onclick = function () { onPick(p); };
+    x.title = t("fav_remove"); x.setAttribute("aria-label", t("fav_remove")); x.onclick = function () { setFavorite(p, false); };
+    chip.appendChild(go); chip.appendChild(x); box.appendChild(chip);
+  });
+}
+function renderFavButton() {
+  const fav = favorites().indexOf(fsPath) >= 0;
+  $("fs-fav").textContent = (fav ? "★ " : "☆ ") + t(fav ? "fav_remove" : "fav_add");
+  $("fs-fav").disabled = !fsPath;
+}
+function renderSettings() {
+  renderFavButton();
+  const now = JSON.stringify(state && state.settings);
+  if (!state || !state.settings || now === settingsShown) return;
+  settingsShown = now;
+  renderFavs($("dl-favs"), function (p) { dlFolder = p; store("ps4dm.folder", p); showFolder(); });
+  renderFavs($("fs-favs"), openFolder);
+  /* MB/s in decimal now (0.16.21); a limit saved before, in 1024*1024 steps, still shows as the number it was */
+  const lim = state.settings.limit, cur = lim % 1048576 === 0 ? lim / 1048576 : Math.round(lim / 1e5) / 10, sel = $("limit");
+  sel.innerHTML = "";
+  (LIMITS.indexOf(cur) < 0 ? LIMITS.concat([cur]) : LIMITS).forEach(function (m) {
+    const o = el("option", "", m ? m + " MB/s" : t("no_limit")); o.value = m; sel.appendChild(o);
+  });
+  sel.value = cur;
+}
+$("limit").onchange = function () { const v = $("limit").value; act(function () { return api("POST", "/api/settings", { limit: Math.round(v * 1e6) }); }); };
+
+/* ---------- downloads ---------- */
+let dlFolder = store("ps4dm.folder") || "/data";
+function showFolder() { $("dl-folder").textContent = dlFolder; }
+const savedConns = store("ps4dm.conns");
+if (savedConns) $("conns").value = savedConns;
+$("conns").onchange = function () { store("ps4dm.conns", $("conns").value); };
+
+/* ---------- links with headers ---------- */
+/* The words of a command line: cmd (^ escapes, then C quotes) or bash ('..', $'..' and "..") */
+function shellWords(text) {
+  if (/\^"|\^\s*\r?\n/.test(text)) text = text.replace(/\^\r?\n\r?\n/g, "\n").replace(/\^\r?\n/g, " ").replace(/\^([\s\S])/g, "$1");
+  const words = [];
+  let w = null, i = 0;
+  const esc = { n: "\n", r: "\r", t: "\t" };
+  while (i < text.length) {
+    const c = text[i];
+    if (/\s/.test(c)) { if (w !== null) words.push(w); w = null; i++; continue; }
+    if (c === "\\" && /^\\\r?\n/.test(text.slice(i, i + 3))) { i += text[i + 1] === "\r" ? 3 : 2; continue; }
+    if (w === null) w = "";
+    if (c === "'" || (c === "$" && text[i + 1] === "'")) {
+      const ansi = c === "$";
+      for (i += ansi ? 2 : 1; i < text.length && text[i] !== "'"; i++) {
+        if (!ansi || text[i] !== "\\") { w += text[i]; continue; }
+        i++;
+        const hex = /^(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2})/.exec(text.slice(i, i + 5));
+        if (hex) { w += String.fromCharCode(parseInt(hex[0].slice(1), 16)); i += hex[0].length - 1; }
+        else w += esc[text[i]] || text[i];
+      }
+      if (i >= text.length) return null;
+      i++;
+    } else if (c === '"') {
+      for (i++; i < text.length && text[i] !== '"'; i++) {
+        if (text[i] === "\\" && /["\\$`]/.test(text[i + 1] || "")) i++;
+        w += text[i];
+      }
+      if (i >= text.length) return null;
+      i++;
+    } else if (c === "\\") { w += text[i + 1] || ""; i += 2; }
+    else { w += c; i++; }
+  }
+  if (w !== null) words.push(w);
+  return words;
+}
+/* {url, cookie, auth, referer, agent} of a "Copy as cURL" command. Throws what is wrong. */
+function parseCurl(text) {
+  const words = shellWords(text.trim()), out = { url: "", cookie: "", auth: "", referer: "", agent: "" };
+  if (!words || !/^curl(\.exe)?$/i.test(words[0] || "")) throw new Error(t("curl_bad"));
+  const header = function (line) {
+    const k = line.indexOf(":"), name = line.slice(0, k).trim().toLowerCase(), value = line.slice(k + 1).trim();
+    if (k <= 0) return;
+    if (name === "cookie") out.cookie += (out.cookie ? "; " : "") + value;
+    if (name === "authorization") out.auth = value;
+    if (name === "referer") out.referer = value;
+    if (name === "user-agent") out.agent = value;
+  };
+  for (let i = 1; i < words.length; i++) {
+    let w = words[i], value = null;
+    if (/^-[HbeAuXdFTomxKcw]./.test(w) && w[1] !== "-") { value = w.slice(2); w = w.slice(0, 2); }
+    const next = function () { if (value === null) { if (i + 1 >= words.length) throw new Error(t("curl_bad")); value = words[++i]; } return value; };
+    if (w === "-H" || w === "--header") header(next());
+    else if (w === "-b" || w === "--cookie") { if (next().indexOf("=") > 0) header("cookie:" + value); }
+    else if (w === "-e" || w === "--referer") out.referer = next();
+    else if (w === "-A" || w === "--user-agent") out.agent = next();
+    else if (w === "-u" || w === "--user") out.auth = "Basic " + btoa(unescape(encodeURIComponent(next())));
+    else if (w === "-X" || w === "--request") { if (next().toUpperCase() !== "GET") throw new Error(t("curl_post")); }
+    else if (w === "-d" || w === "-F" || w === "-T" || /^--(data|form|json|upload)/.test(w)) throw new Error(t("curl_post"));
+    else if (/^(-o|-m|-x|-K|-c|-w|--output|--max-time|--connect-timeout|--proxy|--retry|--cookie-jar|--write-out)$/.test(w)) next();
+    else if (w === "--url" || w[0] !== "-") {
+      if (out.url) throw new Error(t("curl_bad"));
+      out.url = w === "--url" ? next() : w;
+    }
+  }
+  if (!/^https?:\/\//i.test(out.url)) throw new Error(t("curl_bad"));
+  return out;
+}
+/* What the link box holds: a link, or a link with its headers. Throws what is wrong. */
+function readLink(text) {
+  if (/^curl(\.exe)?\s/i.test(text)) return parseCurl(text);
+  if (/\s/.test(text)) throw new Error(t("one_link"));
+  return { url: text };
+}
+/* The links in the box: one, a curl command, or several (one per line, or apart by spaces) */
+function readLinks(text) {
+  text = String(text || "").trim();
+  if (!text) return [];
+  if (/^curl(\.exe)?\s/i.test(text)) return [text];
+  const links = text.split(/\s+/).filter(function (l) { return l; });
+  links.forEach(function (l) { if (!/^(https?:\/\/|magnet:)/i.test(l)) throw new Error(t("bad_link", { link: l.slice(0, 60) })); });
+  return links;
+}
+// ---- .torrent file -> magnet link (the TorBox flow takes magnets): the info hash is the SHA-1 of the "info" dictionary as written in the file
+// TORRENT-BEGIN
+function sha1hex(bytes) {
+  const l = bytes.length, words = new Int32Array(((l + 8 >> 6) + 1) * 16);
+  for (let i = 0; i < l; i++) words[i >> 2] |= bytes[i] << (24 - (i & 3) * 8);
+  words[l >> 2] |= 0x80 << (24 - (l & 3) * 8);
+  words[words.length - 1] = l * 8;
+  let h0 = 0x67452301, h1 = 0xefcdab89 | 0, h2 = 0x98badcfe | 0, h3 = 0x10325476, h4 = 0xc3d2e1f0 | 0;
+  const w = new Int32Array(80);
+  const rol = function (x, n) { return (x << n) | (x >>> (32 - n)); };
+  for (let b = 0; b < words.length; b += 16) {
+    for (let i = 0; i < 16; i++) w[i] = words[b + i];
+    for (let i = 16; i < 80; i++) w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+    let a = h0, bb = h1, c = h2, d = h3, e = h4;
+    for (let i = 0; i < 80; i++) {
+      const f = i < 20 ? (bb & c) | (~bb & d) : i < 40 ? bb ^ c ^ d : i < 60 ? (bb & c) | (bb & d) | (c & d) : bb ^ c ^ d;
+      const k = i < 20 ? 0x5a827999 : i < 40 ? 0x6ed9eba1 : i < 60 ? 0x8f1bbcdc | 0 : 0xca62c1d6 | 0;
+      const tmp = (rol(a, 5) + f + e + k + w[i]) | 0;
+      e = d; d = c; c = rol(bb, 30); bb = a; a = tmp;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + bb) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+  }
+  return [h0, h1, h2, h3, h4].map(function (x) { return ("00000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
+}
+// Reads one bencoded value at pos; returns { end, value } (strings stay as byte arrays)
+function bdecode(b, pos, depth) {
+  if (depth > 40 || pos >= b.length) throw new Error("bad torrent");
+  const c = b[pos];
+  if (c === 0x69) { let e = pos + 1; while (b[e] !== 0x65) { if (e >= b.length) throw new Error("bad torrent"); e++; } return { end: e + 1, value: parseInt(String.fromCharCode.apply(null, b.subarray(pos + 1, e)), 10) }; }
+  if (c === 0x6c) { const v = []; pos++; while (b[pos] !== 0x65) { const r = bdecode(b, pos, depth + 1); v.push(r.value); pos = r.end; } return { end: pos + 1, value: v }; }
+  if (c === 0x64) {
+    const v = {}; pos++;
+    while (b[pos] !== 0x65) {
+      const k = bdecode(b, pos, depth + 1), start = k.end, r = bdecode(b, start, depth + 1);
+      const key = String.fromCharCode.apply(null, k.value);
+      v[key] = r.value; if (key === "info") v.__info = b.subarray(start, r.end);
+      pos = r.end;
+    }
+    return { end: pos + 1, value: v };
+  }
+  let e = pos; while (b[e] !== 0x3a) { if (e >= b.length || b[e] < 0x30 || b[e] > 0x39) throw new Error("bad torrent"); e++; }
+  const n = parseInt(String.fromCharCode.apply(null, b.subarray(pos, e)), 10), from = e + 1;
+  if (from + n > b.length) throw new Error("bad torrent");
+  return { end: from + n, value: b.subarray(from, from + n) };
+}
+function torrentToMagnet(bytes) {
+  const root = bdecode(bytes, 0, 0).value;
+  if (!root || !root.__info) throw new Error("bad torrent");
+  const utf8 = function (a) { try { return new TextDecoder().decode(a); } catch (e) { return String.fromCharCode.apply(null, a); } };
+  let m = "magnet:?xt=urn:btih:" + sha1hex(root.__info);
+  if (root.info && root.info.name) m += "&dn=" + encodeURIComponent(utf8(root.info.name));
+  const trackers = [];
+  if (root["announce-list"]) root["announce-list"].forEach(function (tier) { (Array.isArray(tier) ? tier : [tier]).forEach(function (x) { trackers.push(utf8(x)); }); });
+  if (root.announce) trackers.unshift(utf8(root.announce));
+  trackers.filter(function (x, i) { return trackers.indexOf(x) === i; }).slice(0, 8).forEach(function (x) { m += "&tr=" + encodeURIComponent(x); });
+  return m;
+}
+// TORRENT-END
+function addMsg(text, bad) { const m = $("add-msg"); m.hidden = !text; m.textContent = text || ""; m.className = "msg " + (bad ? "bad" : "ok"); }
+$("start").onclick = async function () {
+  let links;
+  try { links = readLinks($("url").value); } catch (e) { addMsg(e.message, true); return; }
+  if (!links.length) { addMsg(t("need_url"), true); return; }
+  if (!dlFolder) { addMsg(t("need_folder"), true); return; }
+  const tbOn = !$("use-tb-row").hidden && $("use-tb").checked, many = links.length > 1;
+  /* one link follows the switch; several: the switch sends to TorBox the ones whose site it takes, the rest come here */
+  const toTb = function (l) { return /^magnet:/i.test(l) || (tbOn && (!many || tbTakes(l))); };
+  const sha = $("sha").value.trim();
+  if (sha && !/^[0-9a-f]{64}$/i.test(sha)) { addMsg(t("sha_invalid"), true); return; }
+  if (sha && many) { addMsg(t("sha_one"), true); return; }
+  if (links.some(toTb) && state && state.settings && !state.settings.torbox) { addMsg(t("tb_need_key"), true); $("tb-card").open = true; return; }
+  $("start").disabled = true;
+  try {
+    const after = $("auto").checked ? { after: true, after_pw: $("auto-pw").value, after_del: $("auto-del").checked } : {};
+    const conns = parseInt($("conns").value, 10);
+    let added = 0, firstErr = "";
+    const left = [];
+    for (const l of links) {
+      try {
+        if (toTb(l)) await api("POST", "/api/torbox", Object.assign({ link: l, dir: dlFolder, connections: conns }, after));
+        else await api("POST", "/api/downloads", Object.assign({ dir: dlFolder, connections: conns, sha256: sha }, after, readLink(l)));
+        added++;
+      } catch (e) { if (!firstErr) firstErr = e.message; left.push(l); }
+    }
+    if (!added) throw new Error(firstErr);
+    /* the links that were not added stay in the box */
+    $("url").value = left.join("\n"); $("url").rows = Math.min(6, Math.max(1, left.length)); $("sha").value = ""; if (!left.length) { $("auto-pw").value = ""; $("use-tb").checked = false; } renderUseTb();
+    if (firstErr) { addMsg(t("added_some", { n: added, total: links.length, err: firstErr }), true); $("start").disabled = false; poll(); return; }
+    addMsg(many ? t("added_n", { n: added }) : t("added"), false);
+    setTimeout(function () { addMsg(""); }, 3000);
+    poll();
+  } catch (e) { addMsg(e.message, true); }
+  $("start").disabled = false;
+};
+$("auto").onchange = function () { $("auto-opts").hidden = !this.checked; };
+/* A magnet link only goes through TorBox; any other link only when asked */
+/* The sites TorBox takes now (asked once an hour from the app, which asks TorBox once a day) */
+let tbHosts = [], tbHostsAt = 0, tbAutoFor = "";
+function loadTbHosts() {
+  if (Date.now() - tbHostsAt < (tbHosts.length ? 3600e3 : 60e3)) return;
+  tbHostsAt = Date.now();
+  api("GET", "/api/torbox/hosts").then(function (r) { if (r && r.hosts) { tbHosts = r.hosts.map(function (h) { return String(h).toLowerCase(); }); renderUseTb(); } }).catch(function () {});
+}
+/* 1 when TorBox takes this link's site (VikingFile's mirrors count as vikingfile.com) */
+function tbTakes(url) {
+  const m = /^https?:\/\/([^\/?#:]+)/i.exec(String(url || "").trim());
+  if (!m || !tbHosts.length) return false;
+  let h = m[1].toLowerCase().replace(/^www\./, "");
+  if (/^vik[i1]ngf[i1]le\./.test(h)) h = "vikingfile.com";
+  return tbHosts.some(function (d) { return h === d || h.slice(-d.length - 1) === "." + d; });
+}
+/* Sites the app gets the file from itself: TorBox is not ticked for them (its button stays for a failure) */
+function ownResolves(url) {
+  const m = /^https?:\/\/(?:www\.)?([^\/?#:]+)/i.exec(String(url || "").trim());
+  return !!m && /^(rootz\.so|mega\.(nz|io|co\.nz)|mediafire\.com|drive\.google\.com|dropbox\.com|github\.com)$/i.test(m[1]);
+}
+function renderUseTb() {
+  /* AkiraBox's /downloads keeps the file in the browser that opened it: the shared link is needed */
+  $("akira-hint").hidden = !/^https?:\/\/(?:www\.)?akirabox\.(?:to|com)\/downloads\/?(?:[?#]|$)/i.test($("url").value.trim());
+  let list = [];
+  try { list = readLinks($("url").value); } catch (e) { list = []; }
+  $("multi-hint").hidden = list.length < 2;
+  if (list.length > 1) $("multi-hint").textContent = t("multi_links", { n: list.length });
+  const has = !!(state && state.settings && state.settings.torbox), url = list.length > 1 ? list[0] : $("url").value.trim(), magnet = /^magnet:/i.test(url);
+  $("use-tb-row").hidden = !has;
+  $("use-tb").disabled = magnet;
+  if (magnet) $("use-tb").checked = true;
+  if (has) loadTbHosts();
+  /* A site TorBox takes: tick it once for this link; the user can untick it */
+  const takes = has && !magnet && tbTakes(url) && !ownResolves(url);
+  if (takes && tbAutoFor !== url) { $("use-tb").checked = true; tbAutoFor = url; }
+  $("tb-auto").hidden = !(takes && $("use-tb").checked);
+}
+$("url").addEventListener("input", function () {
+  this.rows = Math.min(6, Math.max(1, this.value.split("\n").length));
+  if (!/^magnet:/i.test($("url").value.trim()) && $("use-tb").disabled) $("use-tb").checked = false;
+  if (tbAutoFor && tbAutoFor !== $("url").value.trim() && (!tbTakes($("url").value) || ownResolves($("url").value))) { $("use-tb").checked = false; tbAutoFor = ""; }
+  renderUseTb();
+});
+$("use-tb").addEventListener("change", renderUseTb);
+$("tb-file").onchange = function () {
+  const f = this.files && this.files[0], msg = $("tb-file-msg"), input = this;
+  if (!f) return;
+  msg.hidden = true;
+  if (!state || !state.settings || !state.settings.torbox) { msg.textContent = t("tb_need_key"); msg.className = "msg bad"; msg.hidden = false; input.value = ""; return; }
+  if (!dlFolder) { msg.textContent = t("need_folder"); msg.className = "msg bad"; msg.hidden = false; input.value = ""; return; }
+  const rd = new FileReader();
+  rd.onload = async function () {
+    try {
+      const magnet = torrentToMagnet(new Uint8Array(rd.result));
+      await api("POST", "/api/torbox", { magnet: magnet, dir: dlFolder, connections: parseInt($("conns").value, 10) });
+      msg.textContent = t("added"); msg.className = "msg ok"; poll();
+    } catch (e) { msg.textContent = /bad torrent/.test(e.message) ? t("tb_file_bad") : errText(e.message); msg.className = "msg bad"; }
+    msg.hidden = false; input.value = "";
+  };
+  rd.readAsArrayBuffer(f);
+};
+$("pick-folder").onclick = async function () {
+  const path = await pickFolder(dlFolder);
+  if (path) { dlFolder = path; store("ps4dm.folder", path); showFolder(); }
+};
+
+function stat(label, value) { const d = el("div"); d.appendChild(el("b", "", label)); d.appendChild(el("span", "", value)); return d; }
+function actionBtn(text, fn, cls) { const b = el("button", "btn small" + (cls ? " " + cls : ""), text); b.onclick = fn; return b; }
+
+async function act(fn) { try { await fn(); } catch (e) { await modal({ title: t("job_failed", { error: e.message }), no: null }); } poll(); }
+
+function renderDownloads() {
+  const list = $("dl-list"); if (!list) return;
+  list.innerHTML = "";
+  const all = state && state.downloads ? state.downloads : [];
+  const clearRow = $("dl-clear-row");
+  if (clearRow) {
+    clearRow.innerHTML = "";
+    const finishedCount = all.filter(function (d) { return d.state === "done" || d.state === "failed"; }).length;
+    /* Done and failed entries otherwise only disappear one at a time (done ones have no per-item
+       control at all once filtered out of the list below) -- confirmed on real hardware that letting
+       them pile up silently fills the fixed-size queue and blocks every new download (08/12). */
+    if (finishedCount > 0) {
+      const btn = actionBtn(t("clear_finished", { n: finishedCount }), async function () {
+        const ok = await modal({ title: t("clear_finished_t"), text: t("clear_finished_confirm", { n: finishedCount }),
+          yes: t("clear_finished_yes"), no: t("keep"), danger: true });
+        if (ok) act(function () { return api("DELETE", "/api/downloads/clear"); });
+      });
+      clearRow.appendChild(btn);
+    }
+  }
+  /* newest first, by the number each download gets when it is added: the list comes in queue-slot order, and a
+     new download took the slot an old one had freed, landing 2nd or 3rd below the old ones (0.16.27) */
+  /* newest first; a download the daemon has not taken yet has a pending id (-1, -2...): it is the newest of all
+     (0.16.37 -- it showed second, under an old failed one, for its first seconds) */
+  const newest = function (d) { return d.id < 0 ? 1e9 - d.id : d.id; };
+  const items = all.filter(function (d) { return d.state !== "done"; }).sort(function (a, b) { return newest(b) - newest(a); });
+  if (!items.length) { if (!(state && state.torbox && state.torbox.length)) list.appendChild(el("p", "empty", t("no_downloads"))); return; }
+  items.forEach(function (d) {
+    const box = el("div", "dl");
+    const title = el("div", "name", d.name || d.host);
+    title.appendChild(el("span", "badge " + d.state, t("st_" + d.state)));
+    box.appendChild(title);
+    const pct = d.size > 0 ? Math.min(100, d.done * 100 / d.size) : 0;
+    const bar = el("div", "bar " + d.state); const fill = el("div"); fill.style.width = (d.state === "done" ? 100 : pct) + "%"; bar.appendChild(fill);
+    box.appendChild(bar);
+    const stats = el("div", "stats");
+    stats.appendChild(stat(d.size > 0 ? pct.toFixed(1) + "%" : "", d.size > 0 ? t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) }) : t("unknown_size", { done: fmtBytes(d.done) })));
+    if (d.state === "running") {
+      const sp = stat(t("speed"), fmtSpeed(d.speed)); sp.lastChild.className = "speed"; stats.appendChild(sp);
+      stats.appendChild(stat(t("average"), fmtSpeed(d.avg)));
+      stats.appendChild(stat(t("left"), fmtTime(d.eta)));
+    } else if (d.avg > 0) {
+      stats.appendChild(stat(t("average"), fmtSpeed(d.avg)));
+    }
+    let c = d.ranges || d.state !== "running" ? t("conns_val", { active: d.active, asked: d.conns }) : t("no_ranges");
+    if (d.accepted) c += " · " + t("conns_accepted", { n: d.accepted });
+    if (d.refused) c += " · " + t("conns_refused", { n: d.refused });
+    if (d.state === "running" || d.accepted) stats.appendChild(stat(t("conns"), c));
+    stats.appendChild(stat(t("saved_in"), d.dir));
+    box.appendChild(stats);
+    if (d.state === "failed" && d.error) box.appendChild(el("p", "msg bad", d.pass_error ? t(d.pass_error === 2 ? "pass_wrong" : "pass_need") : d.page_error ? t("page_error") : errText(d.error)));
+    if (d.after && d.state !== "done") box.appendChild(el("p", "hint", t("auto_marked")));
+    if (d.sha) box.appendChild(el("p", d.sha === 3 ? "msg bad" : d.sha === 2 ? "msg ok" : "hint", t(d.sha === 3 ? "sha_bad" : d.sha === 2 ? "sha_ok" : "sha_checking")));
+    const a = el("div", "actions");
+    const id = d.id;
+    if (d.state === "running" || d.state === "queued") a.appendChild(actionBtn(t("pause"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/pause"); }); }));
+    if (d.state === "paused") a.appendChild(actionBtn(t("resume"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/resume"); }); }, "primary"));
+    if (d.state === "failed" && d.pass_error) a.appendChild(actionBtn(t("pass_btn"), async function () {
+      const pw = await modal({ title: t("pass_t"), input: "", password: true, hint: t("pass_hint"), yes: t("pass_go") });
+      if (pw) act(function () { return api("POST", "/api/downloads/" + id + "/retry", { password: pw }); });
+    }, "primary"));
+    const viaTb = d.state === "failed" && d.page_error && state.settings && state.settings.torbox && tbTakes(d.url);
+    if (viaTb) a.appendChild(actionBtn(t("tb_instead"), function () {
+      act(async function () {
+        await api("POST", "/api/torbox", { link: d.url, dir: d.dir, connections: d.conns });
+        return api("DELETE", "/api/downloads/" + id);
+      });
+    }, "primary"));
+    if (d.state === "failed") a.appendChild(actionBtn(t("retry"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/retry", {}); }); }, d.page_error || d.pass_error ? "" : "primary"));
+    if (d.state === "paused" || d.state === "failed") a.appendChild(actionBtn(t("new_link"), async function () {
+      const url = await modal({ title: t("new_link_t", { name: d.name || d.host }), input: "", multiline: true, hint: t("new_link_hint"), yes: t("save") });
+      if (url && url.trim()) act(function () { return api("POST", "/api/downloads/" + id + "/url", readLink(url.trim())); });
+    }));
+    {
+      a.appendChild(actionBtn(t("cancel"), async function () {
+        const ok = await modal({ title: t("confirm_cancel_t"), text: t("confirm_cancel", { name: d.name || d.host, done: fmtBytes(d.done) }),
+          yes: t("yes_cancel"), no: t("keep"), danger: true });
+        if (ok) act(function () { return api("DELETE", "/api/downloads/" + id); });
+      }, "danger"));
+    }
+    box.appendChild(a);
+    list.appendChild(box);
+  });
+}
+
+/* ---------- TorBox ---------- */
+
+/* What deleting does now: to the recycle bin (on by default) or for good */
+function deleteText(paths) {
+  /* inside the bin itself, deleting is for good */
+  const inBin = paths.some(function (p) { return String(p).indexOf("/.ps4dm-trash") >= 0; });
+  const bin = !inBin && !(state && state.settings && state.settings.trash === false);
+  return { title: t(bin ? "confirm_trash_t" : "confirm_delete_t"), text: t(bin ? "confirm_trash" : "confirm_delete") };
+}
+/* ---------- options: downloads at a time, schedule, trash, settings file ---------- */
+
+/* ---------- sending files from this device: one PUT per file, the browser reads the file from disk as it goes ---------- */
+let upBusy = false;
+$("up-go").onclick = async function () {
+  const input = $("up-file"), files = Array.from(input.files || []), list = $("up-list");
+  if (upBusy) return;
+  if (!files.length) { list.innerHTML = ""; list.appendChild(el("p", "msg bad", t("up_none"))); return; }
+  if (!dlFolder) { list.innerHTML = ""; list.appendChild(el("p", "msg bad", t("need_folder"))); return; }
+  upBusy = true; $("up-go").disabled = true; list.innerHTML = "";
+  const rows = files.map(function (f) {
+    const row = el("div", "up-row"), name = el("div", "name", f.name), bar = el("div", "bar"), fill = el("div", "fill"), info = el("div", "hint", t("up_wait"));
+    bar.appendChild(fill); row.appendChild(name); row.appendChild(bar); row.appendChild(info); list.appendChild(row);
+    return { f: f, fill: fill, info: info, row: row };
+  });
+  for (const r of rows) {
+    await new Promise(function (done) {
+      const xhr = new XMLHttpRequest(), pw = store("ps4dm.pw"), t0 = Date.now();
+      xhr.open("PUT", "/api/upload?dir=" + encodeURIComponent(dlFolder) + "&name=" + encodeURIComponent(r.f.name));
+      if (pw) xhr.setRequestHeader("Authorization", "Basic " + btoa(":" + pw));
+      const cancel = el("button", "btn small", t("up_cancel")); cancel.onclick = function () { xhr.abort(); };
+      r.row.appendChild(cancel);
+      xhr.upload.onprogress = function (e) {
+        if (!e.lengthComputable) return;
+        const secs = Math.max((Date.now() - t0) / 1000, 0.5);
+        r.fill.style.width = (e.loaded / e.total * 100).toFixed(1) + "%";
+        r.info.textContent = fmtBytes(e.loaded) + " / " + fmtBytes(e.total) + " · " + fmtBytes(e.loaded / secs) + "/s";
+      };
+      const finish = function (ok, why, moving) {
+        cancel.remove();
+        r.info.textContent = (ok ? t(moving ? "up_moving" : "up_sent") : t("up_fail")) + (why ? ": " + why : "") + " · " + fmtBytes(r.f.size);
+        r.info.className = "msg " + (ok ? "ok" : "bad"); if (ok) r.fill.style.width = "100%";
+        done();
+      };
+      xhr.onload = function () {
+        if (xhr.status === 401) { showLogin(!!pw); finish(false, ""); return; }
+        let j = {}; try { j = JSON.parse(xhr.responseText); } catch (e) { /* not JSON */ }
+        /* to a USB/external drive the daemon moves it there afterwards: follow that job (0.16.18) */
+        if (xhr.status === 200 && j.ok && j.daemon) { watchJob(j); poll(); }
+        finish(xhr.status === 200 && j.ok, j.error || (xhr.status === 200 ? "" : "HTTP " + xhr.status), j.daemon);
+      };
+      xhr.onerror = function () { finish(false, "network"); };
+      xhr.onabort = function () { finish(false, t("up_cancel")); };
+      xhr.send(r.f);
+    });
+  }
+  upBusy = false; $("up-go").disabled = false; input.value = "";
+};
+
+let optShown = "";
+function hourSelect(val, onchange) {
+  const sel = el("select");
+  for (let h = 0; h < 24; h++) { const o = el("option", "", (h < 10 ? "0" : "") + h + ":00"); o.value = h; sel.appendChild(o); }
+  sel.value = val; sel.onchange = onchange;
+  return sel;
+}
+function renderOptions() {
+  if (!state || !state.settings) return;
+  const st = state.settings, now = lang + JSON.stringify([st.parallel, st.sched_on, st.sched_from, st.sched_to, st.trash, st.tb_fallback, st.torbox]);
+  if (now === optShown) return;
+  optShown = now;
+  const box = $("opt-box"); box.innerHTML = "";
+  const updBtn = actionBtn(t("upd_check"), function () { updBtn.textContent = t("upd_checking"); checkUpdate().then(function () { updBtn.textContent = t("upd_check"); }); });
+  setTimeout(function () { const r = el("div", "row"); r.style.marginTop = "14px"; r.appendChild(updBtn); box.appendChild(r); }, 0);
+  const tz = -new Date().getTimezoneOffset();
+  box.appendChild(el("label", "", t("opt_parallel")));
+  const par = el("select");
+  [1, 2, 3].forEach(function (n) { const o = el("option", "", String(n)); o.value = n; par.appendChild(o); });
+  par.value = st.parallel || 1;
+  par.onchange = function () { act(function () { return api("POST", "/api/settings", { parallel: parseInt(par.value, 10) }); }); };
+  box.appendChild(par);
+  box.appendChild(el("label", "", t("opt_sched")));
+  const mode = el("select");
+  [["0", t("opt_sched_any")], ["1", t("opt_sched_only")]].forEach(function (m) { const o = el("option", "", m[1]); o.value = m[0]; mode.appendChild(o); });
+  mode.value = st.sched_on ? "1" : "0";
+  mode.onchange = function () { act(function () { return api("POST", "/api/settings", { sched_on: mode.value === "1", tz: tz }); }); };
+  box.appendChild(mode);
+  if (st.sched_on) {
+    const r = el("div", "row");
+    const from = hourSelect(st.sched_from, function () { act(function () { return api("POST", "/api/settings", { sched_from: parseInt(from.value, 10), tz: tz }); }); });
+    const to = hourSelect(st.sched_to, function () { act(function () { return api("POST", "/api/settings", { sched_to: parseInt(to.value, 10), tz: tz }); }); });
+    r.appendChild(from); r.appendChild(el("span", "hint", t("opt_sched_and"))); r.appendChild(to);
+    box.appendChild(r);
+  }
+  if (st.torbox) {
+    const fb = el("label", "check");
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = st.tb_fallback !== false;
+    cb.onchange = function () { act(function () { return api("POST", "/api/settings", { tb_fallback: cb.checked }); }); };
+    fb.appendChild(cb); fb.appendChild(el("span", "", t("opt_tb_fallback")));
+    box.appendChild(fb);
+    box.appendChild(el("p", "hint", t("opt_tb_fallback_hint")));
+  }
+  const trashOn = st.trash !== false;
+  box.appendChild(el("p", trashOn ? "msg ok" : "msg", t(trashOn ? "opt_trash_on" : "opt_trash_off")));
+  const ta = el("div", "actions");
+  ta.appendChild(actionBtn(t(trashOn ? "trash_turn_off" : "trash_turn_on"), function () { act(function () { return api("POST", "/api/settings", { trash: !trashOn }); }); }));
+  box.appendChild(ta);
+  const da = el("div", "actions");
+  da.appendChild(actionBtn(t("daemon_load"), function () { act(function () { return api("POST", "/api/daemon/load"); }); }));
+  box.appendChild(da);
+  box.appendChild(el("p", "hint", t("daemon_load_hint")));
+  const fa = el("div", "actions");
+  fa.appendChild(actionBtn(t("opt_export"), async function () {
+    const r = await fetch("/api/settings/export", { cache: "no-store" });
+    const url = URL.createObjectURL(new Blob([await r.text()], { type: "application/json" }));
+    const a = el("a"); a.href = url; a.download = "ps4dm-settings.json"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }));
+  box.appendChild(fa);
+  box.appendChild(el("label", "", t("opt_import")));
+  const file = el("input"); file.type = "file"; file.accept = ".json,application/json";
+  const msg = el("p", "msg"); msg.hidden = true;
+  file.onchange = async function () {
+    const f = file.files && file.files[0]; if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      await api("POST", "/api/settings/import", obj);
+      msg.textContent = t("imported"); msg.className = "msg ok";
+    } catch (e) { msg.textContent = t("import_bad"); msg.className = "msg bad"; }
+    msg.hidden = false; file.value = ""; optShown = ""; poll();
+  };
+  box.appendChild(file); box.appendChild(msg);
+  if (st.sched_on && st.tz !== tz) api("POST", "/api/settings", { tz: tz }).catch(function () {});
+}
+$("log-copy").onclick = function () {
+  const text = $("log").textContent, b = this, done = function () { const old = b.textContent; b.textContent = t("copied"); setTimeout(function () { b.textContent = t("copy_log"); }, 1500); };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, function () {}); return; }
+  const ta = el("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); done(); } catch (e) { /* the log can still be selected by hand */ }
+  ta.remove();
+};
+let pwShown = null;
+let tbKeyShown = "", tbListShown = "";
+const tbUnticked = {};
+function renderTorbox() {
+  if (!state || !state.settings) return;
+  renderOptions();
+  renderUseTb();
+  const guardOn = state.settings.guard !== false, verifyOn = !!state.settings.verify, nowGuard = lang + guardOn + verifyOn;
+  if (nowGuard !== pwShown) {
+    pwShown = nowGuard;
+    const gbox = $("pw-box"); gbox.innerHTML = "";
+    gbox.appendChild(el("p", guardOn ? "msg ok" : "msg", t(guardOn ? "guard_on" : "guard_off")));
+    const ga = el("div", "actions");
+    ga.appendChild(actionBtn(t(guardOn ? "guard_turn_off" : "guard_turn_on"), function () { act(function () { return api("POST", "/api/guard", { on: !guardOn }); }); }));
+    gbox.appendChild(ga);
+    gbox.appendChild(el("p", verifyOn ? "msg ok" : "msg", t(verifyOn ? "verify_on" : "verify_off")));
+    const va = el("div", "actions");
+    va.appendChild(actionBtn(t(verifyOn ? "verify_turn_off" : "verify_turn_on"), function () { act(function () { return api("POST", "/api/verify", { on: !verifyOn }); }); }));
+    gbox.appendChild(va);
+  }
+  const has = !!state.settings.torbox, nowKey = lang + has;
+  if (nowKey !== tbKeyShown) {
+    tbKeyShown = nowKey;
+    const box = $("tb-key"); box.innerHTML = "";
+    if (has) {
+      box.appendChild(el("p", "msg ok", t("tb_saved")));
+      const a = el("div", "actions");
+      a.appendChild(actionBtn(t("tb_remove_key"), function () { act(function () { return api("POST", "/api/torbox/key", { key: "" }); }); }));
+      box.appendChild(a);
+    } else {
+      box.appendChild(el("p", "hint", t("tb_hint")));
+      const input = el("input"); input.type = "password"; input.autocomplete = "off"; input.placeholder = t("tb_key"); input.setAttribute("aria-label", t("tb_key"));
+      box.appendChild(input);
+      const msg = el("p", "msg"); msg.hidden = true;
+      const a = el("div", "actions");
+      a.appendChild(actionBtn(t("tb_save"), async function () {
+        const key = input.value.trim(); if (!key) return;
+        this.disabled = true;
+        try { await api("POST", "/api/torbox/key", { key: key }); msg.className = "msg ok"; msg.textContent = t("tb_key_ok"); }
+        catch (e) { msg.className = "msg bad"; msg.textContent = errText(e.message); }
+        msg.hidden = false; this.disabled = false; poll();
+      }, "primary"));
+      box.appendChild(a); box.appendChild(msg);
+    }
+  }
+  const jobs = state.torbox || [], nowList = lang + JSON.stringify(jobs);
+  if (nowList === tbListShown) return;
+  tbListShown = nowList;
+  const list = $("tb-list"); list.innerHTML = "";
+  const badge = { adding: "queued", waiting: "running", choose: "paused", failed: "failed" };
+  jobs.slice().sort(function (a, b) { return b.id - a.id; }).forEach(function (j) { /* newest first too */
+    const box = el("div", "dl"), id = j.id;
+    const title = el("div", "name", j.name || t("tb_magnet"));
+    title.appendChild(el("span", "badge " + badge[j.state], t("tb_st_" + j.state)));
+    box.appendChild(title);
+    if (j.state === "waiting") {
+      const pct = Math.min(100, j.progress * 100);
+      const bar = el("div", "bar running"), fill = el("div"); fill.style.width = pct + "%"; bar.appendChild(fill); box.appendChild(bar);
+      const stats = el("div", "stats");
+      stats.appendChild(stat(t("tb_in"), pct.toFixed(1) + "%" + (j.size > 0 ? " · " + fmtBytes(j.size) : "")));
+      if (j.speed > 0) stats.appendChild(stat(t("speed"), fmtSpeed(j.speed)));
+      /* 0.16.38: the time left too, from what TorBox says (size, progress, speed) */
+      if (j.speed > 0 && j.size > 0 && j.progress < 1) stats.appendChild(stat(t("left"), fmtTime((1 - j.progress) * j.size / j.speed)));
+      box.appendChild(stats);
+      if (j.error) box.appendChild(el("p", "msg bad", t("tb_retrying", { error: j.error })));
+    }
+    if (j.state === "failed" && j.error) box.appendChild(el("p", "msg bad", errText(j.error)));
+    const a = el("div", "actions");
+    if (j.state === "choose") {
+      const off = tbUnticked[id] || (tbUnticked[id] = {});
+      box.appendChild(el("p", "", t("tb_choose")));
+      j.files.forEach(function (f) {
+        const row = el("label", "check"), c = el("input", "box"); c.type = "checkbox"; c.checked = !off[f.id];
+        c.onchange = function () { off[f.id] = !c.checked; };
+        row.appendChild(c); row.appendChild(el("span", "", f.name + " · " + fmtBytes(f.size))); box.appendChild(row);
+      });
+      a.appendChild(actionBtn(t("tb_take"), function () {
+        const ids = j.files.filter(function (f) { return !off[f.id]; }).map(function (f) { return f.id; });
+        if (!ids.length) { modal({ title: t("tb_none"), no: null }); return; }
+        act(function () { return api("POST", "/api/torbox/pick", { id: id, files: ids }); });
+      }, "primary"));
+    }
+    a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/torbox/" + id); }); }));
+    box.appendChild(a);
+    list.appendChild(box);
+  });
+}
+
+/* ---------- history ---------- */
+let historyData = [], historyShown = "";
+async function loadHistory() {
+  try { historyData = (await api("GET", "/api/history")).history; } catch (e) { return; }
+  const now = JSON.stringify(historyData);
+  if (now !== historyShown) { historyShown = now; renderHistory(); }
+}
+function startJob(path, body) { act(async function () { watchJob(await api("POST", path, body)); }); }
+function renderHistory() {
+  const list = $("history"); list.innerHTML = "";
+  if (!historyData.length) { list.appendChild(el("p", "empty", t("no_history"))); return; }
+  /* most recent to oldest, by when each one ended (then by number) */
+  historyData.slice().sort(function (a, b) { return (b.time - a.time) || (b.id - a.id); }).forEach(function (h) {
+    const box = el("div", "dl"), title = el("div", "name", h.name), dir = parentOf(h.path), a = el("div", "actions");
+    title.appendChild(el("span", "badge " + h.state, t("h_" + h.state)));
+    box.appendChild(title);
+    box.appendChild(el("p", "hint", (h.size > 0 ? fmtBytes(h.size) + " · " : "") + fmtDate(h.time) + " · " + dir));
+    if (h.state === "done") {
+      a.appendChild(actionBtn(t("open_folder"), function () { showTab("fs"); openFolder(dir); }));
+      if (firstPart(h.name)) a.appendChild(actionBtn(t("extract"), function () { extractFile(h.path); }, "primary"));
+      a.appendChild(actionBtn(t("move"), async function () {
+        const to = await pickFolder(dir);
+        if (to && to !== dir) startJob("/api/fs/paste", { op: "move", from: [h.path], to: to });
+      }));
+      a.appendChild(actionBtn(t("delete_file"), async function () {
+        const ok = await modal(Object.assign(deleteText([h.path]), { items: [h.path], yes: t("yes_delete"), danger: true }));
+        if (ok) startJob("/api/fs/delete", { paths: [h.path] });
+      }, "danger"));
+    }
+    a.appendChild(actionBtn(t("forget"), function () { act(function () { return api("DELETE", "/api/history/" + h.id); }); }));
+    box.appendChild(a);
+    list.appendChild(box);
+  });
+}
+
+/* ---------- extraction history ---------- */
+let exData = [], exShown = "";
+async function loadExtractions() {
+  try { exData = (await api("GET", "/api/extractions")).extractions; } catch (e) { return; }
+  const now = JSON.stringify(exData);
+  if (now !== exShown) { exShown = now; renderExtractions(); }
+}
+function renderExtractions() {
+  const list = $("ex-history"); list.innerHTML = "";
+  if (!exData.length) { list.appendChild(el("p", "empty", t("no_ex"))); return; }
+  exData.forEach(function (x) {
+    const box = el("div", "dl"), title = el("div", "name", x.name), a = el("div", "actions");
+    title.appendChild(el("span", "badge " + x.state, t("ex_" + x.state)));
+    box.appendChild(title);
+    box.appendChild(el("p", "hint", fmtDate(x.time) + " · " + x.out));
+    if (x.state === "failed" && x.error) box.appendChild(el("p", "msg bad", x.code === "exists" ? t("exists", { name: x.error }) : errText(x.error)));
+    if (x.state === "done" && x.pkgs.length) {
+      const ul = el("ul", "pkgs");
+      x.pkgs.forEach(function (p) {
+        const li = el("li"), sp = el("span"), ic = el("span", "pkg-ic");
+        ic.innerHTML = SVG_ICONS.pkg; sp.appendChild(ic); sp.appendChild(document.createTextNode(baseName(p)));
+        li.appendChild(sp);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+    if (x.state === "done") a.appendChild(actionBtn(t("open_folder"), function () { showTab("fs"); openFolder(x.out); }));
+    a.appendChild(actionBtn(t("forget"), function () { act(function () { return api("DELETE", "/api/extractions/" + x.id); }); }));
+    box.appendChild(a);
+    list.appendChild(box);
+  });
+}
+
+/* ---------- Install PKG tab ---------- */
+let pkgData = [], pkgCapped = false, pkgLoading = false;
+function pkgTypeLabel(p) {
+  const cat = p && p.category, tid = (p && p.titleid) || "";
+  if (/^gp/.test(cat)) return t("pkg_type_patch");
+  if (/^ac/.test(cat)) return t("pkg_type_dlc");
+  if (/^gd/.test(cat)) {
+    /* PSN games carry a CUSA title id; everything else here (BREW…, custom ids) is homebrew. Not
+     * foolproof (a CUSA id can be forged) but right for the vast majority. */
+    return /^CUSA/i.test(tid) ? t("pkg_type_game") : t("pkg_type_homebrew");
+  }
+  return t("pkg_type_other");
+}
+async function loadPkgs() {
+  if (pkgLoading) return;
+  pkgLoading = true;
+  const list = $("pkg-list"); list.innerHTML = ""; list.appendChild(el("p", "empty", t("pkg_scanning")));
+  try {
+    await loadRoots(); /* for driveFree() -- the daemon's free space per drive */
+    const r = await api("GET", "/api/pkg/list");
+    pkgData = r.pkgs || []; pkgCapped = !!r.capped;
+  } catch (e) {
+    pkgLoading = false; list.innerHTML = ""; list.appendChild(el("p", "empty", e.message)); return;
+  }
+  pkgLoading = false; renderPkgs();
+}
+function renderPkgs() {
+  const list = $("pkg-list"); list.innerHTML = "";
+  if (!pkgData.length) { list.appendChild(el("p", "empty", t("pkg_none"))); return; }
+  pkgData.forEach(function (p) {
+    const box = el("div", "dl"), title = el("div", "name", p.name || baseName(p.path)), a = el("div", "actions");
+    title.appendChild(el("span", "badge", pkgTypeLabel(p)));
+    /* the game's icon, taken out of the PKG by the search (0.16.26) */
+    if (p.icon) {
+      const head = el("div", "pkg-head"), img = document.createElement("img");
+      img.className = "pkg-icon"; img.alt = ""; img.hidden = true;
+      /* through fetch, which carries the TV's code: a plain <img src> does not, and got 401 (0.16.27) */
+      fetch("/api/pkg/icon?f=" + encodeURIComponent(p.icon)).then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (bl) { if (bl) { img.src = URL.createObjectURL(bl); img.hidden = false; } else img.remove(); })
+        .catch(function () { img.remove(); });
+      head.appendChild(img); head.appendChild(title); box.appendChild(head);
+    } else box.appendChild(title);
+    const bits = [];
+    if (p.titleid) bits.push(p.titleid);
+    if (p.version) bits.push("v" + p.version);
+    bits.push(fmtBytes(p.size));
+    box.appendChild(el("p", "hint", bits.join(" · ") + " · " + p.path));
+    const pf = driveFree(installDrive(p.path)); /* where it gets installed: the PS4's own drive */
+    box.appendChild(el("p", "hint", t("pkg_space", { need: fmtBytes(p.size), free: pf != null ? fmtGB(pf) : "?" })));
+    /* 0.16.35: a PKG on a USB/external drive gets the button too -- the daemon installed from /mnt/usb0 on
+       16/12 (0.16.24 had sent it to GoldHEN's Package Installer); that stays the way out if the PS4 refuses */
+    if (pkgExternal(p.path)) box.appendChild(el("p", "hint", t("pkg_usb_note")));
+    a.appendChild(actionBtn(t("install"), function () { installPkg(p.path, p.size); }, "primary"));
+    a.appendChild(actionBtn(t("open_folder"), function () { showTab("fs"); openFolder(parentOf(p.path)); }));
+    const nice = pkgNiceName(p);
+    if (nice && nice !== baseName(p.path)) a.appendChild(actionBtn(t("pkg_rename"), function () { renamePkg(p.path, nice); }));
+    a.appendChild(actionBtn(t("pkg_delete"), function () { delPkg(p.path); }, "danger"));
+    box.appendChild(a);
+    list.appendChild(box);
+  });
+  if (pkgCapped) list.appendChild(el("p", "hint", t("pkg_capped")));
+}
+/* "Game name [CUSA00000] v01.01.pkg" from what the PKG says about itself; "" when it does not say enough */
+function pkgNiceName(p) {
+  if (!p.name || !p.titleid || p.name === baseName(p.path)) return "";
+  let n = String(p.name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
+  if (!n) return "";
+  n += " [" + p.titleid + "]";
+  if (p.version) n += " v" + String(p.version).replace(/[^0-9A-Za-z.]/g, "");
+  return n.slice(0, 190) + ".pkg";
+}
+async function renamePkg(path, name) {
+  const ok = await modal({ title: t("pkg_rename_t", { name: name }), text: t("pkg_rename_text"), yes: t("pkg_rename") });
+  if (!ok) return;
+  try { await api("POST", "/api/fs/rename", { path: path, name: name }); loadPkgs(); }
+  catch (e) { modal({ title: t("job_failed", { error: e.message }), no: null }); }
+}
+async function delPkg(path) {
+  const ok = await modal({ title: t("pkg_delete_t", { name: baseName(path) }), text: t("pkg_delete_confirm"), yes: t("pkg_delete"), danger: true });
+  if (!ok) return;
+  try { watchJob(await api("POST", "/api/fs/delete", { paths: [path] })); poll(); }
+  catch (e) { modal({ title: t("job_failed", { error: e.message }), no: null }); }
+}
+/* The "Installs" section: the current/last install the daemon reported (install.json). */
+async function loadInstalls() {
+  let s;
+  try { s = await api("GET", "/api/fs/install-status"); } catch (e) { return; }
+  const box = $("pkg-installs"); box.innerHTML = "";
+  if (!s || !s.state || s.state === "none") { box.appendChild(el("p", "empty", t("pkg_no_installs"))); return; }
+  const row = el("div", "dl"), title = el("div", "name", s.name || "");
+  let lbl, cls;
+  if (s.state === "installing") { lbl = t("installing", { name: s.name || "", pct: s.percent || 0 }); cls = "running"; }
+  else if (s.state === "done") { lbl = t("install_done", { name: s.name || "" }); cls = "done"; }
+  else { lbl = t("install_failed", { name: s.name || "", code: "0x" + ((s.error || 0) >>> 0).toString(16) }); cls = "failed"; }
+  title.appendChild(el("span", "badge " + cls, lbl));
+  row.appendChild(title);
+  if (s.state !== "installing") { /* a finished result: let the user dismiss it */
+    const a = el("div", "actions");
+    a.appendChild(actionBtn(t("install_clear"), async function () {
+      try { await api("POST", "/api/fs/install-clear", {}); } catch (e) { }
+      loadInstalls();
+    }));
+    row.appendChild(a);
+  }
+  box.appendChild(row);
+}
+$("pkg-rescan").onclick = function () { loadPkgs(); };
+let lastPkgDir = null;
+async function pickOtherPkg() {
+  const path = await pickFolder(lastPkgDir || undefined, { files: /\.pkg$/i, title: t("pkg_pick_title"), text: t("pkg_pick_text"), yes: t("back"), no: null });
+  if (!path) return;
+  lastPkgDir = parentOf(path);
+  let r;
+  try { r = await api("GET", "/api/pkg/meta?path=" + encodeURIComponent(path)); }
+  catch (e) { modal({ title: e.message, no: null }); return; }
+  if (!r || !r.pkg) { modal({ title: t("pkg_pick_bad"), no: null }); return; }
+  pkgData = [r.pkg].concat((pkgData || []).filter(function (p) { return p.path !== r.pkg.path; }));
+  renderPkgs();
+}
+$("pkg-pick").onclick = pickOtherPkg;
+
+/* The PS4 says these in English; the page says them in the user's language */
+function errText(s) {
+  const own = { "TorBox did not accept this key": "tb_bad_key", "this is not a TorBox key: it is in the TorBox settings, under API key": "tb_not_key",
+    "the torrent is no longer in the TorBox account": "tb_gone" };
+  return own[s] ? t(own[s]) : s;
+}
+
+/* ---------- extraction ---------- */
+const ARCHIVE = /\.(zip|rar|7z|tar|tgz|txz|tar\.[gx]z|(zip|7z|rar|tar|tgz|txz|[gx]z)\.\d{3}|[rsz]\d\d)$/i;
+const PKG = /\.f?pkg$/i; /* file-type detection only now (icon/kind) -- installing PKGs is removed, see src/pkg.c */
+/* Only the first part offers the button in the history */
+function firstPart(name) { return ARCHIVE.test(name) && !/\.(part0*([2-9]|[1-9]\d+)\.rar|\w+\.0*([2-9]|[1-9]\d+)|[rsz]\d\d)$/i.test(name); }
+let extracting = null;
+async function extractFile(path) {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const extra = el("div");
+  const option = function (text, on) {
+    const row = el("label", "check"), box = el("input");
+    box.type = "checkbox"; box.checked = on;
+    row.appendChild(box); row.appendChild(el("span", "", text)); extra.appendChild(row);
+    return box;
+  };
+  const folder = name.replace(/(\.(zip|rar|7z|tar|tgz|txz|gz|xz|part\d+|[rsz]\d\d|\d{3}))+$/i, "") || name;
+  const sub = option(t("subfolder", { name: folder }), true), del = option(t("delete_after"), false);
+  const to = await pickFolder(parentOf(path), { title: t("extract_t", { name: name }), text: t("extract_to"), extra: extra, yes: t("extract") });
+  if (to) sendExtract({ path: path, to: to, subfolder: sub.checked, delete: del.checked });
+}
+async function sendExtract(req, password) {
+  try {
+    const r = await api("POST", "/api/fs/extract", { path: req.path, to: req.to, subfolder: req.subfolder, delete: req.delete, password: password || "" });
+    /* The daemon owns the queue: it runs the extraction (it goes on with the app closed) */
+    /* The daemon owns the queue: it runs the extraction (it goes on with the app closed). Follow its job
+       by number all the same -- the bar, a password question, a failure (0.16.22: it just stopped here) */
+    if (r && r.daemon) fsMsg(t("extract_daemon"));
+    extracting = req; watchJob(r); poll();
+  } catch (e) {
+    /* Handing it to the daemon, the password is asked before it goes (the daemon has no page to ask on) */
+    if (e.code === "need_password" || e.code === "wrong_password") { extracting = req; askPassword({ code: e.code }); return; }
+    modal({ title: t("job_failed", { error: e.message }), no: null });
+  }
+}
+/* An extraction that stopped for its password asks for it and goes again */
+async function askPassword(j) {
+  const req = extracting; extracting = null;
+  const pw = await modal({ title: t("password_t", { name: req.path.slice(req.path.lastIndexOf("/") + 1) }), input: "", password: true,
+    text: j.code === "wrong_password" ? t("wrong_password") : "", hint: t("password_hint"), yes: t("extract") });
+  if (pw) sendExtract(req, pw);
+}
+
+/* Install a .pkg: only the daemon can (it elevates and drives BGFT), so the app hands it over through
+ * the inbox and then polls install.json for progress. */
+let installTimer = null;
+/* the console's own drive is /data (/user/data); anything else (/mnt/usb0, /mnt/ext0...) is an external one */
+function pkgExternal(path) { return !/^\/(user\/)?data\//.test(String(path)); }
+/* a PKG is installed onto the PS4's own drive, wherever the file is */
+function installDrive(path) { return pkgExternal(path) ? "/data" : path; }
+let installExternal = false;
+async function installPkg(path, size) {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  /* size: from the pkg list we already have it; otherwise (a hand-picked file) read the pkg header. */
+  if (size === undefined || size === null) {
+    try { const m = await api("GET", "/api/pkg/meta?path=" + encodeURIComponent(path)); if (m && m.pkg) size = m.pkg.size; } catch (e) { /* show the dialog anyway */ }
+  }
+  await loadRoots(); /* fresh daemon reading, so the free space is current */
+  const free = driveFree(installDrive(path));
+  const items = [];
+  if (size != null) items.push(t("install_size", { size: fmtBytes(size) }));
+  if (free != null) items.push(t("install_free", { free: fmtGB(free) }));
+  const nofit = size != null && free != null && size > free;
+  if (nofit) items.push(t("install_nofit"));
+  const ok = await modal({ title: t("install_t", { name: name }), text: t("install_confirm"), items: items.length ? items : undefined, yes: t("install"), danger: nofit });
+  if (!ok) return;
+  try {
+    installExternal = pkgExternal(path);
+    await api("POST", "/api/fs/install", { path: path });
+    fsMsg(t("install_sent", { name: name }));
+    watchInstall();
+  } catch (e) {
+    modal({ title: t("job_failed", { error: e.message }), no: null });
+  }
+}
+function watchInstall() {
+  if (installTimer) clearInterval(installTimer);
+  installTimer = setInterval(async function () {
+    let s;
+    try { s = await api("GET", "/api/fs/install-status"); } catch (e) { return; }
+    if (!s || s.state === "none" || !s.state) return;
+    if (s.state === "installing") {
+      fsMsg(t("installing", { name: s.name || "", pct: s.percent || 0 }));
+    } else if (s.state === "done") {
+      clearInterval(installTimer); installTimer = null; fsMsg(t("install_done", { name: s.name || "" }));
+    } else if (s.state === "error") {
+      clearInterval(installTimer); installTimer = null;
+      fsMsg(t("install_failed", { name: s.name || "", code: "0x" + ((s.error || 0) >>> 0).toString(16) }) + (installExternal ? " " + t("pkg_usb_refused") : ""), true);
+    }
+  }, 2000);
+}
+
+/* ---------- files ---------- */
+let fsPath = "", fsData = null, roots = [], selected = {}, fsMsgTimer = null;
+function fsMsg(text, bad) {
+  const m = $("fs-msg"); m.hidden = !text; m.textContent = text || ""; m.className = "msg " + (bad ? "bad" : "ok");
+  clearTimeout(fsMsgTimer); if (text) fsMsgTimer = setTimeout(function () { fsMsg(""); }, bad ? 10000 : 5000);
+}
+async function loadRoots() {
+  try { roots = (await api("GET", "/api/fs/roots")).roots; } catch (e) { roots = []; }
+  return roots;
+}
+/* Free bytes of the drive that holds a path, from the daemon's reading (roots cache). The app's own
+ * statfs is refused on the console, so a per-file free (pkg.free) is unreliable there -- use this. */
+function driveFree(path) {
+  const m = (roots || []).filter(function (r) { return r.total > 0 && (path === r.path || path.indexOf(r.path + "/") === 0); })
+    .sort(function (a, b) { return b.path.length - a.path.length; })[0];
+  return m ? m.free : null;
+}
+/* Real-time storage: while the file page is open, re-read the drive sizes and redraw the drive bar, so
+ * the number moves as an install/extraction/download eats space (the daemon refreshes space.json ~2x/s). */
+async function refreshFsRoots() {
+  await loadRoots();
+  if ($("roots")) renderRoots($("roots"), openFolder, fsPath);
+}
+function joinPath(dir, name) { return dir === "/" ? "/" + name : dir + "/" + name; }
+function baseName(p) { return p.slice(p.lastIndexOf("/") + 1); }
+function parentOf(p) { const i = p.lastIndexOf("/"); return i <= 0 ? "/" : p.slice(0, i); }
+async function openFolder(path) {
+  await loadRoots();
+  if (!path && roots.length) path = roots[0].path;
+  if (!path) { fsData = null; renderFs(); return; }
+  try {
+    fsData = await api("GET", "/api/fs/list?path=" + encodeURIComponent(path));
+    fsPath = fsData.path; store("ps4dm.fs", fsPath); selected = {};
+  } catch (e) {
+    fsMsg(e.message, true);
+    if (path !== (roots[0] && roots[0].path) && roots.length) return openFolder(roots[0].path);
+  }
+  renderFs();
+}
+function selectedPaths() { return Object.keys(selected).filter(function (k) { return selected[k]; }); }
+function renderRoots(box, onPick, current) {
+  box.innerHTML = "";
+  if (!roots.length) { box.appendChild(el("span", "hint", t("no_roots"))); return; }
+  roots.forEach(function (r) {
+    const act = current && (current === r.path || current.indexOf(r.path + "/") === 0);
+    const b = el("button", "btn root-btn" + (act ? " primary" : ""));
+    const usedPct = r.total > 0 ? Math.min(100, Math.max(0, Math.round(((r.total - r.free) / r.total) * 100))) : 0;
+    const top = el("span", "root-top");
+    top.appendChild(el("span", "", r.path));
+    top.appendChild(el("span", "", ""));
+    b.appendChild(top);
+    b.appendChild(el("small", "", r.total > 0 ? t("storage_line", { free: fmtGB(r.free), total: fmtGB(r.total) }) : t("free_unknown")));
+    const meter = el("span", "root-meter" + (usedPct >= 92 ? " full" : "")), fill = el("i"); fill.style.width = usedPct + "%"; meter.appendChild(fill);
+    b.appendChild(meter);
+    b.onclick = function () { onPick(r.path); };
+    box.appendChild(b);
+  });
+}
+/* Where we are: each folder of the path is a button */
+function renderPath() {
+  const box = $("fs-path"); box.innerHTML = "";
+  if (!fsData) return;
+  const root = roots.filter(function (r) { return fsPath === r.path || fsPath.indexOf(r.path + "/") === 0; })[0];
+  let at = root ? root.path : "";
+  const add = function (text, path) {
+    const b = el("button", "", text);
+    b.disabled = path === fsPath; b.onclick = function () { openFolder(path); };
+    box.appendChild(b);
+  };
+  if (root) add(at, at);
+  fsPath.slice(at.length).split("/").filter(Boolean).forEach(function (name) {
+    at = joinPath(at, name);
+    box.appendChild(el("span", "", " › ")); add(name, at);
+  });
+}
+/* With nothing selected, what can be done to the folder; with a selection, only what can be done to it */
+function renderActions() {
+  const sel = selectedPaths(), one = sel.length === 1;
+  $("fs-plain").hidden = sel.length > 0;
+  $("fs-picked").hidden = !sel.length;
+  $("fs-count").textContent = t("picked", { n: sel.length });
+  $("fs-mkdir").textContent = "+ " + t("new_folder");
+  $("fs-here").textContent = "↓ " + t("download_here");
+  $("fs-extract").textContent = t("extract");
+  $("fs-install").textContent = t("install");
+  $("fs-move").textContent = t("move");
+  $("fs-copy").textContent = t("copy");
+  $("fs-rename").textContent = t("rename");
+  $("fs-delete").textContent = t("delete");
+  $("fs-none").textContent = "✕ " + t("select_none");
+  $("fs-extract").hidden = !sel.length || !sel.every(function (p) { return ARCHIVE.test(p); }) || !sel.some(function (p) { return firstPart(p.slice(p.lastIndexOf("/") + 1)); });
+  $("fs-install").hidden = !one || !/\.pkg$/i.test(sel[0]);
+  $("fs-rename").hidden = !one;
+  $("fs-all-row").hidden = !fsData || !fsData.entries.length;
+  $("fs-all").checked = !!fsData && fsData.entries.length > 0 && fsData.entries.every(function (e) { return selected[joinPath(fsData.path, e.name)]; });
+  $("fs-all").indeterminate = sel.length > 0 && !$("fs-all").checked;
+  renderFavButton();
+}
+function renderFs() {
+  if (!$("fs-list")) return;
+  renderRoots($("roots"), openFolder, fsPath);
+  const list = $("fs-list"); list.innerHTML = "";
+  renderPath();
+  renderActions();
+  if (!fsData) return;
+  if (!fsData.root) {
+    const up = parentOf(fsPath), row = el("div", "item"), ic = el("span", "ic");
+    ic.innerHTML = SVG_ICONS.back; row.appendChild(ic);
+    row.appendChild(el("span", "nm", t("back_to", { name: up.slice(up.lastIndexOf("/") + 1) })));
+    row.onclick = function () { openFolder(up); };
+    list.appendChild(row);
+  }
+  if (!fsData.entries.length) list.appendChild(el("p", "empty", t("empty_folder")));
+  fsData.entries.forEach(function (e) {
+    const full = joinPath(fsData.path, e.name);
+    const row = el("div", "item" + (selected[full] ? " sel" : ""));
+    const cb = el("input", "box"); cb.type = "checkbox"; cb.checked = !!selected[full];
+    cb.onclick = function (ev) { ev.stopPropagation(); pick(); };
+    const pick = function () { selected[full] = cb.checked; row.classList.toggle("sel", cb.checked); renderActions(); };
+    row.appendChild(cb);
+    const kind = e.dir ? "folder" : PKG.test(e.name) ? "pkg" : ARCHIVE.test(e.name) ? "arc" : "file";
+    const ic = el("span", "ic ic-" + kind); ic.innerHTML = SVG_ICONS[kind];
+    row.appendChild(ic);
+    row.appendChild(el("span", "nm", e.name));
+    row.appendChild(el("span", "sz", e.dir ? "" : fmtBytes(e.size)));
+    row.appendChild(el("span", "dt", fmtDate(e.mtime)));
+    if (e.dir) row.appendChild(el("span", "go", "›"));
+    row.onclick = function () {
+      if (e.dir) openFolder(full);
+      else { cb.checked = !cb.checked; pick(); }
+    };
+    list.appendChild(row);
+  });
+}
+$("fs-all").onchange = function () {
+  const on = $("fs-all").checked;
+  fsData.entries.forEach(function (e) { selected[joinPath(fsData.path, e.name)] = on; });
+  renderFs();
+};
+$("fs-none").onclick = function () { selected = {}; renderFs(); };
+$("fs-mkdir").onclick = async function () {
+  const name = await modal({ title: t("new_folder"), input: "", hint: t("folder_name"), yes: t("save") });
+  if (!name || !name.trim()) return;
+  try { await api("POST", "/api/fs/mkdir", { path: joinPath(fsPath, name.trim()) }); openFolder(fsPath); } catch (e) { fsMsg(e.message, true); }
+};
+$("fs-rename").onclick = async function () {
+  const sel = selectedPaths(), old = sel[0].slice(sel[0].lastIndexOf("/") + 1);
+  const name = await modal({ title: t("rename"), input: old, hint: t("new_name"), yes: t("save") });
+  if (!name || !name.trim() || name.trim() === old) return;
+  try { await api("POST", "/api/fs/rename", { path: sel[0], name: name.trim() }); openFolder(fsPath); } catch (e) { fsMsg(e.message, true); }
+};
+async function sendTo(op) {
+  const sel = selectedPaths();
+  const to = await pickFolder(fsPath, { title: t(op + "_to"), yes: t(op + "_here") });
+  if (!to) return;
+  if (op === "move" && to === fsPath) { fsMsg(t("same_folder"), true); return; }
+  try { const r = await api("POST", "/api/fs/paste", { op: op, from: sel, to: to }); selected = {}; renderFs(); watchJob(r); poll(); }
+  catch (e) { modal({ title: t("job_failed", { error: e.message }), no: null }); }
+}
+$("fs-move").onclick = function () { sendTo("move"); };
+$("fs-copy").onclick = function () { sendTo("copy"); };
+$("fs-delete").onclick = async function () {
+  const sel = selectedPaths();
+  const ok = await modal(Object.assign(deleteText(sel), { items: sel, yes: t("yes_delete"), danger: true }));
+  if (!ok) return;
+  /* delete is a job like move: watch it, so the folder is refreshed when it ends and a failure shows */
+  try { const r = await api("POST", "/api/fs/delete", { paths: sel }); selected = {}; renderFs(); watchJob(r); poll(); }
+  catch (e) { modal({ title: t("job_failed", { error: e.message }), no: null }); }
+};
+$("fs-install").onclick = function () {
+  const p = selectedPaths().filter(function (q) { return /\.pkg$/i.test(q); })[0];
+  if (p) installPkg(p);
+};
+$("fs-extract").onclick = function () {
+  extractFile(selectedPaths().filter(function (p) { return firstPart(p.slice(p.lastIndexOf("/") + 1)); })[0]);
+};
+$("fs-fav").onclick = function () { if (fsPath) setFavorite(fsPath, favorites().indexOf(fsPath) < 0); };
+$("fs-here").onclick = function () {
+  if (!fsPath) return;
+  dlFolder = fsPath; store("ps4dm.folder", fsPath); showFolder();
+  fsMsg(t("folder_set", { path: fsPath }), false);
+};
+$("job-cancel").onclick = function () { api("POST", "/api/fs/job/cancel").catch(function () {}); };
+
+let jobWatch = false, jobShowUntil = 0, jobWatchSince = 0;
+/* A copy/move/delete the daemon runs (0.16.13) answers with the job's number: wait for that job, not for
+ * whatever job finished last, or an older result would show and the folder would reload too early. */
+function watchJob(r) { jobWatch = (r && r.job) || true; jobWatchSince = Date.now(); }
+function renderJob() {
+  const j = state && state.job;
+  const box = $("job");
+  const mine = typeof jobWatch !== "number" || (j && j.id === jobWatch);
+  if (!mine && Date.now() - jobWatchSince > 120000) jobWatch = false; /* the daemon never picked it up */
+  if (!mine && jobWatch && (!j || j.state !== "running")) { box.hidden = true; return; } /* not started yet */
+  if (!j || (!jobWatch && j.state !== "running" && Date.now() > jobShowUntil)) { box.hidden = true; return; }
+  box.hidden = false;
+  const name = t("job_" + j.op);
+  const pct = j.total > 0 ? Math.min(100, j.done * 100 / j.total) : 0;
+  let text;
+  if (j.state === "running") text = name + " " + (j.op === "delete" ? j.done + "/" + j.total : fmtBytes(j.done) + " / " + fmtBytes(j.total) + " · " + pct.toFixed(1) + "%" + (j.eta >= 0 ? " · " + t("job_left", { time: fmtLeft(j.eta) }) : "")) + (j.current ? " · " + j.current : "");
+  else text = j.state === "done" ? t("job_done") : j.state === "failed" ? j.code === "exists" ? t("exists", { name: j.error }) : t("job_failed", { error: errText(j.error) }) : t("job_cancelled");
+  $("job-text").textContent = text;
+  $("job-cancel").hidden = j.state !== "running";
+  $("job-bar").className = "bar " + (j.state === "running" ? "active" : j.state === "done" ? "done" : "failed");
+  $("job-bar").firstChild.style.width = (j.state === "done" ? 100 : pct) + "%";
+  if (j.state !== "running" && extracting && j.op === "extract" && mine) {
+    if (j.code === "need_password" || j.code === "wrong_password") { jobWatch = false; jobShowUntil = 0; box.hidden = true; askPassword(j); return; }
+    extracting = null;
+  }
+  if (j.state !== "running" && jobWatch && mine) {
+    jobWatch = false; jobShowUntil = Date.now() + 8000;
+    if (tab === "fs") openFolder(fsPath);
+    else if (j.op === "delete") loadPkgs();
+    /* a delete/move started from the download history changes it too: it stayed on screen until the page was
+       reopened, and Kelvin pressed delete again on files already gone (0.16.28) */
+    loadHistory();
+  }
+}
+
+/* The folder picker for downloads: drives, then folders only */
+async function pickFolder(start, opts) {
+  opts = opts || {};
+  await loadRoots();
+  let cur = start && roots.some(function (r) { return start === r.path || start.indexOf(r.path + "/") === 0; }) ? start : (roots[0] && roots[0].path);
+  const node = el("div");
+  const rootsBox = el("div", "roots"), pathBox = el("div", "path"), bar = el("div", "toolbar"), list = el("div", "list picker");
+  const favBox = el("div", "favs");
+  const up = el("button", "btn small", t("up")), mk = el("button", "btn small", t("new_folder"));
+  bar.appendChild(up); bar.appendChild(mk);
+  node.appendChild(rootsBox); node.appendChild(favBox); node.appendChild(pathBox); node.appendChild(bar); node.appendChild(list);
+  if (opts.files) mk.hidden = true; /* no "new folder" when the point is to pick a file */
+  let data = null, picked = null;
+  async function go(path) {
+    try { data = await api("GET", "/api/fs/list?path=" + encodeURIComponent(path)); cur = data.path; } catch (e) { data = null; }
+    renderRoots(rootsBox, go, cur);
+    favBox.innerHTML = "";
+    favorites().forEach(function (p) {
+      const chip = el("span", "fav"), b = el("button", "", "★ " + p.slice(p.lastIndexOf("/") + 1));
+      b.title = p; b.onclick = function () { go(p); }; chip.appendChild(b); favBox.appendChild(chip);
+    });
+    pathBox.textContent = cur || "";
+    up.disabled = !data || data.root;
+    list.innerHTML = "";
+    if (!data) return;
+    const dirs = data.entries.filter(function (e) { return e.dir; });
+    if (!dirs.length) list.appendChild(el("p", "empty", t("empty_folder")));
+    dirs.forEach(function (e) {
+      const row = el("div", "item"), ic = el("span", "ic ic-folder"); ic.innerHTML = SVG_ICONS.folder;
+      row.appendChild(ic); row.appendChild(el("span", "nm", e.name)); row.appendChild(el("span", "go", "›"));
+      row.onclick = function () { go(joinPath(data.path, e.name)); };
+      list.appendChild(row);
+    });
+    if (opts.files) {
+      data.entries.filter(function (e) { return !e.dir && opts.files.test(e.name); }).forEach(function (e) {
+        const row = el("div", "item"), ic = el("span", "ic ic-file"); ic.innerHTML = SVG_ICONS.file;
+        row.appendChild(ic); row.appendChild(el("span", "nm", e.name));
+        row.onclick = function () { picked = joinPath(data.path, e.name); if (modalDone) modalDone(true); };
+        list.appendChild(row);
+      });
+    }
+  }
+  up.onclick = function () { if (data && !data.root) go(parentOf(cur)); };
+  mk.onclick = async function () {
+    const name = window.prompt(t("folder_name"), "");
+    if (!name || !name.trim()) return;
+    try { await api("POST", "/api/fs/mkdir", { path: joinPath(cur, name.trim()) }); go(joinPath(cur, name.trim())); } catch (e) { pathBox.textContent = e.message; }
+  };
+  if (cur) go(cur); else renderRoots(rootsBox, go, cur);
+  if (opts.extra) node.appendChild(opts.extra);
+  const ok = await modal({ title: opts.title || t("pick_title"), text: opts.text, node: node, yes: opts.yes || t("pick_this"), no: opts.no });
+  if (opts.files) return picked; /* a file click already resolved the modal; the button just closes it */
+  return ok && data ? cur : null;
+}
+
+/* ---------- log ---------- */
+let logOffset = 0;
+async function loadLog(reset) {
+  try {
+    const r = await fetch("/api/log" + (reset ? "" : "?since=" + logOffset), { cache: "no-store" });
+    const text = await r.text();
+    logOffset = parseInt(r.headers.get("X-Log-Offset") || "0", 10);
+    const pre = $("log");
+    const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+    if (reset) pre.textContent = text; else pre.textContent += text;
+    if (pre.textContent.length > 200000) pre.textContent = pre.textContent.slice(-150000);
+    if (reset || atEnd) pre.scrollTop = pre.scrollHeight;
+  } catch (e) { /* offline */ }
+}
+$("log-refresh").onclick = function () { loadLog(true); };
+$("exit").onclick = async function () {
+  const ok = await modal({ title: t("confirm_exit_t"), text: t("confirm_exit"), yes: t("yes_exit"), danger: true });
+  if (!ok) return;
+  try { await api("POST", "/api/exit"); } catch (e) { /* it may close first */ }
+  await modal({ title: t("stopped"), no: null });
+};
+
+applyLang();
+showFolder();
+poll();
+/* Every second, visible or not: the PS4's browser may call a page on screen hidden, which froze
+ * the progress there */
+setInterval(function () { poll(); if (tab === "log") loadLog(false); }, 1000);
+</script>
+</body>
+</html>

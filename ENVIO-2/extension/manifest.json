@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "PS4 Download Manager",
+  "version": "1.0.0",
+  "description": "Envia para o PS4 Download Manager o download que você iniciou no navegador, depois de passar pelo site (anúncios, captcha). / Sends the download you started in the browser to the PS4 Download Manager.",
+  "permissions": [
+    "downloads",
+    "storage",
+    "cookies",
+    "contextMenus",
+    "notifications"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "PS4 Download Manager",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

@@ -432,7 +432,7 @@ Os logs completos também ficam no PS4, em `/data/ps4dm/ps4dm.txt` (app) e `/dat
 > não mostrar.
 
 ## Créditos
-PS4 Download Manager criado por **Kelvin Ries** (2026).
+PS4 Download Manager criado por **Kelvin Ries** (2026). No X: [@KelvinRies_](https://x.com/KelvinRies_).
 
 Baseado no [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)
 de [jpemendonca](https://github.com/jpemendonca), sob a licença GPL-3.0, e continua sob a GPL-3.0.

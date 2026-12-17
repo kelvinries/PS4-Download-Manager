@@ -8,7 +8,7 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 
 *Download manager for PS4 consoles with GoldHEN. English summary at the end.*
 
-> **Versão para PS4 criada por [Kelvin Ries](https://github.com/kelvinries).**
+> **Versão para PS4 criada por [Kelvin Ries](https://github.com/kelvinries).** No X: [@KelvinRies_](https://x.com/KelvinRies_)
 > Baseado no **[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)**, criado por
 > **[jpemendonca](https://github.com/jpemendonca)**. Créditos completos no fim desta página.
 
@@ -230,7 +230,7 @@ cd ~/PS4-Download-Manager && sh tools/build-ps4.sh                              
   publicar uma versão no GitHub e como testar com o app descartável (`PS4DM_TEST=1`): `docs/ATUALIZACOES.md`.
 
 ## Origem e licença
-**PS4 Download Manager** — criado por **Kelvin Ries** (2026).
+**PS4 Download Manager** — criado por **Kelvin Ries** (2026). No X: [@KelvinRies_](https://x.com/KelvinRies_).
 
 Derivado do [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) de jpemendonca
 (GPL-3.0), modificado e adaptado para PS4 por Kelvin Ries em 2026. Este projeto continua sob a
@@ -269,5 +269,5 @@ needs the app open.
 - **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
   queue and settings stay.
 - **Tested only on** a PS4 Pro with firmware 13.04 and GoldHEN. Other firmwares and models are untested.
-- **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
+- **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

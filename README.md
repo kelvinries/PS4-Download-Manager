@@ -173,7 +173,7 @@ Depois, instale o `.pkg` ou extraia o compactado pela aba **Arquivos** ou pela a
 ## Atualizar o app
 **Pelo aviso (0.16.44 em diante):**
 1. Quando sai uma versão nova, o PS4 mostra uma notificação e a página mostra o cartão
-   **"Versão X disponível"**. Para procurar na hora, use **Opções → Procurar atualização** (o botão azul). **Pela TV:** o cartão da versão nova também aparece na tela do app; aperte **✕** para baixar e **✕** de novo para instalar. A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
+   **"Versão X disponível"**. Para procurar na hora, use **Opções → Procurar atualização** (o botão azul). **Pela TV:** o cartão da versão nova também aparece na tela do app, com as novidades (role com as setas ou o analógico direito); aperte **✕** para baixar e **✕** de novo para instalar. A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
 2. Toque em **Baixar a atualização**. O pkg vai para `/data/pkg`, e o app confere o SHA-256.
 3. Toque em **Instalar agora**. O app fecha, o serviço de fundo tira a versão antiga e instala a nova, e o PS4
    avisa **"PS4DM atualizado"**. Abra o app de novo.

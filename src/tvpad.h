@@ -15,4 +15,8 @@ void tvpad_stop(void);
  * (otherwise the card says to use the page). */
 void tvpad_view(char *dismissed, size_t n, int *usable);
 
+/* The release text on the card (0.16.52): the d-pad scrolls it; the screen says how far it can go */
+int tvpad_scroll(void);
+void tvpad_scroll_max(int max);
+
 #endif

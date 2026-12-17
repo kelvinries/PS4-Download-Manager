@@ -778,7 +778,7 @@ const I18N = {
     tb_retrying: "TorBox did not answer. Trying again. ({error})", tb_remove: "Remove",
     tb_bad_key: "TorBox did not accept this key.", tb_not_key: "This is not a TorBox key. It is at torbox.app, Settings, API key.",
     tb_gone: "This torrent is no longer in your TorBox account.",
-    upd_new: "Version {v} is out", upd_have: "You have {v}. Size: {size}.", upd_get: "Download the update", upd_later: "Later",
+    upd_fallback: "If the update fails, install the pkg with GoldHEN → Debug Settings → Package Installer.", upd_new: "Version {v} is out", upd_have: "You have {v}. Size: {size}.", upd_get: "Download the update", upd_later: "Later",
     upd_dl: "Downloading version {v}…", upd_ready: "Version {v} is downloaded and checked", upd_ready_text: "When you tap Install, the app closes and the daemon swaps the old version for the new one. Your downloads, settings and history stay. Wait for the PS4 notification \"PS4DM updated\" (about a minute), then open the app again.",
     upd_install: "Install now", upd_installing: "Installing version {v}. The app is closing — wait for the PS4 notification, then open it again.",
     upd_error: "Update: {error}", upd_retry: "Try again", upd_check: "Look for an update", upd_latest: "You have the latest version ({v}).", upd_off: "This build does not look for updates.", upd_checking: "Looking…",
@@ -872,7 +872,7 @@ const I18N = {
     tb_retrying: "O TorBox não respondeu. Tentando de novo. ({error})", tb_remove: "Remover",
     tb_bad_key: "O TorBox não aceitou essa chave.", tb_not_key: "Isso não é uma chave do TorBox. Ela fica em torbox.app, Settings, API key.",
     tb_gone: "Este torrent não está mais na sua conta do TorBox.",
-    upd_new: "Versão {v} disponível", upd_have: "Você tem a {v}. Tamanho: {size}.", upd_get: "Baixar a atualização", upd_later: "Depois",
+    upd_fallback: "Se a atualização falhar, instale o pkg pelo GoldHEN → Debug Settings → Package Installer.", upd_new: "Versão {v} disponível", upd_have: "Você tem a {v}. Tamanho: {size}.", upd_get: "Baixar a atualização", upd_later: "Depois",
     upd_dl: "Baixando a versão {v}…", upd_ready: "Versão {v} baixada e conferida", upd_ready_text: "Ao tocar em Instalar, o app fecha e o daemon troca a versão antiga pela nova. Seus downloads, configurações e histórico continuam. Espere a notificação do PS4 \"PS4DM atualizado\" (cerca de 1 minuto) e abra o app de novo.",
     upd_install: "Instalar agora", upd_installing: "Instalando a versão {v}. O app está fechando — espere a notificação do PS4 e abra de novo.",
     upd_error: "Atualização: {error}", upd_retry: "Tentar de novo", upd_check: "Procurar atualização", upd_latest: "Você já tem a versão mais nova ({v}).", upd_off: "Esta versão não procura atualizações.", upd_checking: "Procurando…",
@@ -1280,6 +1280,7 @@ function renderUpdate() {
     card.appendChild(el("h2", "", t("upd_new", { v: u.latest })));
     card.appendChild(el("p", "hint", t("upd_have", { v: u.current, size: u.size > 0 ? fmtBytes(u.size) : "?" })));
     if (u.notes) card.appendChild(notesView(u.notes));
+    card.appendChild(el("p", "hint", t("upd_fallback")));
     if (u.state === "error") card.appendChild(el("p", "msg bad", t("upd_error", { error: u.error })));
     row.appendChild(actionBtn(u.state === "error" ? t("upd_retry") : t("upd_get"), function () {
       act(function () { return api("POST", "/api/update/download"); });
@@ -1317,11 +1318,16 @@ function mdInline(parent, text) {
 }
 function notesView(md) {
   const box = el("div", "notes md");
-  let para = null, list = null;
+  let para = null, list = null, started = !/^##\s/m.test(md), skipSec = false;
   const flush = function () { para = null; list = null; };
   md.replace(/\r/g, "").split("\n").forEach(function (raw) {
     let line = raw.replace(/^>\s?/, "");
     const quote = line !== raw;
+    /* 0.16.52 (Kelvin): the card shows only what is new -- from the first "##" on, without "Como atualizar" and
+     * "Arquivos" (the card itself is the way to update); credits and the title stay on the GitHub page */
+    const sec = /^##\s+(.*)$/.exec(line);
+    if (sec) { started = true; skipSec = /^(como atualizar|how to update|arquivos|files)\b/i.test(sec[1].replace(/^\W+/, "")); }
+    if (!started || skipSec || /^#\s/.test(line)) { flush(); return; }
     if (!line.trim() || /^\|/.test(line.trim())) { flush(); return; }
     let m = /^(#{1,4})\s+(.*)$/.exec(line);
     if (m) { flush(); const h = el(m[1].length <= 2 ? "h3" : "h4"); mdInline(h, m[2]); box.appendChild(h); return; }

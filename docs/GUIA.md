@@ -364,7 +364,7 @@ No card **Segurança**:
 Quando sai uma versão nova, o app avisa sozinho. Ele procura 20 segundos depois de abrir e depois a cada 6 horas.
 
 1. O PS4 mostra a notificação **"PS4DM X disponível"**, e a página mostra o cartão **"Versão X disponível"**,
-   com o que mudou. Para procurar na hora, use **Opções → Procurar atualização** (o botão azul). **Pela TV:** o cartão da versão nova também aparece na tela do app; aperte **✕** para baixar e **✕** de novo para instalar. A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
+   com o que mudou. Para procurar na hora, use **Opções → Procurar atualização** (o botão azul). **Pela TV:** o cartão da versão nova também aparece na tela do app, com as novidades (role com as setas ou o analógico direito); aperte **✕** para baixar e **✕** de novo para instalar. A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
 2. Toque em **Baixar a atualização**. O download aparece na lista, como qualquer outro, e vai para `/data/pkg`.
    - Quer deixar para outra hora? Toque em **Depois**: o cartão some até a próxima versão.
 3. Quando terminar, o app confere o arquivo (SHA-256), e o cartão vira **"Versão X baixada e conferida"**.

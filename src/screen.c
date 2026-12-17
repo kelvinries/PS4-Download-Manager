@@ -229,6 +229,14 @@ static void collect(ui_state_t *s)
         if ((st == 1 || st == 3 || st == 5) && !strcmp(s->upd_ver, gone)) st = 0; /* hidden with O on the TV */
         s->upd = st;
         s->upd_pct = -1;
+        if (st) { /* the release text, as on the page; the d-pad scrolls it */
+            upd_notes_view(s->upd_notes, sizeof(s->upd_notes));
+            int rows = UI_NOTES_ROWS - (st == 2 ? 1 : 0);
+            tvpad_scroll_max(ui_notes_lines(s->upd_notes) - rows);
+            s->upd_scroll = tvpad_scroll();
+            const char *env = getenv("PS4DM_TV_SCROLL"); /* the PC, for a look at a scrolled card */
+            if (env) s->upd_scroll = atoi(env);
+        }
         for (int i = 0; st == 2 && i < nv; i++)
             if (!strcmp(v[i].name, file) && v[i].size > 0) s->upd_pct = (int)(v[i].done * 100 / v[i].size);
     }
@@ -305,10 +313,12 @@ static void *screen_thread(void *arg)
     log_line("screen: first picture sent (0x%x)", (unsigned)r);
     long long t_first = now_ms(), t_beat = t_first;
     long frames = 1;
+    long long t_collect = 0;
     while (g_run) {
         long long t0 = now_ms();
         stage("waiting");
-        sleep_ms(500);
+        /* 0.16.52: with the update card up, the scroll is looked at every 50 ms (the rest every 500 ms, as before) */
+        sleep_ms(prev->upd ? 50 : 500);
         long long t1 = now_ms();
         if (t1 - t0 > 3000) log_line("screen: a 500 ms sleep took %lld ms", t1 - t0);
         if (now_ms() - t_beat > 600000) {
@@ -320,7 +330,14 @@ static void *screen_thread(void *arg)
             cleared = 1;
             log_line("screen: working");
         }
-        collect(st);
+        if (prev->upd && now_ms() - t_collect < 500) {
+            memcpy(st, prev, sizeof(*st)); /* only the scroll can have moved */
+            st->upd_scroll = tvpad_scroll();
+            if (st->upd_scroll == prev->upd_scroll) continue;
+        } else {
+            collect(st);
+            t_collect = now_ms();
+        }
         /* PS4 menus felt slow with the app open (reports 0.16.6-0.16.12): this thread must stay light --
          * cached numbers only, nothing that can block. Say so when reading the state is not quick. */
         if (now_ms() - t1 > 200) log_line("screen: reading the state took %lld ms", now_ms() - t1);

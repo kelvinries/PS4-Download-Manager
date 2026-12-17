@@ -16,6 +16,33 @@ static char g_dismissed[24];
 static volatile int g_run;
 static pthread_t g_th;
 static int g_started;
+static int g_scroll, g_scroll_max;
+static volatile int g_rstick_y = 128; /* the right stick, up/down: 0 top, 128 centre, 255 bottom */
+
+int tvpad_scroll(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int v = g_scroll;
+    pthread_mutex_unlock(&g_lock);
+    return v;
+}
+
+void tvpad_scroll_max(int max)
+{
+    pthread_mutex_lock(&g_lock);
+    g_scroll_max = max < 0 ? 0 : max;
+    if (g_scroll > g_scroll_max) g_scroll = g_scroll_max;
+    pthread_mutex_unlock(&g_lock);
+}
+
+static void scroll_by(int d)
+{
+    pthread_mutex_lock(&g_lock);
+    g_scroll += d;
+    if (g_scroll > g_scroll_max) g_scroll = g_scroll_max;
+    if (g_scroll < 0) g_scroll = 0;
+    pthread_mutex_unlock(&g_lock);
+}
 
 void tvpad_view(char *dismissed, size_t n, int *usable)
 {
@@ -79,15 +106,20 @@ static long read_buttons(int h)
     OrbisPadData d;
     memset(&d, 0, sizeof(d));
     if (scePadReadState(h, &d) != 0 || !d.connected) return -1;
+    g_rstick_y = d.rightStick.y;
     return (long)d.buttons;
 }
 #define B_CROSS  ORBIS_PAD_BUTTON_CROSS
 #define B_CIRCLE ORBIS_PAD_BUTTON_CIRCLE
+#define B_UP     ORBIS_PAD_BUTTON_UP
+#define B_DOWN   ORBIS_PAD_BUTTON_DOWN
 #define HAVE_PAD 1
 #else
 #define HAVE_PAD 0
 #define B_CROSS  0x4000
 #define B_CIRCLE 0x2000
+#define B_UP     0x0010
+#define B_DOWN   0x0040
 #endif
 
 static void *pad_main(void *arg)
@@ -96,7 +128,7 @@ static void *pad_main(void *arg)
     log_thread_name("tvpad");
     int h = -1, tries = 0, fresh = 1;
     long prev = 0;
-    long long next_try = 0, quiet = 0;
+    long long next_try = 0, quiet = 0, held_since = 0, next_rep = 0;
     while (g_run) {
         char ver[24];
         int st = upd_screen_view(ver, sizeof(ver), NULL, 0, NULL, 0);
@@ -104,6 +136,7 @@ static void *pad_main(void *arg)
         tvpad_view(gone, sizeof(gone), NULL);
         int wants = (st == 1 || st == 3 || st == 5) && strcmp(ver, gone) != 0;
         if (!wants) {
+            if (!fresh) scroll_by(-100000); /* the next card starts at the top */
             fresh = 1;
             sleep_ms(300); /* nothing on the card: the controller is not read at all */
             continue;
@@ -140,10 +173,28 @@ static void *pad_main(void *arg)
         } else if (now >= quiet && (pressed & B_CIRCLE)) {
             circle(st, ver);
             quiet = now_ms() + 800;
+        } else if (b & (B_UP | B_DOWN)) { /* a press moves one line; held, it keeps going */
+            int d = b & B_DOWN ? 1 : -1;
+            if (pressed & (B_UP | B_DOWN)) {
+                scroll_by(d);
+                held_since = now;
+                next_rep = now + 350;
+            } else if (held_since && now >= next_rep) {
+                scroll_by(d);
+                next_rep = now + 90;
+            }
+        } else {
+            held_since = 0;
+            /* 0.16.52 (Kelvin): the right stick scrolls too, faster the further it is pushed */
+            int dy = g_rstick_y - 128, a = dy < 0 ? -dy : dy;
+            if (a > 48 && now >= next_rep) {
+                scroll_by(dy > 0 ? 1 : -1);
+                next_rep = now + (a > 110 ? 70 : a > 80 ? 140 : 260);
+            }
         }
         sleep_ms(50);
 #else
-        (void)h; (void)tries; (void)fresh; (void)prev; (void)next_try; (void)quiet;
+        (void)h; (void)tries; (void)fresh; (void)prev; (void)next_try; (void)quiet; (void)held_since; (void)next_rep;
         sleep_ms(300);
 #endif
     }

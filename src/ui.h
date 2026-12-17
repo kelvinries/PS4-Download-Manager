@@ -40,9 +40,16 @@ typedef struct {
      * 5 an error; pad = the controller works (else: use the page) */
     int upd, upd_pad, upd_pct;
     char upd_ver[24], upd_err[96];
+    /* the release's text on the card, like the page's (0.16.52), and how far it is scrolled with the d-pad */
+    char upd_notes[6144];
+    int upd_scroll;
 } ui_state_t;
 
 /* Draws the whole screen into px (UI_W x UI_H, 0xAARRGGBB, pitch in pixels) */
 void ui_draw(uint32_t *px, int pitch, const ui_state_t *s);
+
+/* How many lines the release text takes on the card, and how many fit: the controller scrolls up to the difference */
+int ui_notes_lines(const char *md);
+#define UI_NOTES_ROWS 13
 
 #endif

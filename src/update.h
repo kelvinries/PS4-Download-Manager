@@ -22,7 +22,7 @@
 typedef struct {
     char tag[32];       /* "v0.16.43" as published */
     char version[24];   /* "0.16.43" */
-    char notes[2048];   /* the release's text, cut */
+    char notes[6144];   /* the release's text, cut */
     char pkg_url[1024]; /* browser_download_url of the .pkg */
     char pkg_name[128];
     long long pkg_size;
@@ -50,6 +50,9 @@ int upd_install(char *err, size_t errn);
 /* For the TV's update card (0.16.50): 0 nothing to show, 1 a newer version, 2 downloading it, 3 downloaded and
  * checked, 4 installing, 5 an error while a newer version is known. ver gets that version, err the error, file the
  * pkg's file name (to find its download's progress). */
+/* The release's text (markdown), for the TV card */
+void upd_notes_view(char *out, size_t n);
+
 int upd_screen_view(char *ver, size_t vn, char *err, size_t en, char *file, size_t fn);
 /* 1 once the app should close for the daemon to install the new version */
 int upd_exit_requested(void);

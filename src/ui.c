@@ -4,7 +4,9 @@
 #include "qr.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 /* ---- colours (0xAARRGGBB) */
 #define C_BG1   0x0a1020
@@ -180,7 +182,7 @@ typedef struct {
 
 enum { S_TITLE, S_OPEN, S_SCAN, S_STEP1, S_STEP2, S_STEP3, S_NET, S_ONLINE, S_OFFLINE, S_NOIP, S_ACTIVE, S_SPEED, S_DOWNLOADS, S_NONE, S_NONE2,
        S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_LOCKED, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD,
-       S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT };
+       S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT, S_U_SCROLL, S_U_FALLBACK };
 static const str_t T[] = {
     [S_TITLE] = { "PS4 Download Manager", "PS4 Download Manager" },
     [S_OPEN] = { "ABRA NO CELULAR OU NO PC", "OPEN ON YOUR PHONE OR PC" },
@@ -230,8 +232,10 @@ static const str_t T[] = {
     [S_U_INST] = { "Instalando a versão %s…", "Installing version %s…" },
     [S_U_INST2] = { "Espere o aviso \"PS4DM atualizado\" e abra o app de novo.", "Wait for \"PS4DM updated\" and open the app again." },
     [S_U_ERR] = { "Atualização: %s", "Update: %s" },
-    [S_U_GET] = { "Baixar", "Download" },
-    [S_U_LATER] = { "Agora não", "Not now" },
+    [S_U_GET] = { "Baixar a atualização", "Download the update" },
+    [S_U_LATER] = { "Depois", "Later" },
+    [S_U_FALLBACK] = { "Se falhar, instale pelo GoldHEN → Debug Settings → Package Installer.", "If it fails, install it with GoldHEN → Debug Settings → Package Installer." },
+    [S_U_SCROLL] = { "↑ ↓ ou analógico direito: rolar", "↑ ↓ or right stick: scroll" },
     [S_U_INSTALL] = { "Instalar agora", "Install now" },
     [S_U_RETRY] = { "Tentar de novo", "Try again" },
     [S_U_NOPAD] = { "Para atualizar, abra a página no celular ou no PC.", "To update, open the page on your phone or PC." },
@@ -285,9 +289,214 @@ static int pad_hint(cv_t *c, int x, int y, int cross, const char *label)
 
 /* The update card over everything (0.16.50): the screen behind is dimmed, the card says what is going on and which
  * buttons do what. */
-static void draw_update(cv_t *c, const ui_state_t *s)
+/* ---- the release text on the update card (0.16.52): the same markdown the page shows, as plain lines. Headings,
+ * bullets and quotes are kept; links, bold and code lose their marks; tables (the file list) are left out, as on the
+ * page; what the font cannot draw (emoji) is dropped. */
+#define NOTE_COLS 84 /* (card width - margins - scroll bar) / 16 px */
+#define NOTE_MAX 160
+typedef struct {
+    char t[NOTE_COLS * 4 + 8];
+    unsigned char kind, indent; /* kind: 0 text, 1 heading, 2 quote, 3 blank */
+} note_line_t;
+static note_line_t g_notes[NOTE_MAX];
+
+static int font_has(unsigned cp)
+{
+    if (cp >= 32 && cp < 127) return 1;
+    for (int i = 95; i < FONT_N; i++)
+        if (font_cp[i] == cp) return 1;
+    return 0;
+}
+
+static void put_cp(char *o, size_t *k, size_t n, unsigned cp)
+{
+    char b[4];
+    int m = cp < 0x80 ? 1 : cp < 0x800 ? 2 : 3;
+    if (m == 1) b[0] = (char)cp;
+    else if (m == 2) { b[0] = (char)(0xc0 | cp >> 6); b[1] = (char)(0x80 | (cp & 63)); }
+    else { b[0] = (char)(0xe0 | cp >> 12); b[1] = (char)(0x80 | (cp >> 6 & 63)); b[2] = (char)(0x80 | (cp & 63)); }
+    if (*k + m + 1 > n) return;
+    memcpy(o + *k, b, m);
+    *k += m;
+}
+
+/* One markdown item into plain text: [text](link) -> text, ** and ` gone, the controller symbols the font has */
+static void md_plain(const char *in, char *o, size_t n)
+{
+    size_t k = 0;
+    const char *p = in;
+    while (*p) {
+        if (p[0] == '*' && p[1] == '*') { p += 2; continue; }
+        if (*p == '`') { p++; continue; }
+        if (*p == ']' && p[1] == '(') { /* drop the link's address */
+            const char *e = strchr(p, ')');
+            if (e) { p = e + 1; continue; }
+        }
+        if (*p == '[') { p++; continue; }
+        unsigned cp = next_cp(&p);
+        if (cp == 0x2705) cp = 0x2713;             /* ✅ -> ✓ */
+        else if (cp == 0x2715 || cp == 0x2716) cp = 'X'; /* ✕ */
+        else if (cp == 0x25EF || cp == 0x25CB) cp = 'O'; /* ◯ */
+        if (!font_has(cp)) continue;
+        if (cp == ' ' && (k == 0 || o[k - 1] == ' ')) continue;
+        put_cp(o, &k, n, cp);
+    }
+    while (k && o[k - 1] == ' ') k--;
+    o[k] = 0;
+}
+
+static int add_line(int nl, const char *t, int kind, int indent)
+{
+    if (nl >= NOTE_MAX) return nl;
+    snprintf(g_notes[nl].t, sizeof(g_notes[nl].t), "%s", t);
+    g_notes[nl].kind = (unsigned char)kind;
+    g_notes[nl].indent = (unsigned char)indent;
+    return nl + 1;
+}
+
+/* Wraps one item at word ends into lines of cols characters; a bullet's next lines hang under its text */
+static int wrap_item(int nl, const char *t, int kind, int indent, int cols)
+{
+    const char *p = t;
+    int hang = !strncmp(t, "\xe2\x80\xa2 ", 4) ? 2 : 0, first = 1;
+    while (*p && nl < NOTE_MAX) {
+        int ind = indent + (first ? 0 : hang), w = cols - ind;
+        const char *q = p, *cut = NULL;
+        int n = 0;
+        while (*q && n < w) {
+            if (*q == ' ') cut = q;
+            next_cp(&q);
+            n++;
+        }
+        if (!*q || !cut) cut = q;
+        char b[sizeof(g_notes[0].t)];
+        size_t len = (size_t)(cut - p) < sizeof(b) - 1 ? (size_t)(cut - p) : sizeof(b) - 1;
+        memcpy(b, p, len);
+        b[len] = 0;
+        nl = add_line(nl, b, kind, ind);
+        p = cut;
+        while (*p == ' ') p++;
+        first = 0;
+    }
+    return nl;
+}
+
+static int notes_layout(const char *md)
+{
+    int nl = 0;
+    char item[1600] = "", plain[1600];
+    int ikind = -1, iind = 0, skipsec = 0;
+    int started = strstr(md, "\n## ") == NULL && strncmp(md, "## ", 3) != 0; /* no sections: all of it */
+    const char *p = md;
+#define FLUSH() do { if (ikind >= 0) { md_plain(item, plain, sizeof(plain)); if (plain[0]) nl = wrap_item(nl, plain, ikind, iind, NOTE_COLS); } ikind = -1; item[0] = 0; } while (0)
+    while (*p && nl < NOTE_MAX) {
+        const char *e = strchr(p, '\n');
+        size_t len = e ? (size_t)(e - p) : strlen(p);
+        char raw[700];
+        if (len >= sizeof(raw)) len = sizeof(raw) - 1;
+        memcpy(raw, p, len);
+        raw[len] = 0;
+        if (len && raw[len - 1] == '\r') raw[--len] = 0;
+        p = e ? e + 1 : p + strlen(p);
+        char *l = raw;
+        int quote = 0;
+        if (*l == '>') { quote = 1; l++; if (*l == ' ') l++; }
+        /* 0.16.52 (Kelvin): only what is new -- from the first "##" on, without "Como atualizar" and "Arquivos" */
+        {
+            const char *h = l;
+            while (*h == ' ') h++;
+            if (h[0] == '#' && h[1] == '#' && h[2] == ' ') {
+                const char *n = h + 3;
+                while (*n && !((*n >= 'A' && *n <= 'Z') || (*n >= 'a' && *n <= 'z'))) n++;
+                started = 1;
+                skipsec = !strncasecmp(n, "como atualizar", 14) || !strncasecmp(n, "how to update", 13) ||
+                          !strncasecmp(n, "arquivos", 8) || !strncasecmp(n, "files", 5);
+            }
+            if (!started || skipsec) continue;
+        }
+        int lead = 0;
+        while (l[lead] == ' ') lead++;
+        char *t = l + lead;
+        if (!*t || *t == '|') { /* a blank line ends the item; one blank line between blocks */
+            FLUSH();
+            if (nl > 0 && g_notes[nl - 1].kind != 3 && g_notes[nl - 1].kind != 1) nl = add_line(nl, "", 3, 0);
+            continue;
+        }
+        if (*t == '#') {
+            int h = 0;
+            while (t[h] == '#') h++;
+            FLUSH();
+            if (h == 1) continue; /* the title: the card already says which version */
+            if (nl > 0 && g_notes[nl - 1].kind != 3) nl = add_line(nl, "", 3, 0);
+            md_plain(t + h + (t[h] == ' '), plain, sizeof(plain));
+            nl = wrap_item(nl, plain, 1, 0, NOTE_COLS);
+            continue;
+        }
+        int bullet = (t[0] == '-' || t[0] == '*') && t[1] == ' ';
+        int num = 0;
+        while (t[num] >= '0' && t[num] <= '9') num++;
+        int numbered = num > 0 && t[num] == '.' && t[num + 1] == ' ';
+        if (bullet || numbered) {
+            FLUSH();
+            ikind = quote ? 2 : 0;
+            iind = lead / 2 * 2;
+            if (bullet) snprintf(item, sizeof(item), "• %s", t + 2);
+            else snprintf(item, sizeof(item), "%s", t);
+            continue;
+        }
+        if (ikind >= 0 && (lead >= 2 || ikind == (quote ? 2 : 0))) { /* the item goes on */
+            size_t k = strlen(item);
+            snprintf(item + k, sizeof(item) - k, " %s", t);
+            continue;
+        }
+        FLUSH();
+        ikind = quote ? 2 : 0;
+        iind = 0;
+        snprintf(item, sizeof(item), "%s", t);
+    }
+    FLUSH();
+#undef FLUSH
+    while (nl > 0 && (g_notes[nl - 1].kind == 3 || g_notes[nl - 1].kind == 1)) nl--; /* "Arquivos": its table is left out */
+    while (nl > 0 && g_notes[0].kind == 3) { memmove(g_notes, g_notes + 1, sizeof(g_notes[0]) * (size_t)(nl - 1)); nl--; }
+    return nl;
+}
+
+int ui_notes_lines(const char *md)
+{
+    return md && md[0] ? notes_layout(md) : 0;
+}
+
+/* part 0: the dimmed screen, the card, its title and buttons (the same while only the scroll changes, so it is kept);
+ * part 1: the release text and its scroll bar, over part 0 */
+static void draw_update(cv_t *c, const ui_state_t *s, int part)
 {
     char buf[200];
+    const int W = 1560, H = 940, X = (UI_W - W) / 2, Y = (UI_H - H) / 2;
+    int ny = Y + 186 + (s->upd == 2 ? 56 : 0);
+    const int LH = 40, rows = UI_NOTES_ROWS - (s->upd == 2 ? 1 : 0);
+    int nl = s->upd_notes[0] ? notes_layout(s->upd_notes) : 0;
+    if (part == 1) {
+        if (nl <= 0) return;
+        int top = s->upd_scroll, maxtop = nl > rows ? nl - rows : 0;
+        if (top > maxtop) top = maxtop;
+        if (top < 0) top = 0;
+        int y = ny + 18;
+        for (int i = top; i < nl && i < top + rows; i++, y += LH) {
+            const note_line_t *L = &g_notes[i];
+            if (L->kind == 3) continue;
+            int x = X + 74 + L->indent * FONT_W;
+            uint32_t col = L->kind == 1 ? C_ACC : L->kind == 2 ? C_DIM : C_TEXT;
+            text(c, x, y, L->t, 1, col, X + W - 100 - x);
+        }
+        if (maxtop > 0) { /* a scroll bar, so it shows there is more */
+            int th = rows * LH, bh = th * rows / nl;
+            if (bh < 40) bh = 40;
+            int by = ny + 18 + (th - bh) * top / maxtop;
+            rrect(c, X + W - 66, ny + 18, 8, th, 4, C_EDGE);
+            rrect(c, X + W - 66, by, 8, bh, 4, C_ACC);
+        }
+        return;
+    }
     /* the screen behind at about 3/8 of its brightness, with shifts and masks: mix() on every pixel took ~300 ms per
      * picture on the console (log, 17/12), and the TV thread must stay light */
     for (int y = 0; y < UI_H; y++) {
@@ -297,10 +506,10 @@ static void draw_update(cv_t *c, const ui_state_t *s)
             row[x] = ((p >> 2) & 0x3f3f3f) + ((p >> 3) & 0x1f1f1f);
         }
     }
-    const int W = 1180, H = 460, X = (UI_W - W) / 2, Y = (UI_H - H) / 2 - 20;
+    /* 0.16.52: the page's card on the TV -- the title, the release text (the d-pad scrolls it) and the buttons */
     rrect(c, X - 3, Y - 3, W + 6, H + 6, 26, C_ACC);
     rrect(c, X, Y, W, H, 24, C_CARD);
-    rrect_g(c, X + 40, Y + 44, 10, 64, 5, C_ACC, C_ACC2, 0);
+    rrect_g(c, X + 40, Y + 40, 10, 64, 5, C_ACC, C_ACC2, 0);
     int title, line2;
     uint32_t line2col = C_DIM;
     switch (s->upd) {
@@ -311,20 +520,27 @@ static void draw_update(cv_t *c, const ui_state_t *s)
     default: title = S_U_NEW; line2 = S_U_ERR; line2col = C_RED; break;
     }
     snprintf(buf, sizeof(buf), TX(s, title), s->upd_ver);
-    text(c, X + 74, Y + 40, buf, 2, C_TEXT, W - 114);
+    text(c, X + 74, Y + 36, buf, 2, C_TEXT, W - 114);
     if (line2 == S_U_HAVE) snprintf(buf, sizeof(buf), TX(s, S_U_HAVE), s->version);
     else if (line2 == S_U_ERR) snprintf(buf, sizeof(buf), TX(s, S_U_ERR), s->upd_err);
     else snprintf(buf, sizeof(buf), "%s", TX(s, line2));
-    text(c, X + 74, Y + 140, buf, 1, line2col, W - 114);
+    text(c, X + 74, Y + 122, buf, 1, line2col, W - 148);
     if (s->upd == 2) {
+        ny = Y + 186;
         double f = s->upd_pct >= 0 ? s->upd_pct / 100.0 : 0;
-        bar(c, X + 74, Y + 230, W - 148, 22, f, C_ACC, C_ACC2);
+        bar(c, X + 74, ny + 6, W - 148 - 110, 20, f, C_ACC, C_ACC2);
         if (s->upd_pct >= 0) {
             snprintf(buf, sizeof(buf), "%d%%", s->upd_pct);
-            text_right(c, X + W - 74, Y + 270, buf, 1, C_DIM);
+            text_right(c, X + W - 74, ny, buf, 1, C_DIM);
         }
+        ny += 56;
     }
-    int by = Y + H - 110, bx = X + 74;
+    if (nl > 0) { /* the box the text goes in (part 1 writes it) */
+        rect(c, X + 74, ny, W - 148, 2, C_EDGE);
+        rect(c, X + 74, ny + 18 + rows * LH + 6, W - 148, 2, C_EDGE);
+    }
+    text(c, X + 74, Y + H - 160, TX(s, S_U_FALLBACK), 1, C_DIM, W - 148);
+    int by = Y + H - 100, bx = X + 74;
     if (s->upd == 1 || s->upd == 3 || s->upd == 5) {
         if (!s->upd_pad) {
             text(c, bx, by + 12, TX(s, S_U_NOPAD), 1, C_AMBER, W - 148);
@@ -333,11 +549,49 @@ static void draw_update(cv_t *c, const ui_state_t *s)
             const char *no = TX(s, S_U_LATER);
             bx += pad_hint(c, bx, by, 1, yes) + 64;
             pad_hint(c, bx, by, 0, no);
+            if (nl > rows) text_right(c, X + W - 74, by + 12, TX(s, S_U_SCROLL), 1, C_DIM);
         }
     }
 }
 
+static void draw_main(uint32_t *px, int pitch, const ui_state_t *s);
+
+/* 0.16.52: with the update card up, everything but its text is drawn once and kept, so a scroll (d-pad or stick)
+ * only copies it back and writes the text: the whole picture took ~320 ms on the console, too slow to scroll. */
+static uint32_t *g_card_cache;
+static ui_state_t g_card_key;
+
 void ui_draw(uint32_t *px, int pitch, const ui_state_t *s)
+{
+    cv_t cv = { px, pitch };
+    if (!s->upd) {
+        free(g_card_cache);
+        g_card_cache = NULL;
+        draw_main(px, pitch, s);
+        return;
+    }
+    ui_state_t *k = &g_card_key;
+    static ui_state_t now;
+    now = *s;
+    now.upd_scroll = 0;
+    size_t bytes = (size_t)UI_W * UI_H * 4;
+    if (g_card_cache && pitch == UI_W && !memcmp(&now, k, sizeof(now))) {
+        memcpy(px, g_card_cache, bytes);
+    } else {
+        draw_main(px, pitch, s);
+        draw_update(&cv, s, 0);
+        if (pitch == UI_W) {
+            if (!g_card_cache) g_card_cache = malloc(bytes);
+            if (g_card_cache) {
+                memcpy(g_card_cache, px, bytes);
+                *k = now;
+            }
+        }
+    }
+    draw_update(&cv, s, 1);
+}
+
+static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
 {
     cv_t cv = { px, pitch }, *c = &cv;
     char buf[256], a[64], b[64];
@@ -559,5 +813,4 @@ void ui_draw(uint32_t *px, int pitch, const ui_state_t *s)
     fmt_time(s->uptime_s, a, sizeof(a), s->lang_pt);
     snprintf(buf, sizeof(buf), "%s %s", TX(s, S_UP), a);
     text_right(c, UI_W - 80, 982, buf, 1, C_DIM);
-    if (s->upd) draw_update(c, s);
 }

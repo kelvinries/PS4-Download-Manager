@@ -463,6 +463,13 @@ int upd_screen_view(char *ver, size_t vn, char *err, size_t en, char *file, size
     return r;
 }
 
+void upd_notes_view(char *out, size_t n)
+{
+    pthread_mutex_lock(&U.lock);
+    snprintf(out, n, "%s", U.rel.notes);
+    pthread_mutex_unlock(&U.lock);
+}
+
 void upd_check_now(void)
 {
     pthread_mutex_lock(&U.lock);

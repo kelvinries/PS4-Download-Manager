@@ -22,11 +22,14 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 cp "$PKG" "$OUT/PS4DM-$VER.pkg"
 (cd "$OUT" && sha256sum "PS4DM-$VER.pkg" > "PS4DM-$VER.pkg.sha256")
 # o código: sem compilados, pacotes, zips antigos nem nada do console
-zip -qr "$OUT/PS4DM-$VER-source.zip" . -x 'build/*' 'release/*' '.git/*' '*.pkg' '*.zip' '*.elf' '*/__pycache__/*'
+# nem as anotações internas (diário, roteiros, testes no console) e o que sobrou do PS5 (0.16.45)
+zip -qr "$OUT/PS4DM-$VER-source.zip" . -x 'build/*' 'release/*' '.git/*' '*.pkg' '*.zip' '*.elf' '*/__pycache__/*' \
+    'daemon/README.md' 'daemon/hello/*' 'docs/ROTEIROS-VIDEO.md' 'docs/images/tutorial-*' 'release-repo/*' \
+    'teste-atualizacao/*' 'anotacoes/*' 'tools/mock_server.py' 'assets/launcher/*' 'SPECS.md' '*/gen/*'
 sed "s/VERSAO/$VER/g" release-repo/NOTAS-MODELO.md > "$OUT/NOTAS.md"
 (cd "$OUT" && sha256sum "PS4DM-$VER.pkg" "PS4DM-$VER-source.zip" > SHA256SUMS.txt)
 echo "pronto: $OUT"
 ls -l "$OUT"
 echo
-echo "Próximo passo: publicar em https://github.com/<usuario>/ps4dm-releases/releases/new com a tag v$VER"
+echo "Próximo passo: publicar em https://github.com/<usuario>/PS4-Download-Manager/releases/new com a tag v$VER"
 echo "(passo a passo em docs/ATUALIZACOES.md, seção 5.2)."

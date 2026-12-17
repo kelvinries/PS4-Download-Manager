@@ -13,17 +13,16 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 
 > ⚠️ **Testado só no console do autor: PS4 Pro com firmware 13.04 e GoldHEN.** Em outras firmwares e modelos
 > (Fat, Slim, outras versões do GoldHEN) o app **ainda não foi testado**. Pode funcionar, mas não há garantia.
-> Se você testar, conte o modelo, a firmware e o resultado numa [Issue](https://github.com/kelvinries/ps4dm-releases/issues/new/choose).
+> Se você testar, conte o modelo, a firmware e o resultado numa [Issue](../../issues/new/choose).
 
 ## ⬇️ Baixar
 
 Abra a **[última versão](../../releases/latest)** e baixe o `PS4DM-<versão>.pkg` (em *Assets*). Para conferir o
 arquivo, use o `.sha256` que está ao lado dele: `sha256sum -c PS4DM-<versão>.pkg.sha256`.
 
-Versão atual: **0.16.44**.
+Versão atual: **0.16.45**.
 
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
-  
 
 ## Em poucas palavras
 
@@ -43,7 +42,7 @@ Versão atual: **0.16.44**.
 
 > ⚠️ **Testado só no console do autor: PS4 Pro com firmware 13.04 e GoldHEN.** Em outras firmwares e modelos
 > (Fat, Slim, outras versões do GoldHEN) o app **ainda não foi testado**. Pode funcionar, mas não há garantia.
-> Se você testar, conte o modelo, a firmware e o resultado numa [Issue](https://github.com/kelvinries/ps4dm-releases/issues/new/choose).
+> Se você testar, conte o modelo, a firmware e o resultado numa [Issue](../../issues/new/choose).
 
 ## Como funciona
 
@@ -121,7 +120,7 @@ manda o link para o PS4) ou cole o link final que o navegador mostrou.
   **GoldHEN → Debug Settings → Package Installer** continua sendo a alternativa.
 
 ### Mais
-- **Gerenciador de arquivos:** pastas, renomear, copiar, mover, apagar, lixeira de 7 dias, favoritos,
+- **Gerenciador de arquivos:** ícone do jogo nos `.pkg`, pastas, renomear, copiar, mover, apagar, lixeira de 7 dias, favoritos,
   também no SSD/HD externo.
 - **Aba Instalar PKG:** encontra os `.pkg` no PS4 e nos discos externos, mostra **o ícone do jogo**,
   nome, versão e tamanho, e instala com um toque (os do armazenamento interno).
@@ -204,10 +203,9 @@ cd ~/PS4-Download-Manager && sh tools/build-ps4.sh                              
 - **Estado compartilhado:** app e daemon gravam `settings.json`, `history.json` e `extractions.json` em
   `/data/ps4dm`; cada um relê o arquivo quando o outro muda (impressão digital do conteúdo, `file_sig`,
   porque o `stat` do console não é confiável).
-- **Versão do pkg:** `tools/build-ps4.sh` grava `APP_VER` = MENOR.PATCH (0.16.44 → `16.44`).
+- **Versão do pkg:** `tools/build-ps4.sh` grava `APP_VER` = MENOR.PATCH (0.16.45 → `16.45`).
 - **Aviso de atualização** (`src/update.c`; troca feita pelo daemon em `src/pkg_probe.c`): como funciona, como
   publicar uma versão no GitHub e como testar com o app descartável (`PS4DM_TEST=1`): `docs/ATUALIZACOES.md`.
-- **Diário técnico** com todas as decisões e testes no console: `daemon/README.md`.
 
 ## Origem e licença
 **PS4 Download Manager** — criado por **Kelvin Casimiro** (2026).

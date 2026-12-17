@@ -4,16 +4,16 @@
 #define PSDM_NAME    "PS4 Download Manager"
 /* Test builds pass their own label and number (make VERSION=... BUILD_NUM=...) */
 #ifndef PSDM_VERSION
-#define PSDM_VERSION "0.16.44"
+#define PSDM_VERSION "0.16.45"
 #endif
 #ifndef PSDM_BUILD
-#define PSDM_BUILD   192
+#define PSDM_BUILD   193
 #endif
 
 /* The update notice (0.16.43, src/update.h): the GitHub repository ("owner/repo") whose releases carry new versions.
  * "" turns the notice off. See docs/ATUALIZACOES.md for how a release is published. */
 #ifndef PSDM_UPDATE_REPO
-#define PSDM_UPDATE_REPO "kelvinries/ps4dm-releases"
+#define PSDM_UPDATE_REPO "kelvinries/PS4-Download-Manager"
 #endif
 /* This app's title id: the daemon only installs an update whose pkg carries the same one */
 #ifndef PSDM_TITLE_ID

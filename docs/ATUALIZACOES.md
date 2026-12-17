@@ -69,7 +69,7 @@ Passos do daemon na troca, cada um com uma trava:
 Precisa de uma conta no GitHub (grátis).
 
 1. Entre em <https://github.com/new>.
-2. **Repository name:** `ps4dm-releases`.
+2. **Repository name:** `PS4-Download-Manager`.
 3. **Description:** `PS4 Download Manager — pacotes para PS4 com GoldHEN`.
 4. Marque **Public**. O app consulta sem senha, então o repositório precisa ser público.
 5. Marque **Add a README file**.
@@ -84,14 +84,14 @@ Precisa de uma conta no GitHub (grátis).
 9. Opcional: envie também a pasta `.github/` da `repositorio-github/`, com o modelo para relatar problemas.
    Use **Add file → Upload files** e arraste a pasta.
 
-O endereço do repositório fica assim: `https://github.com/SEU_USUARIO/ps4dm-releases`.
+O endereço do repositório fica assim: `https://github.com/SEU_USUARIO/PS4-Download-Manager`.
 
 ## 4. Ligar o aviso no app (uma vez só)
 
 O app só procura atualização num repositório gravado nele na hora de compilar. Em `src/version.h`:
 
 ```c
-#define PSDM_UPDATE_REPO "SEU_USUARIO/ps4dm-releases"
+#define PSDM_UPDATE_REPO "SEU_USUARIO/PS4-Download-Manager"
 ```
 
 Vazio (`""`) desliga o aviso. Essa é a situação da 0.16.43, que ainda não sabe o seu usuário: o botão mostra
@@ -131,7 +131,7 @@ em diante, as próximas versões chegam pelo aviso.
 
 ### 5.2 Publicar no GitHub (no navegador)
 
-1. Abra `https://github.com/SEU_USUARIO/ps4dm-releases/releases/new`.
+1. Abra `https://github.com/SEU_USUARIO/PS4-Download-Manager/releases/new`.
 2. **Choose a tag:**
    1. digite `v0.16.44`, com `v` e a versão exata do `version.h`;
    2. clique em **Create new tag: v0.16.44 on publish**.
@@ -146,7 +146,7 @@ em diante, as próximas versões chegam pelo aviso.
 
 ### 5.3 Conferir
 
-1. Abra `https://api.github.com/repos/SEU_USUARIO/ps4dm-releases/releases/latest` no navegador. Deve aparecer
+1. Abra `https://api.github.com/repos/SEU_USUARIO/PS4-Download-Manager/releases/latest` no navegador. Deve aparecer
    `"tag_name": "v0.16.44"` e o anexo `.pkg`, com um campo `"digest": "sha256:..."`.
 2. No PS4, com a versão anterior instalada, vá em **Opções → Procurar atualização**. O cartão deve aparecer.
 

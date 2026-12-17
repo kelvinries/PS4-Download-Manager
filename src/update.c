@@ -215,24 +215,38 @@ static void set_error(const char *fmt, const char *arg)
 }
 
 /* A small text file (the .sha256), following GitHub's redirects to its storage */
-static int fetch_small(const char *url, char *out, size_t n)
+/* GET url into out, following up to 5 redirects: a renamed GitHub repository answers its old name's API address
+ * with 301 and the new one (0.16.45). status gets the last answer's code; 0 when the request itself failed. */
+static int fetch_follow(const char *url, char *out, size_t n, int *status, char *err, size_t errn)
 {
-    char cur[1024], loc[1024], err[192];
+    char cur[1024], loc[1024];
     snprintf(cur, sizeof(cur), "%s", url);
     for (int hop = 0; hop < 5; hop++) {
-        int status = 0;
+        *status = 0;
         loc[0] = 0;
-        if (!http_call_ex(NULL, NULL, "GET", cur, 0, NULL, NULL, NULL, 0, out, n, &status, loc, sizeof(loc), NULL, 0, err, sizeof(err)))
+        if (!http_call_ex(NULL, NULL, "GET", cur, 0, NULL, NULL, NULL, 0, out, n, status, loc, sizeof(loc), NULL, 0, err, errn))
             return 0;
-        if (status >= 300 && status < 400 && loc[0]) {
+        if (*status >= 300 && *status < 400 && loc[0]) {
             char next[1024];
-            if (!http_url_resolve(cur, loc, next, sizeof(next))) return 0;
+            if (!http_url_resolve(cur, loc, next, sizeof(next))) {
+                snprintf(err, errn, "bad redirect to %s", loc);
+                return 0;
+            }
+            if (hop == 0) log_line("update: %s moved to %s", cur, next);
             snprintf(cur, sizeof(cur), "%s", next);
             continue;
         }
-        return status == 200;
+        return 1;
     }
+    snprintf(err, errn, "too many redirects");
     return 0;
+}
+
+static int fetch_small(const char *url, char *out, size_t n)
+{
+    char err[192];
+    int status = 0;
+    return fetch_follow(url, out, n, &status, err, sizeof(err)) && status == 200;
 }
 
 static void check(void)
@@ -265,7 +279,7 @@ static void check(void)
         status = 200;
         if (!ok) snprintf(err, sizeof(err), "cannot read %s", url + 7);
     } else {
-        ok = http_call("GET", url, 0, NULL, NULL, NULL, 0, ans, ANSWER_MAX, &status, err, sizeof(err));
+        ok = fetch_follow(url, ans, ANSWER_MAX, &status, err, sizeof(err));
     }
     U.checked = (long long)time(NULL);
     if (!ok) {

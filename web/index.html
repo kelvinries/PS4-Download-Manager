@@ -344,6 +344,8 @@ input[type=checkbox].box { width: 20px; height: 20px; margin: 0; flex: none; cur
 .item .ic.ic-pkg { color: #a78bfa; }
 .item .ic.ic-arc { color: #fbbf24; }
 .item .ic svg { width: 20px; height: 20px; }
+.item .ic.has-img { width: 36px; height: 36px; margin: -6px 0; }
+.item .ic.has-img img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; }
 .item .nm { flex: 1; min-width: 0; word-break: break-all; font-weight: 500; }
 .item .sz, .item .dt { color: var(--ink-dim); font-size: .84em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .item .go { color: var(--ink-mute); flex: none; font-size: 1.2em; }
@@ -2295,6 +2297,37 @@ function renderActions() {
   $("fs-all").indeterminate = sel.length > 0 && !$("fs-all").checked;
   renderFavButton();
 }
+/* PKG icons in the Files tab (0.16.45): one /api/pkg/meta per .pkg, one at a time, remembered per path (blob URL,
+ * or false when it has none), so redrawing the folder asks nothing again. */
+const pkgIcons = {};
+let pkgIconQueue = Promise.resolve();
+function showPkgIcon(ic, url) {
+  const img = document.createElement("img"); img.alt = ""; img.src = url;
+  ic.innerHTML = ""; ic.classList.add("has-img"); ic.appendChild(img);
+}
+function pkgIconInto(ic, path) {
+  const known = pkgIcons[path];
+  if (known) { showPkgIcon(ic, known); return; }
+  if (known === false || known === null) return; /* none, or already asked */
+  const fromList = (pkgData || []).filter(function (p) { return p.path === path && p.icon; })[0];
+  pkgIcons[path] = null; /* asked; the answer redraws nothing, it only fills the icons still on screen */
+  pkgIconQueue = pkgIconQueue.then(async function () {
+    let f = fromList ? fromList.icon : "";
+    if (!f) {
+      try { const m = await api("GET", "/api/pkg/meta?path=" + encodeURIComponent(path)); f = m && m.pkg && m.pkg.icon || ""; }
+      catch (e) { f = ""; }
+    }
+    if (!f) { pkgIcons[path] = false; return; }
+    try {
+      const r = await fetch("/api/pkg/icon?f=" + encodeURIComponent(f));
+      const bl = r.ok ? await r.blob() : null;
+      pkgIcons[path] = bl ? URL.createObjectURL(bl) : false;
+    } catch (e) { pkgIcons[path] = false; }
+    if (pkgIcons[path]) document.querySelectorAll("#fs-list .ic-pkg").forEach(function (x) {
+      if (x.dataset.path === path && !x.classList.contains("has-img")) showPkgIcon(x, pkgIcons[path]);
+    });
+  });
+}
 function renderFs() {
   if (!$("fs-list")) return;
   renderRoots($("roots"), openFolder, fsPath);
@@ -2319,6 +2352,7 @@ function renderFs() {
     row.appendChild(cb);
     const kind = e.dir ? "folder" : PKG.test(e.name) ? "pkg" : ARCHIVE.test(e.name) ? "arc" : "file";
     const ic = el("span", "ic ic-" + kind); ic.innerHTML = SVG_ICONS[kind];
+    if (kind === "pkg") { ic.dataset.path = full; pkgIconInto(ic, full); } /* the game's icon, as in the Install PKG tab (0.16.45) */
     row.appendChild(ic);
     row.appendChild(el("span", "nm", e.name));
     row.appendChild(el("span", "sz", e.dir ? "" : fmtBytes(e.size)));

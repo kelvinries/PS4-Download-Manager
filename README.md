@@ -50,7 +50,7 @@ Abra um **[Issue](../../issues/new/choose)**. Para um problema, mande o log: na 
 
 ## Código-fonte e licença
 
-O PS4 Download Manager foi criado por **Kelvin Casimiro** (2026). Ele é derivado do
+O PS4 Download Manager foi criado por **Kelvin Ries** (2026). Ele é derivado do
 [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager), de jpemendonca, e segue sob a
 **GPL-3.0**. Cada versão traz o código completo no `PS4DM-<versão>-source.zip`.
 

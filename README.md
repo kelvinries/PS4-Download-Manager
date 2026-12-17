@@ -1,81 +1,252 @@
 # PS4 Download Manager
 
-Gerenciador de downloads para **PS4 com GoldHEN**. Baixe arquivos grandes direto no console, pelo celular ou
-pelo PC, com várias conexões, fila, retomada, extração (ZIP, RAR, 7z) e instalação de PKG.
+![PS4 Download Manager](docs/images/banner.png)
+
+Gerenciador de downloads para **PS4 com GoldHEN**. Você abre uma página no celular ou no PC, cola um
+link e o próprio console baixa o arquivo, com várias conexões ao mesmo tempo. Ele também extrai
+arquivos compactados e instala os PKGs de dentro, sozinho.
 
 *Download manager for PS4 consoles with GoldHEN. English summary at the end.*
 
-Este repositório guarda **os pacotes prontos** (`.pkg`), o código-fonte de cada versão e as notas das versões.
+> Baseado no **[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)**, criado por
+> **[jpemendonca](https://github.com/jpemendonca)**. Créditos completos no fim desta página.
 
-## Baixar
+> ⚠️ **Testado só no console do autor: PS4 Pro com firmware 13.04 e GoldHEN.** Em outras firmwares e modelos
+> (Fat, Slim, outras versões do GoldHEN) o app **ainda não foi testado**. Pode funcionar, mas não há garantia.
+> Se você testar, conte o modelo, a firmware e o resultado numa [Issue](https://github.com/kelvinries/ps4dm-releases/issues/new/choose).
 
-Abra a **[última versão](../../releases/latest)** e baixe o `PS4DM-<versão>.pkg`.
+## ⬇️ Baixar
 
-Opcional: confira o arquivo com o `.sha256` que está ao lado dele:
+Abra a **[última versão](../../releases/latest)** e baixe o `PS4DM-<versão>.pkg` (em *Assets*). Para conferir o
+arquivo, use o `.sha256` que está ao lado dele: `sha256sum -c PS4DM-<versão>.pkg.sha256`.
 
-```sh
-sha256sum -c PS4DM-<versão>.pkg.sha256
+Versão atual: **0.16.44**.
+
+- **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
+- **Roteiros para vídeos tutoriais:** [`docs/ROTEIROS-VIDEO.md`](docs/ROTEIROS-VIDEO.md)
+
+## Em poucas palavras
+
+1. Ative o GoldHEN no PS4 e instale o `PS4DM-<versão>.pkg` (veja "Atualizar o app" abaixo).
+2. Abra o app. A TV mostra um **QR code**, o endereço (`http://<IP do PS4>:8130`) e um **código de 4 dígitos**.
+3. No celular ou PC, abra o endereço, digite o código, cole o link e toque em **Baixar**.
+4. O download continua mesmo com o app fechado, porque um serviço de fundo (o *daemon*) faz o trabalho.
+
+## Requisitos
+
+| O quê | Por quê |
+|---|---|
+| **PS4 com GoldHEN ativado** | O app é um homebrew. |
+| **PayLoader Server do GoldHEN ligado** (GoldHEN → *Debug Settings* → *Server Settings*, porta **9090**) | O app usa essa porta para subir o daemon sozinho, sem PC. |
+| Celular ou PC **na mesma rede** do PS4 | É por onde você controla o app. |
+| **Conta no TorBox** (opcional, paga) | Baixa por você de sites que bloqueiam ou que são lentos, além de torrents e magnets. |
+
+> ⚠️ **Testado só no console do autor: PS4 Pro com firmware 13.04 e GoldHEN.** Em outras firmwares e modelos
+> (Fat, Slim, outras versões do GoldHEN) o app **ainda não foi testado**. Pode funcionar, mas não há garantia.
+> Se você testar, conte o modelo, a firmware e o resultado numa [Issue](https://github.com/kelvinries/ps4dm-releases/issues/new/choose).
+
+## Como funciona
+
+![Como funciona: cole o link, o PS4 baixa, extrai e instala](docs/images/como-funciona.png)
+
+## Telas
+
+| No PC | No celular |
+|---|---|
+| ![Página no PC com downloads em andamento](docs/images/pagina-pc.png) | ![Página no celular](docs/images/celular.png) |
+
+![Aba Instalar PKG com o ícone do jogo](docs/images/instalar-pkg.png)
+
+*Telas da versão 0.16.44 com arquivos de exemplo.*
+
+## O que ele faz
+
+### Downloads
+- HTTP e HTTPS com até 64 conexões, **pausar e continuar** (inclusive depois de desligar o console),
+  fila, limite de velocidade, horário para começar e 1 a 3 downloads ao mesmo tempo.
+- **Vários links de uma vez:** cole uma lista (um por linha) e cada link vira um download, na ordem.
+- **Fila automática:** quando um termina, o próximo começa. Um download pausado por você fica pausado.
+- **O nome certo do arquivo**, mesmo quando o link não traz o nome (o app usa o que o servidor informa).
+- **SHA-256** opcional: o app confere o arquivo no fim.
+- **Para o armazenamento do PS4 ou para um SSD/HD externo** (`/mnt/usb0`…): escolha a pasta e pronto.
+  Num disco externo, as conexões avançam juntas pelo arquivo, então até um jogo de 40 GB começa a baixar
+  em segundos.
+- **O mais novo no topo:** a lista de downloads e o histórico vão do mais recente ao mais antigo.
+- **Configurações valem na hora:** limite de velocidade, downloads ao mesmo tempo e horário mudam
+  também o download que já está rodando.
+- **Notificação no PS4** quando termina ou falha.
+
+### Sites de arquivos (o app vai sozinho até o arquivo)
+
+| Site | Situação |
+|---|---|
+| Link direto | ✅ testado no console (até ~39 MB/s desde a 0.16.34) |
+| TorBox (qualquer site que ele aceite, magnet, `.torrent`) | ✅ testado (34–48 MB/s desde a 0.16.40) |
+| FileKeeper | ✅ testado (16,6 MB/s) |
+| 1fichier, inclusive **com senha** | ✅ testado (o site limita a velocidade grátis) |
+| MediaFire | ✅ funciona; o site costuma ser lento |
+| Mega (com a chave no link, `#...`) | pronto, aguardando teste no console |
+| Google Drive (inclusive o aviso "não verificamos vírus") | pronto, aguardando teste no console |
+| Sites **XFileSharing** (botões "Free Download"/"Premium Download" e contagem) | pronto, aguardando teste no console |
+| Dropbox, GitHub, Pixeldrain, Rootz | ✅ |
+| Outras páginas | o app procura um link de arquivo no texto da página |
+
+**Sites com captcha ou desafio anti-robô** (Mocha, FileDitch e parecidos) **não são contornados**. Para
+eles: TorBox (se ele aceitar o site), a **extensão do navegador do PC** (você passa pelo site no PC e ela
+manda o link para o PS4) ou cole o link final que o navegador mostrou.
+
+**Senha do arquivo no site:** se o site pedir (1fichier, XFileSharing), o cartão mostra
+"🔒 Este arquivo tem senha" e o botão **Digitar a senha**. Só aparece quando é preciso.
+
+### TorBox
+- Salve a chave da API (torbox.app → *Settings* → *API key*) no card do TorBox.
+- Embaixo do link aparece **Usar o TorBox**. Quando o TorBox aceita aquele site, a caixa já vem marcada.
+- **Troca automática** (em *Opções*, ligada por padrão): se um link abrir uma página, ou baixar a menos
+  de 1 MB/s com muito pela frente, o download vai sozinho para o TorBox, se ele aceitar o site. Sem
+  chave salva, nada muda.
+
+### Extrair e instalar
+- Marque **"Ao terminar: extrair e instalar"**. Um `.pkg` é instalado. Um compactado é extraído numa
+  pasta nova, e os PKGs de dentro são instalados na ordem: jogo, atualização e depois DLC.
+- **Em partes** (`.part1.rar`, `.7z.001`, `.z01`…): o app espera **todas** as partes, inclusive as
+  pausadas, e extrai uma vez só.
+- Formatos: **RAR5** (com senha, sólido, em volumes), **7z** (LZMA/LZMA2, BCJ/BCJ2, delta, AES-256),
+  **zip/zip64** (com senha clássica), **tar**, **tar.gz**, **tar.xz**, **gz** e **xz**. RAR4 (o formato
+  antigo) ainda não.
+- Verificado no console: RAR5 de 6,2 GB (janela de 32 MB) e RAR5 de 1,6 GB com senha.
+- **Senha pedida na hora:** se o compactado tiver senha e você não informou, a página pergunta; senha
+  errada, ela avisa e pergunta de novo.
+- **PKG no SSD/HD externo:** o botão **Instalar** também funciona. O PS4 instala direto do disco externo,
+  sem copiar para o console. Se for um update, instale antes o jogo base. Se o PS4 recusar, o
+  **GoldHEN → Debug Settings → Package Installer** continua sendo a alternativa.
+
+### Mais
+- **Gerenciador de arquivos:** pastas, renomear, copiar, mover, apagar, lixeira de 7 dias, favoritos,
+  também no SSD/HD externo.
+- **Aba Instalar PKG:** encontra os `.pkg` no PS4 e nos discos externos, mostra **o ícone do jogo**,
+  nome, versão e tamanho, e instala com um toque (os do armazenamento interno).
+  **"Renomear pelo nome do jogo"** troca, por exemplo, `[SPSX]-Nine.Parchments-CUSA05984-...pkg` por
+  `Nine Parchments [CUSA05984] v1.00.pkg`.
+- **Histórico de downloads:** abrir a pasta, extrair, mover ou apagar o arquivo baixado; o que foi
+  apagado ou renomeado aparece certo na hora, também no disco externo.
+- **Enviar arquivos do PC ou celular para o PS4**, também direto para o SSD/HD externo.
+- **Extensão para Chrome/Edge/Brave** (`extension/`): você passa pelo site no PC e ela manda o link final ao PS4.
+- **Tela na TV** com QR code, downloads (tamanho, velocidade e "faltam X min"), extração e rede
+  (cabo ou Wi-Fi, com o nome da rede).
+- **Proteção da página** com o código de 4 dígitos da TV (dá para desligar).
+- Página em **português e inglês**.
+
+## Limites conhecidos
+- **Captcha não é contornado** (é de propósito). Use o TorBox, a extensão do PC ou o link final.
+- A **página não usa HTTPS**: use só em rede de confiança. O código da TV só afasta curiosos.
+- **Pastas** do Mega e do AkiraBox ainda não; cole o link de cada arquivo.
+- **Senha do 1fichier pelo TorBox** ainda não é repassada (direto pelo app funciona).
+- **Não instale pelo app o pkg do próprio PS4 Download Manager** (o app recusa). Veja "Atualizar o app".
+- A caixa de comandos do serviço de fundo (`/data/ps4dm/inbox`) pode ser escrita por quem tiver acesso ao
+  FTP do GoldHEN, que não tem senha. Quem tem esse FTP já mexe em tudo no console; o serviço só age
+  dentro do PS4 e dos discos externos e descarta comandos com mais de 5 minutos. Desligue o FTP do
+  GoldHEN quando não estiver usando.
+- O console informa tamanho e espaço livre de forma errada; o app usa outros meios e às vezes mostra
+  "espaço livre desconhecido".
+
+## Atualizar o app
+**Pelo aviso (0.16.44 em diante):**
+1. Quando sai uma versão nova, o PS4 mostra uma notificação e a página mostra o cartão
+   **"Versão X disponível"**. Também dá para procurar na hora em **Opções → Procurar atualização**.
+2. Toque em **Baixar a atualização**. O pkg vai para `/data/pkg`, e o app confere o SHA-256.
+3. Toque em **Instalar agora**. O app fecha, o serviço de fundo tira a versão antiga e instala a nova, e o PS4
+   avisa **"PS4DM atualizado"**. Abra o app de novo.
+
+**Do jeito manual:**
+1. Copie o `PS4DM-<versão>.pkg` novo para o PS4 (por exemplo, para `/data/pkg` ou para o SSD).
+2. **Apague o app antigo** no menu do PS4: o instalador do GoldHEN responde "already installed" se ele
+   ainda estiver lá.
+3. Instale o novo pelo **GoldHEN → Debug Settings → Package Installer** e abra.
+
+A fila de downloads, o histórico, as configurações e a chave do TorBox **não se perdem**: ficam em
+`/data/ps4dm`, fora do app. O serviço de fundo antigo é trocado pelo novo sozinho, assim que nenhum
+download estiver rodando.
+
+Como publicar uma versão para o aviso encontrar: `docs/ATUALIZACOES.md`.
+
+## Problemas? Mande o log
+Na página, abra a aba **Log** e toque em **Copiar log**. Os arquivos também ficam no PS4, em
+`/data/ps4dm/ps4dm.txt` (app) e `/data/ps4dm/daemon.txt` (serviço de fundo).
+
+## Para quem desenvolve
+
+### Compilar no PC (Ubuntu no WSL)
+```
+sudo apt update && sudo apt install -y build-essential python3 unzip libssl-dev pkg-config
+make
+make test          # testes de unidade (0 falhas antes de cada entrega)
+make test-arc      # extração: gera RAR/7z/zip/tar de teste e compara
+make test-zip
+PS4DM_HOME=$HOME/ps4dm-teste ./build/host/ps4dm_host   # abre http://127.0.0.1:8130
 ```
 
-## Instalar pela primeira vez
+### Gerar o pkg do PS4
+```
+cd daemon/ps4dm-daemon && PS4_PAYLOAD_SDK=/opt/ps4-payload-sdk/ps4-payload-sdk make   # o daemon
+cd ~/PS4-Download-Manager && sh tools/build-ps4.sh                                     # o app, com o daemon embutido
+```
 
-1. Ative o **GoldHEN** no PS4.
-2. Copie o `PS4DM-<versão>.pkg` para a raiz de um pendrive (exFAT ou FAT32), ou para `/data/pkg` por FTP.
-3. No PS4, abra **GoldHEN → Debug Settings → Package Installer**, escolha o pacote e instale.
-4. Abra o **PS4 Download Manager** pela tela inicial.
-5. A TV mostra um endereço (`http://<ip-do-ps4>:8130`) e um QR code. Abra no celular ou no PC da mesma rede.
+### Arquitetura em uma linha por parte
+- **App** (`src/main.c`, OpenOrbis): tela da TV, página web (`src/web.c`, `web/index.html` embutido) e TorBox.
+  Quando o daemon está vivo, o app fica "passivo": mostra a fila dele e manda comandos por arquivos em
+  `/data/ps4dm/inbox`.
+- **Daemon** (`daemon/ps4dm-daemon`, ps4-payload-sdk): baixa (`src/dl.c`), extrai (`src/extract.c`,
+  `src/arc_*.c`) e instala. Vai embutido no pkg e sobe sozinho pela porta 9090 do GoldHEN.
+- **Rede no console:** DNS próprio (`src/dns.c`) e TLS 1.2 próprio (`src/tls.c`, `src/x509.c`) com
+  121 raízes da Mozilla.
+- **Resolvedores de sites:** `src/resolve.c`.
+- **Memória:** o `malloc` do daemon tem só ~4 MB; blocos grandes vêm do `mmap` (`src/bigmem.h`).
+- **Estado compartilhado:** app e daemon gravam `settings.json`, `history.json` e `extractions.json` em
+  `/data/ps4dm`; cada um relê o arquivo quando o outro muda (impressão digital do conteúdo, `file_sig`,
+  porque o `stat` do console não é confiável).
+- **Versão do pkg:** `tools/build-ps4.sh` grava `APP_VER` = MENOR.PATCH (0.16.44 → `16.44`).
+- **Aviso de atualização** (`src/update.c`; troca feita pelo daemon em `src/pkg_probe.c`): como funciona, como
+  publicar uma versão no GitHub e como testar com o app descartável (`PS4DM_TEST=1`): `docs/ATUALIZACOES.md`.
+- **Diário técnico** com todas as decisões e testes no console: `daemon/README.md`.
 
-## Atualizações
+## Origem e licença
+**PS4 Download Manager** — criado por **Kelvin Casimiro** (2026).
 
-Da versão com o aviso ligado em diante, o app **avisa sozinho** quando sai uma versão nova:
-1. O PS4 mostra a notificação e a página mostra o cartão **"Versão X disponível"**.
-2. Toque em **Baixar a atualização**. O app confere o arquivo (SHA-256).
-3. Toque em **Instalar agora**. O app fecha, a versão antiga sai, a nova entra, e o PS4 avisa
-   **"PS4DM atualizado"**.
+Derivado do [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) de jpemendonca
+(GPL-3.0), modificado e adaptado para PS4 por Kelvin Casimiro em 2026. Este projeto continua sob a
+**GPL-3.0** (veja `LICENSE`).
 
-Seus downloads, histórico e configurações **continuam**: ficam em `/data/ps4dm`, fora do app.
+Use o app para baixar arquivos que você tem o direito de baixar.
 
-**Para atualizar do jeito manual:** apague o app antigo no menu do PS4 e instale o pkg novo pelo Package
-Installer. Sem apagar antes, o PS4 responde "already installed".
+## Créditos
 
-## Guia completo
+![Créditos: PS5 Download Manager de jpemendonca → PS4 Download Manager](docs/images/creditos.png)
 
-O passo a passo de tudo (TorBox, extração, instalar PKG, extensão do navegador, problemas comuns) está no
-`docs/GUIA.md`, dentro do `PS4DM-<versão>-source.zip` de cada versão.
+Este projeto só existe porque **[jpemendonca](https://github.com/jpemendonca)** criou e publicou como software livre o
+**[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)**. A ideia, a página web e a base do
+código vêm de lá. Se você tem um PS5, use e apoie o projeto original.
+
+Também usados: [OpenOrbis Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) (app),
+[ps4-payload-sdk](https://github.com/ps4-payload-dev/sdk) (serviço de fundo), GoldHEN (instalação de pacotes e
+carregamento do serviço) e os certificados raiz da Mozilla (HTTPS).
 
 ## Problemas ou ideias
 
-Abra um **[Issue](../../issues/new/choose)**. Para um problema, mande o log: na página do app, aba **Log** →
-**Copiar log**.
-
-## Código-fonte e licença
-
-O PS4 Download Manager foi criado por **Kelvin Ries** (2026). Ele é derivado do
-[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager), de jpemendonca, e segue sob a
-**GPL-3.0**. Cada versão traz o código completo no `PS4DM-<versão>-source.zip`.
-
-Use o app só para baixar arquivos que você tem o direito de baixar.
+Abra uma **[Issue](../../issues/new/choose)** e cole o log (página do app → aba **Log** → **Copiar log**). Não cole
+chaves, senhas nem links particulares.
 
 ---
 
 ### English
 
 A download manager for **PS4 with GoldHEN**: big downloads straight to the console, driven from your phone or PC,
-with parallel connections, a queue, resume, ZIP/RAR/7z extraction and PKG install.
+with parallel connections, a queue, resume, ZIP/RAR/7z extraction and PKG install. It keeps working with the app
+closed, thanks to a background service.
 
 - **Install:** get `PS4DM-<version>.pkg` from the [latest release](../../releases/latest) and install it with
   **GoldHEN → Debug Settings → Package Installer**. Open the app and browse to the address shown on the TV.
 - **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
   queue and settings stay.
-- **Source:** every release carries `PS4DM-<version>-source.zip` (GPL-3.0). Based on jpemendonca's PS5 Download
-  Manager.
-
-
-
-
-<img width="2880" height="1800" alt="instalar-pkg" src="https://github.com/user-attachments/assets/cad1436e-adf3-4008-9ab5-90e146fa5208" />
-<img width="3200" height="1040" alt="creditos" src="https://github.com/user-attachments/assets/499039f9-2574-41cb-bb0b-b6d14a244cc3" />
-<img width="3200" height="1280" alt="como-funciona" src="https://github.com/user-attachments/assets/2c58430f-eb3b-466c-b37a-7692ce5078f2" />
-<img width="1120" height="1840" alt="celular" src="https://github.com/user-attachments/assets/26f0bc99-28e7-4784-9c32-8b6b71ee64b7" />
-<img width="2560" height="1280" alt="banner" src="https://github.com/user-attachments/assets/8ada4c4f-e77d-41ec-ad77-5fd0ca5bcbcd" />
-<img width="2880" height="1800" alt="pagina-pc" src="https://github.com/user-attachments/assets/de9041d8-990d-4b75-891d-3976f3244efa" />
+- **Tested only on** a PS4 Pro with firmware 13.04 and GoldHEN. Other firmwares and models are untested.
+- **Credits:** based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
+  GPL-3.0.

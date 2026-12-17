@@ -1,0 +1,425 @@
+# Guia do PS4 Download Manager
+
+Guia passo a passo, do zero ao primeiro download, e depois cada recurso do app. Os nomes de botões
+estão **em negrito**, exatamente como aparecem na página em português.
+
+> Versão do app neste guia: **0.16.44**.
+
+---
+
+## Sumário
+
+1. [O que é e como funciona](#1-o-que-é-e-como-funciona)
+2. [O que você precisa](#2-o-que-você-precisa)
+3. [Preparar o GoldHEN](#3-preparar-o-goldhen)
+4. [Instalar o app](#4-instalar-o-app)
+5. [Primeira abertura](#5-primeira-abertura)
+6. [Conectar o celular ou o PC](#6-conectar-o-celular-ou-o-pc)
+7. [Seu primeiro download](#7-seu-primeiro-download)
+8. [Vários links de uma vez](#8-vários-links-de-uma-vez)
+9. [Extrair e instalar sozinho](#9-extrair-e-instalar-sozinho)
+10. [Arquivos com senha no site](#10-arquivos-com-senha-no-site)
+11. [Sites que abrem uma página](#11-sites-que-abrem-uma-página)
+12. [TorBox](#12-torbox)
+13. [Gerenciador de arquivos](#13-gerenciador-de-arquivos)
+14. [Instalar um PKG que já está no PS4](#14-instalar-um-pkg-que-já-está-no-ps4)
+15. [Enviar arquivos do PC ou celular](#15-enviar-arquivos-do-pc-ou-celular)
+16. [Extensão para o navegador do PC](#16-extensão-para-o-navegador-do-pc)
+17. [Opções](#17-opções)
+18. [Atualizar o app](#18-atualizar-o-app)
+19. [Problemas comuns](#19-problemas-comuns)
+20. [Como pedir ajuda (mandar o log)](#20-como-pedir-ajuda-mandar-o-log)
+
+---
+
+## 1. O que é e como funciona
+
+O PS4 Download Manager faz o **próprio PS4 baixar arquivos da internet**. Você não precisa baixar no
+PC e depois copiar para um pendrive.
+
+Ele tem duas partes:
+
+- **O app** (o ícone na tela inicial do PS4). Ele mostra na TV um QR code e o endereço da página de
+  controle.
+- **O serviço de fundo** (o *daemon*). Ele baixa, extrai e instala. Continua trabalhando **mesmo com o
+  app fechado** ou com você jogando outra coisa.
+
+Você controla tudo por uma **página no celular ou no PC**: cola o link, escolhe a pasta, toca em
+**Baixar** e acompanha o progresso.
+
+---
+
+## 2. O que você precisa
+
+- [ ] **PS4 com GoldHEN.** O app foi testado num PS4 Pro com firmware 13.02/13.04. Outras versões com
+      GoldHEN devem funcionar, mas ainda não foram confirmadas.
+- [ ] **Celular ou PC na mesma rede Wi‑Fi/cabo** do PS4.
+- [ ] **O arquivo do app:** `PS4DM-0.16.44.pkg`.
+- [ ] Um jeito de levar o pkg ao PS4: **pendrive** (formatado em exFAT ou FAT32) **ou** FTP pelo
+      GoldHEN.
+- [ ] *(Opcional)* **Conta no TorBox**, um serviço pago que baixa por você de sites difíceis ou lentos.
+
+---
+
+## 3. Preparar o GoldHEN
+
+O app precisa do **PayLoader Server** do GoldHEN ligado. É por ele que o app liga o serviço de fundo
+sozinho, sem PC.
+
+1. Ative o GoldHEN do jeito que você já usa (normalmente pelo navegador do PS4).
+2. Abra **Configurações → GoldHEN** (ou o menu do GoldHEN).
+3. Entre em **Debug Settings → Server Settings**.
+4. Ligue o **PayLoader Server**. A porta deve ser **9090**.
+5. *(Opcional, para enviar arquivos por FTP)* Ligue também o **FTP Server**.
+
+> Faça isso uma vez só; o GoldHEN lembra. O que precisa ser feito **a cada vez que o PS4 liga** é ativar
+> o GoldHEN, como você já faz.
+
+---
+
+## 4. Instalar o app
+
+### Pelo pendrive
+1. No PC, copie o `PS4DM-0.16.44.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
+2. Ligue o pendrive no PS4.
+3. Abra **Configurações → Debug Settings → Game → Package Installer** (ou o instalador de pacotes do
+   GoldHEN).
+4. Escolha o `PS4DM-0.16.44.pkg` e confirme.
+5. Espere terminar. O ícone **PS4 Download Manager** aparece na tela inicial.
+
+### Por FTP (sem pendrive)
+1. Com o FTP do GoldHEN ligado, conecte do PC num programa de FTP (FileZilla, por exemplo) em
+   `IP-do-PS4`, porta **2121**.
+2. Envie o pkg para a pasta **`/data/pkg`**.
+3. No PS4, abra o **Package Installer**, escolha o pkg e instale.
+
+---
+
+## 5. Primeira abertura
+
+1. **Ative o GoldHEN** antes de abrir o app.
+2. Abra o **PS4 Download Manager**.
+3. Na primeira abertura depois de ligar o console, o app **liga o serviço de fundo sozinho**. Isso leva
+   uns 3 segundos.
+4. A TV mostra:
+   - um **QR code**;
+   - o **endereço** da página, por exemplo `http://192.168.1.80:8130`;
+   - um **código de 4 dígitos** no alto da tela (muda a cada abertura);
+   - os downloads em andamento, a extração e a rede.
+
+> Se você ativou o GoldHEN **depois** de abrir o app, use o botão **Carregar daemon** no card
+> **Opções** da página (seção 17).
+
+---
+
+## 6. Conectar o celular ou o PC
+
+1. **No celular:** aponte a câmera para o **QR code** da TV e toque no link que aparecer.
+   **No PC:** digite no navegador o endereço que a TV mostra (por exemplo `http://192.168.1.80:8130`).
+2. A página pede o **Código**. Digite os **4 dígitos** do alto da tela da TV e toque em **Entrar**.
+3. Pronto: a página mostra **Novo download**, a lista de **Downloads** e as abas
+   **Downloads**, **Arquivos**, **Log** e **Instalar PKG**.
+
+> Cada aparelho digita o código uma vez. Para não pedir código nunca, use
+> **Parar de pedir o código** no card **Segurança**. Faça isso só numa rede de confiança.
+
+---
+
+## 7. Seu primeiro download
+
+1. Em **Novo download**, toque na caixa **Cole seu link aqui** e cole o link.
+2. Em **Salvar em**, toque em **Escolher** e navegue até a pasta. Um bom lugar é `/data/pkg`, ou o seu
+   SSD/HD externo (`/mnt/usb0`), que também instala direto de lá. Toque em
+   **Usar esta pasta**.
+3. *(Opcional)* Ajuste **Conexões**. O padrão já é bom; muitos servidores aceitam 4 a 8.
+   Ao lado fica o **Limite de velocidade** (**Sem limite** por padrão), para não ocupar toda a
+   internet da casa. Ele vale na hora, também para o download que já está rodando.
+4. Toque em **Baixar**.
+5. O cartão do download mostra:
+   - **baixando**, a barra, a **Velocidade**, a **Média** e quanto **Falta**;
+   - **Conexões**: quantas o servidor aceitou.
+6. Ao terminar, o cartão fica **concluído** e o PS4 mostra uma notificação.
+
+**Botões do cartão:**
+- **Pausar** / **Continuar**: continua de onde parou, mesmo depois de desligar o PS4.
+- **Cancelar**: para e apaga a parte baixada.
+- **Tentar de novo**: quando falhou.
+- **Novo link**: troca o link (por exemplo, quando ele expirou) e continua do mesmo ponto, se o arquivo
+  for o mesmo.
+- **Abrir pasta**: leva ao arquivo no gerenciador.
+
+**A fila:** os downloads seguem a ordem em que foram adicionados. Quando um termina, o próximo
+começa. Um download que **você pausou** fica pausado até você tocar em **Continuar**. Na lista, o mais
+novo aparece **no topo**.
+
+**Histórico de downloads:** embaixo da lista ficam os downloads terminados, do mais recente ao mais
+antigo, com **Abrir pasta**, **Extrair**, **Mover**, **Excluir arquivo** e **Tirar do histórico** (tira só da lista).
+Um arquivo apagado ou renomeado aparece certo na hora, também no disco externo.
+
+---
+
+## 8. Vários links de uma vez
+
+Para jogos divididos em partes (`.part1.rar`, `.part2.rar`…), cole **todos os links juntos**:
+
+1. Cole os links na caixa, **um por linha**. Separados por espaço também funciona.
+2. A página avisa: *"3 links: cada um vira um download, nesta ordem…"*.
+3. Escolha a pasta, marque **Ao terminar: extrair e instalar** (seção 9) se quiser, e toque em
+   **Baixar**.
+4. Cada link vira um download na fila, na mesma pasta e com as mesmas opções.
+
+> Se algum link der erro ao adicionar, os outros entram na fila e **os que falharam continuam na
+> caixa**, com o motivo.
+
+---
+
+## 9. Extrair e instalar sozinho
+
+Marque **Ao terminar: extrair e instalar** antes de tocar em **Baixar**.
+
+- **Se for um `.pkg`:** ele é instalado quando o download termina.
+- **Se for um compactado** (`.rar`, `.7z`, `.zip`…): ele é extraído numa **pasta nova ao lado**, e os
+  PKGs de dentro são instalados na ordem **jogo → atualização → DLC**.
+- **Em partes:** o app **espera todas as partes** terminarem, inclusive as pausadas, e extrai uma vez
+  só.
+
+Campos extras que aparecem:
+- **Senha do arquivo compactado (se tiver):** fica só na memória, nunca é salva. Se você não informar e
+  o compactado tiver senha, a página pergunta na hora; se estiver errada, avisa e pergunta de novo.
+- **Apagar o compactado depois de extrair:** libera espaço quando tudo deu certo.
+
+Para extrair à mão um arquivo que já está no PS4, use a aba **Arquivos** → toque no arquivo →
+**Extrair** (seção 13).
+
+> **No SSD/HD externo:** a extração e a instalação automática funcionam direto no disco externo, sem cópia
+> para o console. Se o PS4 recusar algum PKG, veja a seção 14.
+
+> **Importante:** só instala se dentro do compactado houver **PKG de PS4**. Um compactado com versão
+> de PC (`.exe`, `.dll`) é extraído, mas não tem nada para instalar.
+
+---
+
+## 10. Arquivos com senha no site
+
+Alguns sites (1fichier e outros) protegem o arquivo com uma senha, que costuma vir junto do link.
+
+1. Adicione o link normalmente.
+2. Se o site pedir senha, o cartão mostra **🔒 Este arquivo tem senha. Digite a senha para baixar.**
+3. Toque em **Digitar a senha**, digite e toque em **Tentar com a senha**.
+4. Se a senha estiver errada, aparece **🔒 A senha está errada. Confira e tente de novo.**
+
+> Se o arquivo não tem senha, nada disso aparece.
+
+---
+
+## 11. Sites que abrem uma página
+
+Muitos sites não entregam o arquivo direto: mostram uma página com botão, contagem ou anúncios. O app
+tenta, nesta ordem:
+
+1. **Resolver sozinho:** em sites conhecidos (Mega, Google Drive, MediaFire, FileKeeper, 1fichier,
+   Dropbox, GitHub, sites com "Free Download"/"Premium Download"), o app faz os cliques por você e baixa.
+2. **TorBox:** se você tem conta, a troca automática manda o download para o TorBox (seção 12).
+3. **Você ajuda.** Quando nada disso resolve, o cartão diz *"Este link abre uma página, não o arquivo"*
+   e há duas saídas:
+
+   **a) Colar o link final:** no PC ou celular, passe pelo site até o download começar, copie o
+      endereço do arquivo (botão direito → copiar endereço do link) e use **Novo link** no cartão.
+
+   **b) Extensão do navegador do PC** (seção 16): você passa pelo site no PC e ela manda o link final
+      para o PS4 sozinha.
+
+> **Captcha e "verificação de robô"** (Mocha, FileDitch e parecidos) **não são contornados pelo app**,
+> de propósito. Use o TorBox, a extensão do PC ou o link final.
+
+---
+
+## 12. TorBox
+
+O TorBox é um serviço pago que baixa o arquivo nos servidores dele, e o PS4 baixa de lá, normalmente
+rápido (15–19 MB/s nos nossos testes). Ele aceita centenas de sites, além de **magnet** e **.torrent**.
+
+### Configurar
+1. Em torbox.app, entre na sua conta → **Settings** → copie a **API key**.
+2. Na página do app, no card do TorBox, cole em **Chave da API do TorBox** e toque em **Salvar chave**.
+3. Aparece **Chave aceita.**
+
+### Usar
+- **Magnet:** cole o link magnet na caixa e toque em **Baixar**. Magnet sempre passa pelo TorBox.
+- **Arquivo .torrent:** escolha o arquivo no card do TorBox.
+- **Qualquer link:** marque **Usar o TorBox** embaixo da caixa do link. Quando o TorBox aceita aquele
+  site, a caixa **já vem marcada** (*"O TorBox consegue baixar deste site: marcado para você"*).
+- **Vários arquivos num torrent:** aparece **Quais arquivos você quer?**; marque e toque em
+  **Baixar os marcados**.
+
+### Troca automática
+Em **Opções**, a chave **Trocar sozinho para o TorBox** vem ligada. Com ela, se um download:
+- abrir uma página (captcha, espera, bloqueio), **ou**
+- baixar a menos de **1 MB/s** por 90 segundos, com muito pela frente,
+
+…ele vai sozinho para o TorBox, **se o TorBox aceitar aquele site**. O "Ao terminar: extrair e
+instalar" continua marcado.
+
+> **Sem conta no TorBox, nada disso aparece nem muda.**
+
+---
+
+## 13. Gerenciador de arquivos
+
+Na aba **Arquivos**:
+- Navegue pelos discos (interno e SSD/HDs externos) e veja o espaço livre. Tudo abaixo funciona
+  também no disco externo.
+- **Nova pasta**, **Renomear**, **Copiar**, **Mover**, **Apagar**, **Selecionar tudo**.
+- **Salvar downloads aqui**: faz desta pasta o destino dos próximos downloads.
+- **Favoritar pasta**: deixa a pasta à mão.
+- **Extrair**: num compactado, escolha a pasta de destino; dá para colocar tudo numa subpasta nova e
+  apagar o compactado depois. Se tiver senha, a página pede.
+- **Instalar**: num `.pkg`.
+
+**Lixeira:** por padrão, **Apagar** move para uma lixeira no mesmo disco, e os itens somem de vez em
+7 dias. Para liberar espaço na hora, apague a pasta `.ps4dm-trash`, ou troque para **Apagar de vez**
+em **Opções**.
+
+---
+
+## 14. Instalar um PKG que já está no PS4
+
+1. Abra a aba **Instalar PKG**.
+2. O app procura os `.pkg` no PS4 e nos discos externos e mostra **o ícone do jogo**, o nome, o tipo
+   (**jogo**, **atualização**, **conteúdo**, **homebrew**), a versão e o tamanho.
+3. Toque em **Instalar** e confirme. Funciona com o PKG no armazenamento do PS4 (`/data/...`) e também no
+   SSD/HD externo, direto de lá, sem cópia. O jogo é instalado no armazenamento do PS4; a página mostra o
+   espaço livre dele. O progresso aparece na página e na TV.
+4. **Se o PS4 recusar** (aparece "Falha ao instalar" com um código): se for um update, instale antes o
+   jogo base. Se ainda assim recusar, use o **GoldHEN → Debug Settings → Package Installer**.
+5. **Renomear pelo nome do jogo:** troca um nome como `[SPSX]-Nine.Parchments-CUSA05984-...pkg` por
+   `Nine Parchments [CUSA05984] v1.00.pkg`, mais fácil de achar no Package Installer. Só aparece quando
+   o nome do arquivo é diferente do nome do jogo.
+6. Depois de instalado, você pode usar **Excluir PKG** para liberar espaço. O jogo continua instalado.
+
+> **Não instale por aqui o pkg do próprio PS4 Download Manager.** Para atualizar o app, veja a seção 18.
+
+---
+
+## 15. Enviar arquivos do PC ou celular
+
+No card **Enviar arquivos deste aparelho**:
+1. Escolha o destino em **Salvar em**, lá em cima. Pode ser o SSD/HD externo.
+2. Escolha os arquivos e toque em **Enviar**.
+3. Deixe a página aberta até terminar. Arquivos grandes funcionam (o limite de 4 GB é só do pendrive
+   FAT32, não do app).
+
+---
+
+## 16. Extensão para o navegador do PC
+
+Para sites difíceis, você passa pelo site no PC e a extensão entrega o link final ao PS4.
+
+1. No Chrome, Edge ou Brave, abra `chrome://extensions`.
+2. Ligue o **Modo do desenvolvedor**.
+3. Toque em **Carregar sem compactação** e escolha a pasta `extension/` do projeto.
+4. Clique no ícone da extensão → **Configurar**: ponha o endereço do PS4, o código da TV e a pasta.
+5. Ligue o **Modo PS4**.
+6. Agora, no site, clique em baixar normalmente: a extensão cancela o download no PC e manda o link
+   ao PS4. Também dá para clicar com o botão direito num link → **Enviar link para o PS4**.
+
+> Links que só valem uma vez podem falhar, porque o navegador já os usou.
+
+---
+
+## 17. Opções
+
+No card **Opções**:
+- **Downloads ao mesmo tempo:** 1 a 3. Com **1**, um download por vez, em fila.
+- **Começar downloads:** **a qualquer hora** ou **só entre** um horário e outro (por exemplo, de
+  madrugada). Precisa do relógio do PS4 certo.
+- **Trocar sozinho para o TorBox** (seção 12).
+- **Usar a lixeira** / **Apagar de vez**.
+- **Salvar configurações em arquivo** / **Carregar configurações de arquivo**.
+- **Carregar daemon:** só se você ativou o GoldHEN depois de abrir o app.
+
+No card **Segurança**:
+- **Pedir o código** / **Parar de pedir o código**.
+- **Recusar sites com certificado inválido** (por padrão, o app só observa e anota no log).
+
+---
+
+## 18. Atualizar o app
+
+### Pelo aviso (0.16.43 em diante)
+
+Quando sai uma versão nova, o app avisa sozinho. Ele procura 20 segundos depois de abrir e depois a cada 6 horas.
+
+1. O PS4 mostra a notificação **"PS4DM X disponível"**, e a página mostra o cartão **"Versão X disponível"**,
+   com o que mudou. Para procurar na hora, use **Opções → Procurar atualização**.
+2. Toque em **Baixar a atualização**. O download aparece na lista, como qualquer outro, e vai para `/data/pkg`.
+   - Quer deixar para outra hora? Toque em **Depois**: o cartão some até a próxima versão.
+3. Quando terminar, o app confere o arquivo (SHA-256), e o cartão vira **"Versão X baixada e conferida"**.
+4. Toque em **Instalar agora** e confirme. **O app fecha.**
+5. Espere cerca de 1 minuto pela notificação **"PS4DM atualizado para X"** e abra o app de novo.
+
+Seus downloads, histórico, configurações e a chave do TorBox **continuam**: ficam em `/data/ps4dm`, fora do app.
+
+Se aparecer **"A atualização do PS4DM falhou. Instale ... pelo Package Installer"**, o arquivo novo já está em
+`/data/pkg`, conferido. Instale-o pelo Package Installer do GoldHEN (seção 4).
+
+> O aviso só funciona numa versão que tenha o repositório de versões ligado. Se o botão disser "Esta versão não
+> procura atualizações", atualize do jeito manual.
+
+### Do jeito manual
+
+1. Baixe o pkg novo (`PS4DM-<versão>.pkg`). Você pode usar o próprio app para isso, para `/data/pkg` ou
+   para o SSD.
+2. **Apague o app antigo** no menu do PS4. Se ele ainda estiver instalado, o Package Installer responde
+   *"package already installed"*.
+3. Instale o novo pelo **Package Installer do GoldHEN** (seção 4) e abra.
+
+> Não instale pela aba **Instalar PKG** o pkg do próprio PS4 Download Manager: o app recusa, porque
+> instalar por cima de si mesmo enquanto roda corrompe a instalação. A atualização pelo aviso é segura porque o app
+> fecha antes e a troca é feita de fora, pelo serviço de fundo.
+
+---
+
+## 19. Problemas comuns
+
+| O que aparece | O que fazer |
+|---|---|
+| **O PS4 não responde.** | Confira se o PS4 está ligado, com o app aberto, e se o celular está **na mesma rede**. Confira o endereço na TV. |
+| A página não abre pelo QR code | Digite o endereço à mão. Alguns celulares bloqueiam endereço `http://` local na câmera. |
+| **Código errado.** | O código muda a cada abertura do app; use o que está na TV agora. |
+| Downloads não andam com o app fechado | O serviço de fundo não subiu. Confira o **PayLoader Server** (seção 3) e toque em **Carregar daemon** (Opções). |
+| **Este link abre uma página, não o arquivo.** | Veja a seção 11. |
+| **🔒 Este arquivo tem senha.** | Seção 10. |
+| Falhou com "HTTP 403" | O site bloqueou o download direto. Tente pelo TorBox, pela extensão do PC ou colando o link final. |
+| Falhou com "HTTP 404" ou "410" | O link expirou ou o arquivo foi apagado. Pegue um link novo e use **Novo link**. |
+| Muito lento (menos de 1 MB/s) | Alguns sites limitam a velocidade grátis (MediaFire, 1fichier). Com TorBox, a troca automática resolve. |
+| **Senha errada. Tente de novo.** (na extração) | A senha do compactado é diferente da senha do site. Confira com quem publicou. |
+| Extraiu mas não instalou nada | Não havia PKG de PS4 dentro (por exemplo, versão de PC). |
+| *"…the files were extracted but the folder could not be renamed"* | Os arquivos estão completos numa pasta terminada em `.extracting`, dentro da pasta de destino da extração. Renomeie essa pasta pelo gerenciador (tire o `.extracting`). |
+| Tela da TV preta depois de travar | Apague o arquivo `/data/ps4dm/screen.off` pela aba **Arquivos** e abra o app de novo. |
+| "espaço livre desconhecido" | O PS4 informa o espaço de forma errada; é só aviso. |
+| *"package already installed"* ao atualizar o app | Apague o app antigo no menu do PS4 e instale de novo (seção 18). Seus dados ficam. |
+| Download para o SSD parado no começo (versões até 0.16.30) | O PS4 estava preparando o arquivo no disco externo. A partir da 0.16.31 as conexões avançam juntas e isso não acontece mais. |
+
+---
+
+## 20. Como pedir ajuda (mandar o log)
+
+1. Abra a aba **Log**.
+2. Toque em **Copiar log**.
+3. Cole numa mensagem, dizendo:
+   - o modelo do PS4 e a firmware;
+   - a versão do app (aparece na TV e no log);
+   - o que você fez e o que esperava.
+
+Os logs completos também ficam no PS4, em `/data/ps4dm/ps4dm.txt` (app) e `/data/ps4dm/daemon.txt`
+(serviço de fundo). Dá para pegá-los pela aba **Arquivos** ou por FTP.
+
+> Antes de enviar o log para alguém, olhe se ele não tem links ou nomes de arquivos que você prefere
+> não mostrar.
+
+## Créditos
+PS4 Download Manager criado por **Kelvin Casimiro** (2026).
+
+Baseado no [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)
+de [jpemendonca](https://github.com/jpemendonca), sob a licença GPL-3.0, e continua sob a GPL-3.0.

@@ -8,6 +8,7 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 
 *Download manager for PS4 consoles with GoldHEN. English summary at the end.*
 
+> **Versão para PS4 criada por [Kelvin Ries](https://github.com/kelvinries).**
 > Baseado no **[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)**, criado por
 > **[jpemendonca](https://github.com/jpemendonca)**. Créditos completos no fim desta página.
 
@@ -268,5 +269,5 @@ needs the app open.
 - **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
   queue and settings stay.
 - **Tested only on** a PS4 Pro with firmware 13.04 and GoldHEN. Other firmwares and models are untested.
-- **Credits:** based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
+- **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

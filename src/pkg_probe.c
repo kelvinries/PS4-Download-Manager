@@ -27,6 +27,10 @@
 #include <ps4/authid.h>
 #include <ps4/kernel.h>
 
+/* a .pkg path: extracted archives nest folders with long names (a 273-character path was cut at 255 and BGFT
+ * refused it with 0x8099006a, 17/12) */
+#define PKG_PATH_MAX 1024
+
 #define APPINST_SPRX "/system/common/lib/libSceAppInstUtil.sprx"
 #define BGFT_SPRX    "/system/common/lib/libSceBgft.sprx"
 #define USERSVC_SPRX "/system/common/lib/libSceUserService.sprx"
@@ -111,7 +115,7 @@ static volatile int g_pkg_installing; /* one install at a time */
  * row of DLCs asked one after the other lost all but the first (17/12). */
 #define INSTALL_QUEUE 64
 static pthread_mutex_t g_iq_lock = PTHREAD_MUTEX_INITIALIZER;
-static char g_iq[INSTALL_QUEUE][256];
+static char g_iq[INSTALL_QUEUE][PKG_PATH_MAX];
 static int g_iq_n;
 
 void pkg_install_init(const char *state_dir)
@@ -319,7 +323,7 @@ static int bgft_install_local(const char *pkg_in)
         log_line("pkg_probe: WARNING the size of %s could not be read (errno=%d) -- size left 0", pkg_in, errno);
 
     /* The BGFT service sees the global VFS: a pkg at /data/... must be given as /user/data/... */
-    char url[300];
+    char url[PKG_PATH_MAX + 8];
     if (strncmp(pkg_in, "/data/", 6) == 0)
         snprintf(url, sizeof(url), "/user%s", pkg_in);
     else
@@ -584,7 +588,7 @@ static int json_find_str(const char *json, const char *key, char *out, size_t n)
 }
 
 struct install_job {
-    char path[256];
+    char path[PKG_PATH_MAX];
 };
 
 
@@ -621,7 +625,7 @@ static void *install_thread(void *arg)
  * runs, the request waits in the queue. */
 int pkg_install_apply_json(const char *json)
 {
-    char path[256] = "";
+    char path[PKG_PATH_MAX] = "";
     if (!json_find_str(json, "path", path, sizeof(path)) || !path[0]) {
         log_line("pkg_probe: install command had no path -- dropped");
         return 1;
@@ -704,7 +708,7 @@ void pkg_probe_run(const char *state_dir)
 typedef int (*fn_uninstall_t)(const char *title_id);
 
 struct selfupdate_job {
-    char path[256], title[16], version[24], sha[65];
+    char path[PKG_PATH_MAX], title[16], version[24], sha[65];
     int pid;
 };
 

@@ -2574,7 +2574,7 @@ char *dl_ask_daemon(const char *what, const char *path, int wait_ms)
 int dl_relay_install(const char *path, char *err, size_t errn)
 {
     if (!g_passive) {
-        snprintf(err, errn, "no daemon owns the queue: only the daemon can install");
+        snprintf(err, errn, "the background service (daemon) is not running, and only it can install. Open the app again; if it goes on, install with GoldHEN → Debug Settings → Package Installer");
         return 0;
     }
     jb_t b;
@@ -2600,7 +2600,7 @@ void dl_set_install_handler(int (*fn)(const char *json))
 int dl_relay_selfupdate(const char *path, const char *title, const char *version, const char *sha, int pid, char *err, size_t errn)
 {
     if (!g_passive) {
-        snprintf(err, errn, "no daemon owns the queue: only the daemon can install");
+        snprintf(err, errn, "the background service (daemon) is not running, and only it can install. Open the app again; if it goes on, install with GoldHEN → Debug Settings → Package Installer");
         return 0;
     }
     jb_t b;

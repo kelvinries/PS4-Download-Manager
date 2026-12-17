@@ -1,11 +1,6 @@
 build/
 dist/
 *.elf
-*.pkg
-*.zip
-release/
-__pycache__/
 anotacoes/
 third_party/
 tests/archives/
-*/gen/

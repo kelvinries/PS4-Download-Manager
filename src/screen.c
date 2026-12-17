@@ -1,6 +1,7 @@
 #include "screen.h"
 
 #include "dl.h"
+#include "errtr.h"
 #include "fs.h"
 #include "log.h"
 #include "settings.h"
@@ -197,6 +198,13 @@ static void collect(ui_state_t *s)
         snprintf(r->err, sizeof(r->err), "%s", v[vi].err);
     }
     s->n_dl = n;
+    /* 0.16.52: the errors on the TV in the TV's language (the code writes them in English) */
+    for (int i = 0; i < n; i++)
+        if (s->dl[i].err[0]) {
+            char t[sizeof(s->dl[i].err)];
+            err_tr(s->dl[i].err, t, sizeof(t), s->lang_pt);
+            memcpy(s->dl[i].err, t, sizeof(t));
+        }
     stage("reading the file job");
     s->job_present = fs_job_view(s->job_op, sizeof(s->job_op), &s->job_state, s->job_cur, sizeof(s->job_cur), &s->job_done, &s->job_total, &s->job_eta);
     /* the daemon's job (an extraction, a copy to the USB...) when this app runs none: before 0.16.22 the TV
@@ -229,6 +237,11 @@ static void collect(ui_state_t *s)
         if ((st == 1 || st == 3 || st == 5) && !strcmp(s->upd_ver, gone)) st = 0; /* hidden with O on the TV */
         s->upd = st;
         s->upd_pct = -1;
+        if (s->upd_err[0]) {
+            char t[sizeof(s->upd_err)];
+            err_tr(s->upd_err, t, sizeof(t), s->lang_pt);
+            memcpy(s->upd_err, t, sizeof(t));
+        }
         if (st) { /* the release text, as on the page; the d-pad scrolls it */
             upd_notes_view(s->upd_notes, sizeof(s->upd_notes));
             int rows = UI_NOTES_ROWS - (st == 2 ? 1 : 0);

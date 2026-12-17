@@ -1,5 +1,6 @@
 #include "web.h"
 #include "dl.h"
+#include "errtr.h"
 #include "exhistory.h"
 #include "extract.h"
 #include "fs.h"
@@ -289,7 +290,7 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
 {
     /* static: one request at a time, and a link can be long */
     static char url[HTTP_URL_MAX];
-    char err[192] = "", dir[FS_PATH_MAX], name[256];
+    char err[320] = "", dir[FS_PATH_MAX], name[256];
     const http_opts_t *opts;
     if (!rest[0]) {
         if (strcmp(method, "POST") != 0) {
@@ -394,7 +395,7 @@ static long long next_job_tag(void)
 
 static void respond_relayed_fileop(int fd, jb_t *b, const char *op, char **list, int n, const char *to)
 {
-    char err[192] = "";
+    char err[320] = "";
     long long tag = next_job_tag();
     if (n <= 0) {
         respond_result(fd, 0, "nothing selected");
@@ -417,7 +418,7 @@ static int external_pkg_path(const char *p)
 
 static void api_fs(int fd, const char *method, const char *rest, const char *query, const char *body)
 {
-    char err[192] = "", path[FS_PATH_MAX], name[256], to[FS_PATH_MAX], op[16];
+    char err[320] = "", path[FS_PATH_MAX], name[256], to[FS_PATH_MAX], op[16];
     jb_t b;
     jb_init(&b);
     if (!strcmp(rest, "roots")) {
@@ -548,7 +549,7 @@ static void api_fs(int fd, const char *method, const char *rest, const char *que
                 respond_json(fd, 200, &b);
             }
         } else {
-            respond_result(fd, 0, "the daemon is not running: only the daemon can install a package");
+            respond_result(fd, 0, "the background service (daemon) is not running, and only it can install. Open the app again; if it goes on, install with GoldHEN → Debug Settings → Package Installer");
         }
     } else if (!strcmp(rest, "job/cancel")) {
         /* When a daemon owns the queue it also runs the file job, so the cancel must reach it; the app's
@@ -565,7 +566,7 @@ static void api_fs(int fd, const char *method, const char *rest, const char *que
 static void api_torbox(int fd, const char *method, const char *rest, const char *body)
 {
     static char magnet[4096];
-    char err[192] = "", dir[FS_PATH_MAX], key[256] = "";
+    char err[320] = "", dir[FS_PATH_MAX], key[256] = "";
     if (!rest[0] && !strcmp(method, "POST")) {
         int ok = (json_str(body, "link", magnet, sizeof(magnet)) || json_str(body, "magnet", magnet, sizeof(magnet))) && json_str(body, "dir", dir, sizeof(dir));
         int id = ok ? tb_add(magnet, dir, (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
@@ -958,6 +959,12 @@ static int handle(int fd)
         respond(fd, 200, "text/plain", "Access-Control-Allow-Origin: *\r\n", "ps4dm-ok", 8);
     } else if (!strcmp(target, "/api/state")) {
         send_state(fd, head);
+    } else if (!strcmp(target, "/api/errtr")) { /* the error messages' table, for the page's language (0.16.52) */
+        jb_t b;
+        jb_init(&b);
+        err_tr_json(&b);
+        respond_json(fd, 200, &b);
+        jb_free(&b);
     } else if (!strcmp(target, "/api/log")) {
         send_log(fd, query);
     } else if (!strncmp(target, "/api/downloads", 14) && (target[14] == 0 || target[14] == '/')) {
@@ -1064,7 +1071,7 @@ static int handle(int fd)
         if (ok) settings_set_guard(json_bool(body, "on", 1));
         respond_result(fd, ok, "on is required");
     } else if (!strcmp(target, "/api/daemon/load") && !strcmp(method, "POST")) {
-        char err[192] = "";
+        char err[320] = "";
         int ok = dl_self_load_daemon_now(err, sizeof(err)); /* first: it fills in the message */
         respond_result(fd, ok, err[0] ? err : "could not load a daemon");
     } else if (!strcmp(target, "/api/update/check") && !strcmp(method, "POST")) {

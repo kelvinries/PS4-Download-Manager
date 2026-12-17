@@ -21,7 +21,7 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 Abra a **[última versão](../../releases/latest)** e baixe o `PS4DM-<versão>.pkg` (em *Assets*). Para conferir o
 arquivo, use o `.sha256` que está ao lado dele: `sha256sum -c PS4DM-<versão>.pkg.sha256`.
 
-Versão atual: **0.16.45**.
+Versão atual: **0.16.53**.
 
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
 

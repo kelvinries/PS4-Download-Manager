@@ -107,8 +107,8 @@ sozinho, sem PC.
    - um **código de 4 dígitos** no alto da tela (muda a cada abertura);
    - os downloads em andamento, a extração e a rede.
 
-> Se você ativou o GoldHEN **depois** de abrir o app, use o botão **Carregar daemon** no card
-> **Opções** da página (seção 17).
+> Se você ativou o GoldHEN **depois** de abrir o app, feche o app e abra de novo: ele liga o serviço de fundo
+> sozinho ao abrir.
 
 ---
 
@@ -340,7 +340,6 @@ No card **Opções**:
 - **Trocar sozinho para o TorBox** (seção 12).
 - **Usar a lixeira** / **Apagar de vez**.
 
-- **Carregar daemon:** só se você ativou o GoldHEN depois de abrir o app.
 
 No card **Segurança**:
 - **Pedir o código** / **Parar de pedir o código**.
@@ -355,7 +354,7 @@ No card **Segurança**:
 Quando sai uma versão nova, o app avisa sozinho. Ele procura 20 segundos depois de abrir e depois a cada 6 horas.
 
 1. O PS4 mostra a notificação **"PS4DM X disponível"**, e a página mostra o cartão **"Versão X disponível"**,
-   com o que mudou. Para procurar na hora, toque em **Procurar atualização**, logo abaixo do nome do app no topo da página (também está em **Opções**). A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
+   com o que mudou. Para procurar na hora, use **Opções → Procurar atualização** (o botão azul). A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
 2. Toque em **Baixar a atualização**. O download aparece na lista, como qualquer outro, e vai para `/data/pkg`.
    - Quer deixar para outra hora? Toque em **Depois**: o cartão some até a próxima versão.
 3. Quando terminar, o app confere o arquivo (SHA-256), e o cartão vira **"Versão X baixada e conferida"**.
@@ -391,7 +390,7 @@ Se aparecer **"A atualização do PS4DM falhou. Instale ... pelo Package Install
 | **O PS4 não responde.** | Confira se o PS4 está ligado, com o app aberto, e se o celular está **na mesma rede**. Confira o endereço na TV. |
 | A página não abre pelo QR code | Digite o endereço à mão. Alguns celulares bloqueiam endereço `http://` local na câmera. |
 | **Código errado.** | O código muda a cada abertura do app; use o que está na TV agora. |
-| Downloads não andam com o app fechado | O serviço de fundo não subiu. Confira o **PayLoader Server** (seção 3) e toque em **Carregar daemon** (Opções). |
+| Downloads não andam com o app fechado | O serviço de fundo não subiu. Confira o **PayLoader Server** (seção 3), depois feche e abra o app de novo. |
 | **Este link abre uma página, não o arquivo.** | Veja a seção 11. |
 | **🔒 Este arquivo tem senha.** | Seção 10. |
 | Falhou com "HTTP 403" | O site bloqueou o download direto. Tente pelo TorBox, pela extensão do PC ou colando o link final. |

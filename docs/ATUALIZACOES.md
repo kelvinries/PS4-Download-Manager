@@ -19,7 +19,7 @@ o resumo da seção 18 do `GUIA.md`.
 ## 1. O que o usuário vê
 
 1. O app procura uma versão nova **20 segundos depois de abrir** e depois **a cada 6 horas**. O botão
-   **Procurar atualização** (no topo da página, abaixo do nome do app) procura na hora.
+   **Opções → Procurar atualização** procura na hora, e a página também procura sozinha ao abrir (se a última procura tiver mais de 1 hora).
 2. Se houver versão nova, o PS4 mostra a notificação **"PS4DM X disponível. Abra a página do app para
    atualizar."** Ela aparece uma vez por versão.
 3. Na página aparece o cartão **"Versão X disponível"**, com as notas da versão e dois botões:

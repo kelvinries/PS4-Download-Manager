@@ -75,9 +75,6 @@ header h1 {
   display: flex; align-items: baseline; gap: 8px;
 }
 header .ver { color: var(--ink-dim); font-size: .72em; font-weight: 400; }
-header .ver-check { display: block; margin-top: 3px; padding: 1px 9px; font-size: .74em; font-weight: 500; border-radius: 999px; white-space: nowrap;
-  border: 1px solid var(--line-bright); background: var(--surface-soft); color: var(--ink-dim); cursor: pointer; }
-header .ver-check:hover, header .ver-check:focus-visible { color: var(--ink); border-color: var(--ps-cyan); background: var(--surface-soft-hover); }
 
 nav {
   display: inline-flex; gap: 4px; padding: 4px;
@@ -485,7 +482,14 @@ footer .support-foot { color: #f9a8d4; }
 .login .card { max-width: 360px; width: 100%; }
 .login input { width: 100%; margin: 10px 0; }
 #upd-card { border-color: var(--acc, #6aa8ff); }
-#upd-card .notes { white-space: pre-wrap; max-height: 9em; overflow: auto; font-size: .9em; opacity: .85; margin: 8px 0; }
+#upd-card .notes { max-height: 16em; overflow: auto; font-size: .9em; opacity: .9; margin: 8px 0; padding-right: 6px; }
+#upd-card .notes h3 { font-size: 1.1em; margin: .6em 0 .3em; }
+#upd-card .notes h4 { font-size: 1em; margin: .8em 0 .3em; }
+#upd-card .notes p { margin: .35em 0; }
+#upd-card .notes p.quote { border-left: 3px solid var(--line-bright); padding-left: 10px; color: var(--ink-dim); }
+#upd-card .notes ul, #upd-card .notes ol { margin: .3em 0; padding-left: 1.4em; }
+#upd-card .notes li { margin: .2em 0; }
+#upd-card .notes code { background: var(--surface-soft); padding: 0 4px; border-radius: 4px; }
 .banner { background: #3a2a05; color: #ffd98a; padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: .92em; }
 </style>
 </head>
@@ -498,7 +502,6 @@ footer .support-foot { color: #f9a8d4; }
       </div>
       <div class="title-wrap">
         <h1>PS4 Download Manager<span class="ver" id="ver"></span></h1>
-        <button type="button" class="ver-check" id="verCheck" data-t="upd_check"></button>
       </div>
     </div>
 
@@ -709,7 +712,7 @@ const I18N = {
     clear_finished: "Clear finished ({n})", clear_finished_t: "Clear finished downloads?",
     clear_finished_confirm: "Removes {n} done/failed download(s) from this list. Finished files are kept, and they stay in the History tab below -- this only clears the list itself.",
     clear_finished_yes: "Clear",
-    daemon_load: "Load daemon", daemon_load_hint: "The app already tries this by itself when it opens. Use this only if GoldHEN was activated after the app was already open.",
+   
     yes_cancel: "Cancel and delete", keep: "Keep downloading", back: "Back",
     new_link_t: "New link for \"{name}\"", new_link_hint: "Paste a fresh direct link to the same file. It resumes where it stopped if the file is the same.",
     save: "Save", ok: "OK",
@@ -803,7 +806,7 @@ const I18N = {
     clear_finished: "Limpar concluídos ({n})", clear_finished_t: "Limpar downloads concluídos?",
     clear_finished_confirm: "Remove {n} download(s) concluído(s)/com erro dessa lista. Os arquivos já baixados são mantidos, e eles continuam aparecendo na aba Histórico abaixo -- isso só limpa a lista em si.",
     clear_finished_yes: "Limpar",
-    daemon_load: "Carregar daemon", daemon_load_hint: "O app já tenta isso sozinho quando abre. Use esse botão só se o GoldHEN foi ativado depois que o app já estava aberto.",
+   
     yes_cancel: "Cancelar e apagar", keep: "Continuar baixando", back: "Voltar",
     new_link_t: "Novo link para \"{name}\"", new_link_hint: "Cole um link direto novo do mesmo arquivo. Ele continua de onde parou se o arquivo for o mesmo.",
     save: "Salvar", ok: "OK",
@@ -1276,7 +1279,7 @@ function renderUpdate() {
   if (u.state === "newer" || u.state === "error") {
     card.appendChild(el("h2", "", t("upd_new", { v: u.latest })));
     card.appendChild(el("p", "hint", t("upd_have", { v: u.current, size: u.size > 0 ? fmtBytes(u.size) : "?" })));
-    if (u.notes) card.appendChild(el("div", "notes", u.notes));
+    if (u.notes) card.appendChild(notesView(u.notes));
     if (u.state === "error") card.appendChild(el("p", "msg bad", t("upd_error", { error: u.error })));
     row.appendChild(actionBtn(u.state === "error" ? t("upd_retry") : t("upd_get"), function () {
       act(function () { return api("POST", "/api/update/download"); });
@@ -1297,6 +1300,45 @@ function renderUpdate() {
     card.appendChild(el("h2", "", t("upd_installing", { v: u.latest })));
   }
   if (row.childNodes.length) card.appendChild(row);
+}
+/* The release notes are Markdown (GitHub): shown as plain text they were full of #, ** and (links). A small,
+ * safe reader: titles, quotes, lists, bold and `code`; links keep only their text; tables are left out.
+ * Everything goes in as text nodes, never as HTML. (0.16.49) */
+function mdInline(parent, text) {
+  text = text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`/g;
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+    parent.appendChild(el(m[1] !== undefined ? "strong" : "code", "", m[1] !== undefined ? m[1] : m[2]));
+    last = re.lastIndex;
+  }
+  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+function notesView(md) {
+  const box = el("div", "notes md");
+  let para = null, list = null;
+  const flush = function () { para = null; list = null; };
+  md.replace(/\r/g, "").split("\n").forEach(function (raw) {
+    let line = raw.replace(/^>\s?/, "");
+    const quote = line !== raw;
+    if (!line.trim() || /^\|/.test(line.trim())) { flush(); return; }
+    let m = /^(#{1,4})\s+(.*)$/.exec(line);
+    if (m) { flush(); const h = el(m[1].length <= 2 ? "h3" : "h4"); mdInline(h, m[2]); box.appendChild(h); return; }
+    m = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(line);
+    if (m) {
+      para = null;
+      if (!list) { list = el(/^\s*\d/.test(line) ? "ol" : "ul"); box.appendChild(list); }
+      const li = el("li"); li.md = m[1]; mdInline(li, m[1]); list.appendChild(li); return;
+    }
+    /* a paragraph or item that goes on over several lines is read again whole, so **bold** may cross lines */
+    const more = function (node) { node.md = (node.md ? node.md + " " : "") + line.trim(); node.textContent = ""; mdInline(node, node.md); };
+    if (list && /^\s{2,}/.test(line) && list.lastChild) { more(list.lastChild); return; }
+    list = null;
+    if (!para) { para = el("p", quote ? "quote" : ""); box.appendChild(para); }
+    more(para);
+  });
+  return box;
 }
 async function checkUpdate() {
   try { await api("POST", "/api/update/check"); } catch (e) { /* shown below */ }
@@ -1764,7 +1806,7 @@ function renderOptions() {
   if (now === optShown) return;
   optShown = now;
   const box = $("opt-box"); box.innerHTML = "";
-  const updBtn = actionBtn(t("upd_check"), function () { updBtn.textContent = t("upd_checking"); checkUpdate().then(function () { updBtn.textContent = t("upd_check"); }); });
+  const updBtn = actionBtn(t("upd_check"), function () { updBtn.textContent = t("upd_checking"); checkUpdate().then(function () { updBtn.textContent = t("upd_check"); }); }, "primary");
   const tz = -new Date().getTimezoneOffset();
   box.appendChild(el("label", "", t("opt_parallel")));
   const par = el("select");
@@ -1798,12 +1840,9 @@ function renderOptions() {
   const ta = el("div", "actions");
   ta.appendChild(actionBtn(t(trashOn ? "trash_turn_off" : "trash_turn_on"), function () { act(function () { return api("POST", "/api/settings", { trash: !trashOn }); }); }));
   box.appendChild(ta);
-  const da = el("div", "actions");
-  da.appendChild(actionBtn(t("daemon_load"), function () { act(function () { return api("POST", "/api/daemon/load"); }); }));
-  box.appendChild(da);
-  box.appendChild(el("p", "hint", t("daemon_load_hint")));
   /* 0.16.48: the update check takes the place of "save/load settings to a file", which went away (the settings
-   * already survive updates and reinstalls, and the file held little). It is also at the top of the page. */
+   * already survive updates and reinstalls, and the file held little). 0.16.49: highlighted, and only here
+   * (the one at the top of the page went away); "Load daemon" went away too: reopening the app does it. */
   const ua = el("div", "actions"); ua.appendChild(updBtn); box.appendChild(ua);
   if (st.sched_on && st.tz !== tz) api("POST", "/api/settings", { tz: tz }).catch(function () {});
 }
@@ -2519,10 +2558,6 @@ $("exit").onclick = async function () {
 
 applyLang();
 showFolder();
-$("verCheck").addEventListener("click", function () {
-  const b = this; b.disabled = true; b.textContent = t("upd_checking");
-  checkUpdate().then(function () { b.disabled = false; b.textContent = t("upd_check"); });
-});
 poll();
 /* Every second, visible or not: the PS4's browser may call a page on screen hidden, which froze
  * the progress there */

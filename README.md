@@ -22,8 +22,8 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 - **Baixar o app (sempre a versão mais nova):** **[PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg)**
 - **Página da última versão** (novidades e todos os arquivos): **[releases/latest](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)**
 
-Esses dois links **nunca mudam**: levam sempre à versão atual. Para divulgar, use um deles. Links de versões
-antigas deixam de funcionar, porque só a versão atual fica publicada.
+Esses dois links **nunca mudam**: levam sempre à versão atual. Para divulgar, use um deles. Ficam publicadas
+as **3 últimas versões**; as mais velhas que isso saem da lista.
 
 O `PS4DM.pkg` e o `PS4DM-<versão>.pkg` são o mesmo arquivo. Para conferir, use o `.sha256` que está ao lado:
 `sha256sum -c PS4DM-<versão>.pkg.sha256`.

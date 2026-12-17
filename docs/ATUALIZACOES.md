@@ -153,8 +153,9 @@ em diante, as próximas versões chegam pelo aviso.
 7. Deixe **desmarcado** "Set as a pre-release". O app ignora pré-lançamentos e rascunhos.
 8. Deixe marcado **Set as the latest release**.
 9. Clique em **Publish release**.
-10. **Apague a release anterior.** Só a versão atual fica publicada: abra a release antiga, clique no lixinho
-    (**Delete**) e confirme. O aviso sempre procura a mais nova, então ninguém perde a atualização.
+10. **Mantenha só as 3 últimas releases.** Apague a quarta mais velha: abra a release, clique no lixinho
+    (**Delete**) e confirme. Nas antigas, ponha no topo das notas o aviso "Esta é uma versão antiga", com o link
+    da última. O aviso do app sempre procura a mais nova.
 11. Atualize o "Versão atual" no `README.md` do repositório e no `docs/GUIA.md`.
 
 ### 5.3 Conferir

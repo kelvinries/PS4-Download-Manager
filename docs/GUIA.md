@@ -28,7 +28,8 @@ estão **em negrito**, exatamente como aparecem na página em português.
 17. [Opções](#17-opções)
 18. [Atualizar o app](#18-atualizar-o-app)
 19. [Problemas comuns](#19-problemas-comuns)
-20. [Como pedir ajuda (mandar o log)](#20-como-pedir-ajuda-mandar-o-log)
+20. [Perguntas frequentes](#20-perguntas-frequentes)
+21. [Como pedir ajuda (mandar o log)](#21-como-pedir-ajuda-mandar-o-log)
 
 ---
 
@@ -421,7 +422,41 @@ Se aparecer **"A atualização do PS4DM falhou. Instale ... pelo Package Install
 
 ---
 
-## 20. Como pedir ajuda (mandar o log)
+## 20. Perguntas frequentes
+
+**O app baixou o PKG e agora ele aparece "baixando de novo" na aba de Downloads do PS4. É normal?**
+
+Sim. O app instala o PKG pelo próprio sistema de instalação do PS4, o mesmo da PlayStation Store, e ele sempre
+aparece na aba de Downloads. Ali o PS4 está **instalando o arquivo que já está no HD**, sem usar a internet, e por
+isso costuma ser bem mais rápido que o download. Quando termina, o jogo aparece na tela inicial.
+
+**Posso colocar o PS4 em repouso enquanto ele instala?**
+
+Não recomendamos. A instalação é feita pelo PS4, mas o repouso para o serviço de fundo do app (a fila e os próximos
+downloads param), e repouso com o GoldHEN ativo pode travar o console ao acordar. A instalação a partir do HD costuma
+levar poucos minutos: espere terminar e desligue, ou só desligue a TV.
+
+**O app baixa com o PS4 em modo repouso?**
+
+Não. Em repouso o PS4 para os programas do GoldHEN. Para baixar à noite, escolha **"Não entrar no modo de repouso"**
+em Configurações → Economia de energia, e desligue só a TV. Se entrar em repouso, nada se perde: abra o app de novo e
+o download continua de onde parou.
+
+**A página no celular parou de atualizar quando saí do app. O download travou?**
+
+Não. O PS4 congela o app quando ele sai da tela, e a página vem de dentro do app. Quem baixa é o serviço de fundo, que
+continua sozinho. Abra o app de novo e a página mostra o progresso atual.
+
+**O "Apagar o compactado" apaga o PKG?**
+
+Não. Ele apaga o **ZIP/RAR/7z depois de extrair**. O PKG fica até a instalação terminar.
+
+**Preciso ativar o GoldHEN toda vez?**
+
+Sim, depois de cada vez que o PS4 é ligado ou reiniciado, e **antes** de abrir o app. Sem ele, o serviço de fundo não
+inicia, e o app pode fechar com erro.
+
+## 21. Como pedir ajuda (mandar o log)
 
 1. Abra a aba **Log**.
 2. Toque em **Copiar log**.

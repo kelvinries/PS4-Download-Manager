@@ -287,6 +287,40 @@ download estiver rodando.
 
 Como publicar uma versão para o aviso encontrar: `docs/ATUALIZACOES.md`.
 
+## ❓ Perguntas frequentes
+
+**O app baixou o PKG e agora ele aparece "baixando de novo" na aba de Downloads do PS4. É normal?**
+
+Sim. O app instala o PKG pelo próprio sistema de instalação do PS4, o mesmo da PlayStation Store, e ele sempre
+aparece na aba de Downloads. Ali o PS4 está **instalando o arquivo que já está no HD**, sem usar a internet, e por
+isso costuma ser bem mais rápido que o download. Quando termina, o jogo aparece na tela inicial.
+
+**Posso colocar o PS4 em repouso enquanto ele instala?**
+
+Não recomendamos. A instalação é feita pelo PS4, mas o repouso para o serviço de fundo do app (a fila e os próximos
+downloads param), e repouso com o GoldHEN ativo pode travar o console ao acordar. A instalação a partir do HD costuma
+levar poucos minutos: espere terminar e desligue, ou só desligue a TV.
+
+**O app baixa com o PS4 em modo repouso?**
+
+Não. Em repouso o PS4 para os programas do GoldHEN. Para baixar à noite, escolha **"Não entrar no modo de repouso"**
+em Configurações → Economia de energia, e desligue só a TV. Se entrar em repouso, nada se perde: abra o app de novo e
+o download continua de onde parou.
+
+**A página no celular parou de atualizar quando saí do app. O download travou?**
+
+Não. O PS4 congela o app quando ele sai da tela, e a página vem de dentro do app. Quem baixa é o serviço de fundo, que
+continua sozinho. Abra o app de novo e a página mostra o progresso atual.
+
+**O "Apagar o compactado" apaga o PKG?**
+
+Não. Ele apaga o **ZIP/RAR/7z depois de extrair**. O PKG fica até a instalação terminar.
+
+**Preciso ativar o GoldHEN toda vez?**
+
+Sim, depois de cada vez que o PS4 é ligado ou reiniciado, e **antes** de abrir o app. Sem ele, o serviço de fundo não
+inicia, e o app pode fechar com erro.
+
 ## Problemas? Mande o log
 Na página, abra a aba **Log** e toque em **Copiar log**. Os arquivos também ficam no PS4, em
 `/data/ps4dm/ps4dm.txt` (app) e `/data/ps4dm/daemon.txt` (serviço de fundo).
@@ -369,6 +403,7 @@ needs the app open.
 - **Updates:** from 0.16.45 on, new versions show up on your TV and on the page. On 0.16.44 or older, install the latest by hand once.
 - **Rest mode:** downloads do NOT run while the PS4 is in rest mode (it stops GoldHEN's programs). To download overnight, set *Power Saving Settings → Set Time Until PS4 Enters Rest Mode* to *Do Not Put in Rest Mode*; turning off just the TV is fine. After waking up, open the app and the download resumes.
 - **PS4 looks frozen (PS button and controller dead)?** Before a forced shutdown, plug the controller in with a **USB cable** and press PS, try another controller, or navigate with the **PS Remote Play** / **PlayStation App** on your phone. If something responds, the PS4 is alive and the problem is the controller. If nothing does, shut down and send the log (`/data/ps4dm/ps4dm.txt` and `daemon.txt`) on [Issue #6](https://github.com/kelvinries/PS4-Download-Manager/issues/6) before opening the app again.
+- **"It's downloading again" in the PS4's Downloads tab?** That's normal: the app installs the PKG through the PS4's own installer, which always shows there. It's installing the file that's already on the drive, without using the internet. Don't put the PS4 in rest mode during the install: it's quick, so wait for it to finish.
 - **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

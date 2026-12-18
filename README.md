@@ -12,9 +12,13 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 > Baseado no **[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)**, criado por
 > **[jpemendonca](https://github.com/jpemendonca)**. Créditos completos no fim desta página.
 
-> ⚠️ **Testado em:** PS4 Pro com firmware **13.04** e GoldHEN (console do autor) e firmware **14.02** (console de
-> um usuário, desde a 0.16.53). Em outras firmwares e modelos o app **ainda não foi testado**. Pode funcionar,
-> mas não há garantia.
+> ✅ **Testado e funcionando, com GoldHEN:**
+> - PS4 Pro, firmware **13.04** (console do autor);
+> - PS4 Slim, firmware **14.02** (usuário, [Issue #2](../../issues/2));
+> - PS4 Pro, firmware **14.04** (usuário, [Issue #1](../../issues/1)).
+>
+> 14.xx funciona desde a 0.16.53. Em outras firmwares e modelos o app ainda não foi testado: pode funcionar, mas
+> não há garantia.
 > Se você testar, conte o modelo, a firmware e o resultado numa [Issue](../../issues/new/choose).
 
 ## ⬇️ Baixar
@@ -59,9 +63,13 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 | Celular ou PC **na mesma rede** do PS4 | É por onde você controla o app. |
 | **Conta no TorBox** (opcional, paga) | Baixa por você de sites que bloqueiam ou que são lentos, além de torrents e magnets. |
 
-> ⚠️ **Testado em:** PS4 Pro com firmware **13.04** e GoldHEN (console do autor) e firmware **14.02** (console de
-> um usuário, desde a 0.16.53). Em outras firmwares e modelos o app **ainda não foi testado**. Pode funcionar,
-> mas não há garantia.
+> ✅ **Testado e funcionando, com GoldHEN:**
+> - PS4 Pro, firmware **13.04** (console do autor);
+> - PS4 Slim, firmware **14.02** (usuário, [Issue #2](../../issues/2));
+> - PS4 Pro, firmware **14.04** (usuário, [Issue #1](../../issues/1)).
+>
+> 14.xx funciona desde a 0.16.53. Em outras firmwares e modelos o app ainda não foi testado: pode funcionar, mas
+> não há garantia.
 > Se você testar, conte o modelo, a firmware e o resultado numa [Issue](../../issues/new/choose).
 
 ## Como funciona
@@ -279,7 +287,7 @@ needs the app open.
   **GoldHEN → Debug Settings → Package Installer**. Open the app and browse to the address shown on the TV.
 - **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
   queue and settings stay.
-- **Tested on** a PS4 Pro with firmware 13.04 and GoldHEN (the author's console) and on firmware 14.02 (a user's console, since 0.16.53). Other firmwares and models are untested.
+- **Tested and working (GoldHEN):** PS4 Pro 13.04 (author), PS4 Slim 14.02 and PS4 Pro 14.04 (users). 14.xx works since 0.16.53. Other firmwares and models are untested.
 - **Updates:** from 0.16.45 on, new versions show up on your TV and on the page. On 0.16.44 or older, install the latest by hand once.
 - **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).

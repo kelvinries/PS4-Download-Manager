@@ -196,8 +196,9 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 
 > 🧪 **Deu erro? Teste o link antes de reportar.** Muitas falhas são do link, não do app. Abra o **mesmo link** no
 > navegador do PC ou do celular:
-> - **O arquivo começou a baixar** (ou o botão leva ao arquivo): o link está bom. Se falha só no app, mande o log
->   na [Issue #6](https://github.com/kelvinries/PS4-Download-Manager/issues/6).
+> - **O arquivo começou a baixar** (ou o botão leva ao arquivo): o link está bom. **Cancele o download no
+>   navegador**: era só para testar, senão o arquivo inteiro vai para o PC ou o celular. Se falha só no app, mande o
+>   log na [Issue #6](https://github.com/kelvinries/PS4-Download-Manager/issues/6).
 > - **"Arquivo não encontrado", "removido", "expirado", erro 404** ou limite de downloads: **o link está quebrado**.
 >   O app não tem como baixar; procure outro link.
 > - **Pediu captcha:** o app não passa por ele. Use o TorBox, a extensão do PC ou o link final.
@@ -338,7 +339,8 @@ continua sozinho. Abra o app de novo e a página mostra o progresso atual.
 
 **Deu erro no download. O problema é o app ou o link?**
 
-Teste o **mesmo link** no navegador do PC ou do celular. Se o arquivo baixa ali, o link está bom: mande o log. Se
+Teste o **mesmo link** no navegador do PC ou do celular. Se o arquivo começa a baixar ali, o link está bom: **cancele
+o download no navegador** (era só para testar) e mande o log. Se
 aparece "arquivo não encontrado", "removido", "expirado", erro 404 ou limite de downloads, **o link está quebrado** e
 o app não tem como baixar. Veja os detalhes em "Links diretos e indiretos".
 
@@ -434,7 +436,7 @@ needs the app open.
 - **Rest mode:** downloads do NOT run while the PS4 is in rest mode (it stops GoldHEN's programs). To download overnight, set *Power Saving Settings → Set Time Until PS4 Enters Rest Mode* to *Do Not Put in Rest Mode*; turning off just the TV is fine. After waking up, open the app and the download resumes.
 - **PS4 looks frozen (PS button and controller dead)?** Before a forced shutdown, plug the controller in with a **USB cable** and press PS, try another controller, or navigate with the **PS Remote Play** / **PlayStation App** on your phone. If something responds, the PS4 is alive and the problem is the controller. If nothing does, shut down and send the log (`/data/ps4dm/ps4dm.txt` and `daemon.txt`) on [Issue #6](https://github.com/kelvinries/PS4-Download-Manager/issues/6) before opening the app again.
 - **"It's downloading again" in the PS4's Downloads tab?** That's normal: the app installs the PKG through the PS4's own installer, which always shows there. It's installing the file that's already on the drive, without using the internet. Don't put the PS4 in rest mode during the install: it's quick, so wait for it to finish.
-- **Download failed? Test the link first.** Open the same link in your PC or phone browser. If the file downloads there, the link is fine: send us the log. If you see "file not found", "removed", "expired", a 404 or a download limit, the link is broken and the app can't download it. Page links (VikingFile, MediaFire, 1fichier, Mega, Google Drive...) are handled by the app on known sites; for others, use TorBox, the PC browser extension or paste the final link.
+- **Download failed? Test the link first.** Open the same link in your PC or phone browser. If the file starts downloading there, the link is fine: cancel that download (it was just a test) and send us the log. If you see "file not found", "removed", "expired", a 404 or a download limit, the link is broken and the app can't download it. Page links (VikingFile, MediaFire, 1fichier, Mega, Google Drive...) are handled by the app on known sites; for others, use TorBox, the PC browser extension or paste the final link.
 - **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

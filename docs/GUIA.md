@@ -233,7 +233,7 @@ Muitas falhas são do link, não do app. Abra o **mesmo link** no navegador do P
 
 | O que acontece no navegador | O que quer dizer |
 |---|---|
-| O arquivo começa a baixar (ou o botão leva ao arquivo) | O link está bom. Se falha só no app, mande o log (seção 21). |
+| O arquivo começa a baixar (ou o botão leva ao arquivo) | O link está bom. **Cancele o download no navegador** (era só para testar, senão o arquivo inteiro vai para o PC ou o celular). Se falha só no app, mande o log (seção 21). |
 | "Arquivo não encontrado", "removido", "expirado", erro 404 | **O link está quebrado.** O app não tem como baixar: procure outro link. |
 | "Limite de downloads atingido" | O site bloqueou por hoje. Espere, ou use o TorBox. |
 | Pede captcha ou "verificação de robô" | O app não passa por ele. Use o TorBox, a extensão do PC ou o link final. |
@@ -474,7 +474,8 @@ continua sozinho. Abra o app de novo e a página mostra o progresso atual.
 
 **Deu erro no download. O problema é o app ou o link?**
 
-Teste o **mesmo link** no navegador do PC ou do celular. Se o arquivo baixa ali, o link está bom: mande o log. Se
+Teste o **mesmo link** no navegador do PC ou do celular. Se o arquivo começa a baixar ali, o link está bom: **cancele
+o download no navegador** (era só para testar) e mande o log. Se
 aparece "arquivo não encontrado", "removido", "expirado", erro 404 ou limite de downloads, **o link está quebrado** e
 o app não tem como baixar. Veja os detalhes em "Links diretos e indiretos".
 

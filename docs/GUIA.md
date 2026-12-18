@@ -363,6 +363,9 @@ Para sites difíceis, você passa pelo site no PC e a extensão entrega o link f
 6. Agora, no site, clique em baixar normalmente: a extensão cancela o download no PC e manda o link
    ao PS4. Também dá para clicar com o botão direito num link → **Enviar link para o PS4**.
 
+> **Se o PS4 não responder** (app fechado, outra rede), o download fica **pausado no PC** e a extensão avisa.
+> Abra o app no PS4 e tente de novo, ou retome no navegador se quiser baixar no PC mesmo (extensão 1.1.0).
+>
 > Links que só valem uma vez podem falhar, porque o navegador já os usou.
 
 ---

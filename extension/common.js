@@ -4,6 +4,11 @@ const PT = /^pt/i.test(navigator.language || "");
 const TXT = {
   sent: PT ? "Enviado ao PS4" : "Sent to the PS4",
   failed: PT ? "Não foi possível enviar ao PS4" : "Could not send it to the PS4",
+  /* 1.1.0: a download that could not go to the PS4 waits, paused, instead of filling the PC */
+  paused: PT ? "O download ficou pausado no PC. Abra o app no PS4 e tente de novo, ou retome no navegador para baixar aqui."
+             : "The download is paused on the PC. Open the app on the PS4 and try again, or resume it in the browser to download here.",
+  cancelled: PT ? "O download foi cancelado no PC. Abra o app no PS4 e tente de novo."
+                : "The download was cancelled on the PC. Open the app on the PS4 and try again.",
   menu: PT ? "Enviar link para o PS4" : "Send link to the PS4",
   on: PT ? "Modo PS4 ligado: os downloads vão para o PS4" : "PS4 mode on: downloads go to the PS4",
   off: PT ? "Modo PS4 desligado: os downloads ficam neste computador" : "PS4 mode off: downloads stay on this computer",

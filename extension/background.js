@@ -33,11 +33,19 @@ chrome.downloads.onCreated.addListener(async function (item) {
   const url = item.finalUrl || item.url;
   if (!/^https?:/i.test(url)) return; /* blob:, data:, file: stay here */
   sentIds.add(item.id);
+  /* 1.1.0: paused right away, so nothing piles up on the PC while the PS4 answers (or doesn't) */
+  const paused = await new Promise(function (ok) {
+    chrome.downloads.pause(item.id, function () { ok(!chrome.runtime.lastError); });
+  });
   try {
     await sendToPs4(url, item.referrer || "");
     chrome.downloads.cancel(item.id, function () { chrome.downloads.erase({ id: item.id }); });
     say(TXT.sent, url);
   } catch (e) {
-    say(TXT.failed, e.message); /* the download goes on here */
+    if (paused) say(TXT.failed, e.message + " " + TXT.paused); /* waits on the PC: resume it there if wanted */
+    else { /* the site does not let it pause: it would download whole here */
+      chrome.downloads.cancel(item.id);
+      say(TXT.failed, e.message + " " + TXT.cancelled);
+    }
   }
 });

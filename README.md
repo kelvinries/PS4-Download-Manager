@@ -123,6 +123,14 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 > - **Se entrou em repouso, nada se perde:** acorde o PS4, ative o GoldHEN e abra o app. O download continua de
 >   onde parou, se o link ainda valer.
 
+> 🎮 **O PS4 parece travado (botão PS e controle não respondem)?** Antes de desligar na força, faça este teste rápido.
+> Ele mostra se o problema é o PS4 ou só o controle:
+> 1. Ligue o controle no **cabo USB** e aperte o botão PS. Se puder, teste **outro controle**.
+> 2. No celular, tente navegar pelo app **PS Remote Play** ou **PlayStation App**.
+> 3. Se nada responder, aí sim desligue. Antes de abrir o app de novo, pegue o log (`/data/ps4dm/ps4dm.txt` e
+>    `daemon.txt`, pelo FTP) e mande na [Issue #6](https://github.com/kelvinries/PS4-Download-Manager/issues/6),
+>    contando o resultado do teste.
+
 ## Requisitos
 
 | O quê | Por quê |
@@ -360,6 +368,7 @@ needs the app open.
 - **Tested and working (GoldHEN):** firmware 9.00 (user), PS4 Pro 13.04 (author), PS4 Slim 14.02 and PS4 Pro 14.04 (users). 14.xx works since 0.16.53. Other firmwares and models are untested.
 - **Updates:** from 0.16.45 on, new versions show up on your TV and on the page. On 0.16.44 or older, install the latest by hand once.
 - **Rest mode:** downloads do NOT run while the PS4 is in rest mode (it stops GoldHEN's programs). To download overnight, set *Power Saving Settings → Set Time Until PS4 Enters Rest Mode* to *Do Not Put in Rest Mode*; turning off just the TV is fine. After waking up, open the app and the download resumes.
+- **PS4 looks frozen (PS button and controller dead)?** Before a forced shutdown, plug the controller in with a **USB cable** and press PS, try another controller, or navigate with the **PS Remote Play** / **PlayStation App** on your phone. If something responds, the PS4 is alive and the problem is the controller. If nothing does, shut down and send the log (`/data/ps4dm/ps4dm.txt` and `daemon.txt`) on [Issue #6](https://github.com/kelvinries/PS4-Download-Manager/issues/6) before opening the app again.
 - **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

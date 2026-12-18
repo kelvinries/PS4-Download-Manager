@@ -13,6 +13,7 @@ arquivos compactados e instala os PKGs de dentro, sozinho.
 > **[jpemendonca](https://github.com/jpemendonca)**. Créditos completos no fim desta página.
 
 > ✅ **Testado e funcionando, com GoldHEN:**
+> - firmware **9.00** (usuário);
 > - PS4 Pro, firmware **13.04** (console do autor);
 > - PS4 Slim, firmware **14.02** (usuário, [Issue #2](../../issues/2));
 > - PS4 Pro, firmware **14.04** (usuário, [Issue #1](../../issues/1)).
@@ -125,6 +126,7 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 | **Conta no TorBox** (opcional, paga) | Baixa por você de sites que bloqueiam ou que são lentos, além de torrents e magnets. |
 
 > ✅ **Testado e funcionando, com GoldHEN:**
+> - firmware **9.00** (usuário);
 > - PS4 Pro, firmware **13.04** (console do autor);
 > - PS4 Slim, firmware **14.02** (usuário, [Issue #2](../../issues/2));
 > - PS4 Pro, firmware **14.04** (usuário, [Issue #1](../../issues/1)).
@@ -348,7 +350,7 @@ needs the app open.
   **GoldHEN → Debug Settings → Package Installer**. Open the app and browse to the address shown on the TV.
 - **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
   queue and settings stay.
-- **Tested and working (GoldHEN):** PS4 Pro 13.04 (author), PS4 Slim 14.02 and PS4 Pro 14.04 (users). 14.xx works since 0.16.53. Other firmwares and models are untested.
+- **Tested and working (GoldHEN):** firmware 9.00 (user), PS4 Pro 13.04 (author), PS4 Slim 14.02 and PS4 Pro 14.04 (users). 14.xx works since 0.16.53. Other firmwares and models are untested.
 - **Updates:** from 0.16.45 on, new versions show up on your TV and on the page. On 0.16.44 or older, install the latest by hand once.
 - **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).

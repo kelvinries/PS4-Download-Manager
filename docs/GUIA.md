@@ -55,7 +55,7 @@ aberto: ela fica dentro do app, então com ele fechado não abre. Abra o app de 
 
 ## 2. O que você precisa
 
-- [ ] **PS4 com GoldHEN.** Testado e funcionando no PS4 Pro 13.04, no PS4 Slim 14.02 e no PS4 Pro 14.04.
+- [ ] **PS4 com GoldHEN.** Testado e funcionando na 9.00, no PS4 Pro 13.04, no PS4 Slim 14.02 e no PS4 Pro 14.04.
       Outras versões com GoldHEN devem funcionar, mas ainda não foram confirmadas.
 - [ ] **Celular ou PC na mesma rede Wi‑Fi/cabo** do PS4.
 - [ ] **O arquivo do app:** `PS4DM-0.16.53.pkg`.

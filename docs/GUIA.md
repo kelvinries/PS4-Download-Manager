@@ -403,6 +403,7 @@ Se aparecer **"A atualização do PS4DM falhou. Instale ... pelo Package Install
 | **O PS4 não responde.** | Confira se o PS4 está ligado, com o app aberto, e se o celular está **na mesma rede**. Confira o endereço na TV. |
 | A página não abre pelo QR code | Digite o endereço à mão. Alguns celulares bloqueiam endereço `http://` local na câmera. |
 | **Código errado.** | O código muda a cada abertura do app; use o que está na TV agora. |
+| **O download parou durante a noite.** | Provavelmente o PS4 entrou em **modo repouso**: em repouso o app não baixa. Acorde o PS4, ative o GoldHEN e abra o app: o download continua de onde parou. Para não acontecer de novo: **Configurações → Economia de energia → Definir tempo até o PS4 entrar no modo de repouso → "Não entrar no modo de repouso"**. Pode desligar só a TV. |
 | Downloads não andam com o app fechado | O serviço de fundo não subiu. Confira o **PayLoader Server** (seção 3), depois feche e abra o app de novo. |
 | **Este link abre uma página, não o arquivo.** | Veja a seção 11. |
 | **🔒 Este arquivo tem senha.** | Seção 10. |

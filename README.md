@@ -116,6 +116,13 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 - **para ver e controlar pelo celular ou PC, o app precisa estar aberto.** A página fica dentro do app: com ele
   fechado, ela não abre. Quando você abrir o app de novo, a página mostra tudo do jeito que está.
 
+> 😴 **Modo repouso: o app não baixa com o PS4 em repouso.** Em repouso, o PS4 para os programas do GoldHEN,
+> inclusive o serviço de fundo. A opção "Permanecer conectado à internet" só vale para a PlayStation Store.
+> - **Para baixar à noite:** em **Configurações → Economia de energia → Definir tempo até o PS4 entrar no modo de
+>   repouso**, escolha **"Não entrar no modo de repouso"**. Pode desligar só a TV: o PS4 continua baixando.
+> - **Se entrou em repouso, nada se perde:** acorde o PS4, ative o GoldHEN e abra o app. O download continua de
+>   onde parou, se o link ainda valer.
+
 ## Requisitos
 
 | O quê | Por quê |
@@ -352,6 +359,7 @@ needs the app open.
   queue and settings stay.
 - **Tested and working (GoldHEN):** firmware 9.00 (user), PS4 Pro 13.04 (author), PS4 Slim 14.02 and PS4 Pro 14.04 (users). 14.xx works since 0.16.53. Other firmwares and models are untested.
 - **Updates:** from 0.16.45 on, new versions show up on your TV and on the page. On 0.16.44 or older, install the latest by hand once.
+- **Rest mode:** downloads do NOT run while the PS4 is in rest mode (it stops GoldHEN's programs). To download overnight, set *Power Saving Settings → Set Time Until PS4 Enters Rest Mode* to *Do Not Put in Rest Mode*; turning off just the TV is fine. After waking up, open the app and the download resumes.
 - **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
   GPL-3.0.

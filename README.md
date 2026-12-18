@@ -36,13 +36,74 @@ Versão atual: **0.16.53**.
 
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
 
-## Em poucas palavras
+## 🚀 Começar do zero: escolha o seu caminho
 
-1. Ative o GoldHEN no PS4 e instale o `PS4DM-<versão>.pkg` (veja "Atualizar o app" abaixo).
-2. Abra o app. A TV mostra um **QR code**, o endereço (`http://<IP do PS4>:8130`) e um **código de 4 dígitos**.
-3. No celular ou PC, abra o endereço, digite o código, cole o link e toque em **Baixar**.
-4. Pode jogar enquanto baixa: o download, a extração e a instalação continuam mesmo com o app fechado, porque um
-   serviço de fundo (o *daemon*) faz o trabalho. Só a página do celular ou PC precisa do app aberto.
+Os dois caminhos chegam no mesmo lugar. Siga **só o seu**, do começo ao fim.
+
+- 🖥️ **[Tenho PC](#tenho-pc)**: você baixa e instala tudo pelo computador.
+- 📱 **[Só celular](#so-celular)**: você não tem PC, ou prefere fazer tudo pelo celular.
+
+**Antes, nos dois caminhos (uma vez só):**
+1. Ative o **GoldHEN** no PS4, do jeito que você já usa.
+2. No PS4, abra **GoldHEN → Debug Settings → Server Settings** e ligue o **PayLoader Server** (porta **9090**).
+   Ligue também o **FTP Server** (porta **2121**) se for usar FTP.
+
+<a id="tenho-pc"></a>
+
+### 🖥️ Tenho PC
+
+**1. Baixe o app no PC:** **[PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg)**
+
+**2. Leve o arquivo para o PS4,** de um destes jeitos:
+- **Pendrive** (formatado em exFAT ou FAT32): copie o `PS4DM.pkg` para a **raiz** do pendrive, fora de qualquer
+  pasta, e ligue o pendrive no PS4.
+- **FTP** (sem pendrive): num programa de FTP, como o FileZilla, conecte em `IP-do-PS4`, porta **2121**, e envie
+  o `PS4DM.pkg` para a pasta **`/data/pkg`**.
+
+**3. Instale:** no PS4, **GoldHEN → Debug Settings → Package Installer** → escolha o `PS4DM.pkg`. O ícone
+**PS4 Download Manager** aparece na tela inicial.
+
+**4. Abra o app.** A TV mostra o **endereço** (por exemplo `http://192.168.1.80:8130`) e um **código de 4
+dígitos**.
+
+**5. No PC,** digite esse endereço no navegador, digite o código e pronto: cole um link e clique em **Baixar**.
+
+**Extras do PC:**
+- **Extensão do navegador:** manda para o PS4 os links dos sites que você abre no PC
+  ([Guia, seção 16](docs/GUIA.md#16-extensão-para-o-navegador-do-pc)).
+- **Enviar arquivos do PC para o PS4** pela própria página, sem FTP
+  ([Guia, seção 15](docs/GUIA.md#15-enviar-arquivos-do-pc-ou-celular)).
+
+<a id="so-celular"></a>
+
+### 📱 Só celular
+
+**1. Baixe o app no celular:** **[PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg)**
+
+**2. Leve o arquivo para o PS4,** de um destes jeitos:
+- **Pendrive com adaptador OTG** (formatado em exFAT ou FAT32): ligue o pendrive no celular, copie o `PS4DM.pkg`
+  para a **raiz** dele, fora de qualquer pasta, e depois ligue o pendrive no PS4.
+- **App de FTP no celular** (sem pendrive): conecte em `IP-do-PS4`, porta **2121**, e envie o `PS4DM.pkg` para a
+  pasta **`/data/pkg`**.
+
+> O navegador do PS4 não salva arquivos, então o pkg precisa chegar por um desses dois jeitos. É só na primeira
+> vez: depois, as atualizações chegam sozinhas pelo aviso na TV.
+
+**3. Instale:** no PS4, **GoldHEN → Debug Settings → Package Installer** → escolha o `PS4DM.pkg`. O ícone
+**PS4 Download Manager** aparece na tela inicial.
+
+**4. Abra o app.** A TV mostra um **QR code** e um **código de 4 dígitos**.
+
+**5. No celular,** aponte a câmera para o QR code, toque no link, digite o código e pronto: cole um link e toque
+em **Baixar**.
+
+> **Dica:** o celular precisa estar no **mesmo Wi‑Fi** do PS4, não nos dados móveis.
+
+---
+
+**Nos dois caminhos:** depois de mandar o download, pode apertar o botão PS e jogar. O download, a extração e a
+instalação continuam sozinhos (veja abaixo). O passo a passo com mais detalhes está no
+**[Guia completo](docs/GUIA.md)**.
 
 ## 🎮 Jogue enquanto baixa
 

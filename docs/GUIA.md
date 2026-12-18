@@ -219,6 +219,31 @@ Alguns sites (1fichier e outros) protegem o arquivo com uma senha, que costuma v
 
 ## 11. Sites que abrem uma página
 
+### Links diretos e indiretos
+
+- **Link direto:** aponta para o **próprio arquivo**. No navegador, o download começa na hora, sem página nenhuma.
+  Costuma terminar em `.pkg`, `.zip`, `.rar` ou `.7z`. Exemplo: o link fixo do próprio app,
+  `https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg`.
+- **Link indireto:** abre uma **página** antes do arquivo, com botão, contagem, anúncios ou captcha. Exemplos:
+  **VikingFile, MediaFire, 1fichier, Mega, Google Drive, AkiraBox e FileKeeper**.
+
+### Deu erro? Teste o link antes
+
+Muitas falhas são do link, não do app. Abra o **mesmo link** no navegador do PC ou do celular:
+
+| O que acontece no navegador | O que quer dizer |
+|---|---|
+| O arquivo começa a baixar (ou o botão leva ao arquivo) | O link está bom. Se falha só no app, mande o log (seção 21). |
+| "Arquivo não encontrado", "removido", "expirado", erro 404 | **O link está quebrado.** O app não tem como baixar: procure outro link. |
+| "Limite de downloads atingido" | O site bloqueou por hoje. Espere, ou use o TorBox. |
+| Pede captcha ou "verificação de robô" | O app não passa por ele. Use o TorBox, a extensão do PC ou o link final. |
+
+> **Links finais expiram.** O link que você copia depois de passar pela página vale por pouco tempo, e alguns sites o
+> prendem ao aparelho que abriu a página. Cole no app logo depois de copiar. Se der "HTTP 403", tente pelo TorBox
+> ou pela extensão do PC.
+
+### Como o app lida com links indiretos
+
 Muitos sites não entregam o arquivo direto: mostram uma página com botão, contagem ou anúncios. O app
 tenta, nesta ordem:
 
@@ -446,6 +471,12 @@ o download continua de onde parou.
 
 Não. O PS4 congela o app quando ele sai da tela, e a página vem de dentro do app. Quem baixa é o serviço de fundo, que
 continua sozinho. Abra o app de novo e a página mostra o progresso atual.
+
+**Deu erro no download. O problema é o app ou o link?**
+
+Teste o **mesmo link** no navegador do PC ou do celular. Se o arquivo baixa ali, o link está bom: mande o log. Se
+aparece "arquivo não encontrado", "removido", "expirado", erro 404 ou limite de downloads, **o link está quebrado** e
+o app não tem como baixar. Veja os detalhes em "Links diretos e indiretos".
 
 **O "Apagar o compactado" apaga o PKG?**
 

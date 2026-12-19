@@ -43,8 +43,8 @@ dígitos**.
 **5. No PC,** digite esse endereço no navegador, digite o código e pronto: cole um link e clique em **Baixar**.
 
 **Extras do PC:**
-- **Extensão do navegador:** manda para o PS4 os links dos sites que você abre no PC
-  ([Guia, seção 16](docs/GUIA.md#16-extensão-para-o-navegador-do-pc)).
+- **Extensão do navegador:** manda para o PS4 os links dos sites que você abre no PC. Baixe o
+  [PS4DM-extensao-1.1.0.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/download/v0.16.54/PS4DM-extensao-1.1.0.zip) ([como instalar: Guia, seção 16](docs/GUIA.md#16-extensão-para-o-navegador-do-pc)).
 - **Enviar arquivos do PC para o PS4** pela própria página, sem FTP
   ([Guia, seção 15](docs/GUIA.md#15-enviar-arquivos-do-pc-ou-celular)).
 

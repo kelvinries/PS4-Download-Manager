@@ -370,10 +370,15 @@ Depois, é só instalar ou extrair pela aba **Arquivos** ou pela aba **Instalar 
 
 Para sites difíceis, você passa pelo site no PC e a extensão entrega o link final ao PS4.
 
-1. No Chrome, Edge ou Brave, abra `chrome://extensions`.
-2. Ligue o **Modo do desenvolvedor**.
-3. Toque em **Carregar sem compactação** e escolha a pasta `extension/` do projeto.
-4. Clique no ícone da extensão → **Configurar**: ponha o endereço do PS4, o código da TV e a pasta.
+1. Baixe o **[PS4DM-extensao-1.1.0.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/download/v0.16.54/PS4DM-extensao-1.1.0.zip)** (também está na
+   [página da versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)) e **descompacte**: vai
+   aparecer a pasta `PS4DM-extensao`. Guarde-a num lugar fixo (não apague depois: o navegador usa essa pasta).
+2. No Chrome, Edge ou Brave, abra `chrome://extensions` (no Edge: `edge://extensions`) e ligue o
+   **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** e escolha a pasta `PS4DM-extensao`. Fixe o ícone da extensão na barra
+   (ícone de quebra-cabeça → alfinete).
+4. Clique no ícone da extensão → **Configurar**: ponha o endereço do PS4 (o que aparece na TV, ex.:
+   `192.168.0.50:8130`), o código da TV e a pasta. Em **Conexões**, deixe **0** (usa a caixinha Conexões do app).
 5. Ligue o **Modo PS4**.
 6. Agora, no site, clique em baixar normalmente: a extensão cancela o download no PC e manda o link
    ao PS4. Também dá para clicar com o botão direito num link → **Enviar link para o PS4**.
@@ -381,9 +386,9 @@ Para sites difíceis, você passa pelo site no PC e a extensão entrega o link f
 > **Se o PS4 não responder** (app fechado, outra rede), o download fica **pausado no PC** e a extensão avisa.
 > Abra o app no PS4 e tente de novo, ou retome no navegador se quiser baixar no PC mesmo (extensão 1.1.0).
 
-**Atualizar a extensão** (por exemplo, da 1.0 para a 1.1.0): baixe a pasta `extension/` nova do repositório, troque
-a pasta antiga por ela (no mesmo lugar) e, em `chrome://extensions`, clique em **Recarregar** (a setinha circular)
-no cartão da extensão. As configurações continuam. A versão aparece no cartão da extensão.
+**Atualizar a extensão** (por exemplo, da 1.0 para a 1.1.0): baixe o zip novo (link no passo 1), descompacte e
+troque os arquivos da pasta antiga pelos novos (no mesmo lugar). Depois, em `chrome://extensions`, clique em
+**Recarregar** (a setinha circular) no cartão da extensão. As configurações continuam. A versão aparece no cartão da extensão.
 >
 > Links que só valem uma vez podem falhar, porque o navegador já os usou.
 

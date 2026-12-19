@@ -1,0 +1,156 @@
+name: "🧪 Relatório de teste / Test report"
+description: "Para os testadores da versão PS4DM Teste / For PS4DM Teste testers"
+title: "[Teste] "
+labels: ["teste"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por testar! Marque o resultado de cada tarefa. As tarefas estão explicadas nas [notas da versão de teste](https://github.com/kelvinries/PS4-Download-Manager/releases). Pode deixar em "Não testei" o que não deu para fazer.
+        Thanks for testing! Mark the result of each task. The tasks are explained in the [test build notes](https://github.com/kelvinries/PS4-Download-Manager/releases). Leave "Didn't test" on what you couldn't do.
+
+        > 🔒 Não cole IP, chaves (TorBox, Real-Debrid), senhas nem links particulares. / Don't paste your IP, keys, passwords or private links.
+  - type: input
+    id: version
+    attributes:
+      label: "Versão do Teste / Test version"
+      description: "Aparece no topo da página do app / Shown at the top of the app's page"
+      placeholder: "0.0.63"
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: "Modelo do PS4 / PS4 model"
+      options: ["Fat", "Slim", "Pro"]
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: "Firmware e GoldHEN / Firmware and GoldHEN"
+      placeholder: "9.00, GoldHEN 2.4b18"
+    validations:
+      required: true
+  - type: dropdown
+    id: net
+    attributes:
+      label: "Internet"
+      options: ["Cabo / Cable", "Wi-Fi 5 GHz", "Wi-Fi 2.4 GHz", "Não sei / Don't know"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t1
+    attributes:
+      label: "1. Atualização pela TV / TV update"
+      description: "Reiniciei o PS4 e aceitei o aviso da TV: a troca para a nova versão deu certo? / I restarted the PS4 and accepted the TV notice: did the swap to the new version work?"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: dropdown
+    id: t2
+    attributes:
+      label: "2. Criptografia pelo processador / CPU encryption"
+      description: "Abri o app, esperei 5 s e o ps4dm.txt tem `cpu check: HTTPS decryption by the CPU's AES-NI/PCLMUL`? (Se diz `in software`, marque ❌.) / Opened the app, waited 5 s: does ps4dm.txt say `... by the CPU's AES-NI/PCLMUL`? (If it says `in software`, mark ❌.)"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: dropdown
+    id: t3
+    attributes:
+      label: "3. Velocidade e jogo aberto / Speed and open game"
+      description: "Baixei um arquivo grande por HTTPS, e com um jogo aberto o jogo ficou normal? / Downloaded a big HTTPS file, and with a game open was the game normal?"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: dropdown
+    id: t4
+    attributes:
+      label: "4. Pendrive/HD com mais de 20 GB / USB drive over 20 GB"
+      description: "A velocidade se manteve até o fim? / Did the speed hold to the end?"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: dropdown
+    id: t5
+    attributes:
+      label: "5. Conexões / Connections"
+      description: "Com 2 ou 3 downloads, as conexões foram divididas, e o botão \"Conexões\" do cartão mudou o número? / With 2 or 3 downloads, were connections shared, and did the card's \"Connections\" button change the number?"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: dropdown
+    id: t6
+    attributes:
+      label: "6. Pausar e continuar / Pause and resume"
+      description: "Continuou de onde parou? (daemon.txt: `the file's link still works`) / Did it go on from where it stopped? (daemon.txt: `the file's link still works`)"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: dropdown
+    id: t7
+    attributes:
+      label: "7. Teste automático do link / Link check"
+      description: "Colei um link bom, um quebrado e um de página: o resultado bateu? / Pasted a good, a broken and a page link: was the result right?"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: dropdown
+    id: t8
+    attributes:
+      label: "8. Idioma / Language"
+      description: "Troquei PT/EN na página: a TV e as mensagens mudaram juntas? / Switched PT/EN on the page: did the TV and messages change too?"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: dropdown
+    id: t9
+    attributes:
+      label: "9. Segundo plano / Background"
+      description: "Com o app minimizado no PS4, a página no celular mostrou o aviso de segundo plano? / With the app minimized on the PS4, did the phone page show the background notice?"
+      options:
+        - "✅ Funcionou / Worked"
+        - "❌ Não funcionou / Didn't work"
+        - "⏭️ Não testei / Didn't test"
+    validations:
+      required: true
+  - type: input
+    id: speed
+    attributes:
+      label: "Velocidade que você viu / Speed you saw"
+      placeholder: "ex.: 35 MB/s (oficial: 20 MB/s)"
+  - type: textarea
+    id: notes
+    attributes:
+      label: "O que não funcionou ou estranhou / What didn't work or looked odd"
+      description: "Diga o número da tarefa e o que aconteceu / Give the task number and what happened"
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Logs (ps4dm.txt e daemon.txt)"
+      description: "Da pasta /data/ps4dm/ pelo FTP do GoldHEN (porta 2121), ou página do app → Log → Copiar log. Pode arrastar os arquivos para cá. / From /data/ps4dm/ via GoldHEN FTP (port 2121), or the app's page → Log → Copy log. You can drag the files here."
+      render: text

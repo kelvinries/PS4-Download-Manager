@@ -70,13 +70,15 @@ cpu check: HTTPS decryption by the CPU's AES-NI/PCLMUL instructions (same answer
 ### 3. Como pegar os dados
 
 #### Jeito fácil: pela página do app (sem instalar nada)
-1. Abra o **PS4DM Teste** no PS4 e espere uns **10 segundos**.
+1. Abra o **PS4DM Teste** no PS4 e espere uns **10 segundos** (só na primeira vez).
 2. No celular ou no PC, abra o endereço que aparece na TV (algo como `http://192.168.x.x:8130`).
 3. Lá embaixo na página, toque em **Log**.
 4. Toque em **Copiar log**.
 5. Cole num **[pastebin.com](https://pastebin.com)**, toque em *Create New Paste* e me mande o link. Também pode colar direto no formulário do GitHub.
 
-> ⏱️ **Faça isso logo depois de abrir o app.** A aba Log mostra só a parte mais recente do log, e as linhas do `cpu check` são escritas na abertura. Depois de algumas horas elas saem da tela. Se não achar, **feche e abra o app de novo** e copie em seguida.
+> 📌 **Desde a 0.0.64**, a aba Log mostra sempre, **no topo**, uma caixa "Este PS4" com a versão e as duas linhas do `cpu check`. O "Copiar log" leva essa caixa junto, a qualquer hora.
+>
+> ⏱️ **Na 0.0.63 ou mais antiga**, copie **logo depois de abrir o app**: a aba mostra só a parte mais recente do log, e as linhas do `cpu check` saem dela depois de algumas horas. Se não achar, feche e abra o app de novo.
 
 #### Jeito completo: pelo FTP (quando algo deu errado)
 A aba Log mostra só o log do app. Downloads, instalações e atualizações ficam no log do **serviço de fundo** (`daemon.txt`), que só sai pelo FTP:
@@ -182,13 +184,15 @@ cpu check: HTTPS decryption by the CPU's AES-NI/PCLMUL instructions (same answer
 ### 3. How to get the data
 
 #### Easy way: from the app's page (nothing to install)
-1. Open **PS4DM Teste** on the PS4 and wait about **10 seconds**.
+1. Open **PS4DM Teste** on the PS4 and wait about **10 seconds** (only the first time).
 2. On your phone or PC, open the address shown on the TV (something like `http://192.168.x.x:8130`).
 3. At the bottom of the page, tap **Log**.
 4. Tap **Copy log**.
 5. Paste it on **[pastebin.com](https://pastebin.com)**, tap *Create New Paste* and send me the link. You can also paste it straight into the GitHub form.
 
-> ⏱️ **Do this right after opening the app.** The Log tab shows only the most recent part of the log, and the `cpu check` lines are written on start. After a few hours they scroll out. If you can't find them, **close and reopen the app** and copy right away.
+> 📌 **Since 0.0.64**, the Log tab always shows a "This PS4" box **at the top** with the version and both `cpu check` lines. "Copy log" takes that box along, at any time.
+>
+> ⏱️ **On 0.0.63 or older**, copy **right after opening the app**: the tab shows only the most recent part of the log, and the `cpu check` lines scroll out after a few hours. If you can't find them, close and reopen the app.
 
 #### Full way: over FTP (when something went wrong)
 The Log tab shows only the app's log. Downloads, installs and updates are in the **background service's** log (`daemon.txt`), which only comes out over FTP:

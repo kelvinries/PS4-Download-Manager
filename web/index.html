@@ -490,6 +490,8 @@ footer .support-foot { color: #f9a8d4; }
 #upd-card .notes ul, #upd-card .notes ol { margin: .3em 0; padding-left: 1.4em; }
 #upd-card .notes li { margin: .2em 0; }
 #upd-card .notes code { background: var(--surface-soft); padding: 0 4px; border-radius: 4px; }
+.banner.dm { background: #3a0f0f; color: #ffb3b3; text-align: left; }
+.banner.dm small { opacity: .75; font-family: monospace; }
 .banner { background: #3a2a05; color: #ffd98a; padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: .92em; }
 </style>
 </head>
@@ -528,6 +530,8 @@ footer .support-foot { color: #f9a8d4; }
     </div>
   </div>
 </header>
+<div class="banner" id="bg-banner" hidden role="status"><span id="bg-text"></span></div>
+<div class="banner dm" id="dm-banner" hidden role="alert"><span><b id="dm-head"></b> <span id="dm-text"></span> <small id="dm-detail"></small></span></div>
 <main>
   <div class="card" id="upd-card" hidden></div>
   <div class="card" id="job" hidden>
@@ -552,6 +556,8 @@ footer .support-foot { color: #f9a8d4; }
           <label for="url" data-t="link"></label>
           <textarea id="url" rows="1" spellcheck="false" autocomplete="off" placeholder="https://vik1ngf1le.online/f/xxxxxx"></textarea>
           <p class="hint" id="multi-hint" hidden></p>
+          <p class="msg" id="lc-msg" hidden role="status"></p>
+          <p class="hint" id="lc-direct" hidden></p>
           <p class="msg bad" id="akira-hint" data-t="akira_downloads" hidden></p>
           <label class="check" id="use-tb-row" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
           <p class="hint" id="tb-auto" data-t="tb_auto" hidden></p>
@@ -561,7 +567,7 @@ footer .support-foot { color: #f9a8d4; }
           <div class="row" style="margin-top:6px">
             <div class="grow">
               <label for="conns" data-t="connections"></label>
-              <select id="conns"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option selected>32</option><option>64</option></select>
+              <select id="conns"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select>
             </div>
             <div class="grow">
               <label for="limit" data-t="limit"></label>
@@ -609,13 +615,16 @@ footer .support-foot { color: #f9a8d4; }
           <div id="dl-clear-row"></div>
           <div id="tb-list"></div>
           <div id="dl-list"></div>
+          <div id="tb-failed"></div>
         </div>
         <div class="card">
           <h2 data-t="history"></h2>
+          <div id="history-clear"></div>
           <div id="history"></div>
         </div>
         <div class="card">
           <h2 data-t="ex_history"></h2>
+          <div id="ex-clear"></div>
           <div id="ex-history"></div>
         </div>
       </div>
@@ -671,6 +680,8 @@ footer .support-foot { color: #f9a8d4; }
         <button class="btn small" id="log-refresh" data-t="refresh"></button>
         <button class="btn small" id="log-copy" data-t="copy_log"></button>
         <button class="btn small danger" id="exit" data-t="exit"></button></div>
+      <p class="hint" id="log-info-hint" data-t="log_info_hint"></p>
+      <pre class="log" id="log-info" style="max-height:none;margin-bottom:10px"></pre>
       <pre class="log" id="log"></pre>
     </div>
   </section>
@@ -700,7 +711,25 @@ const I18N = {
     need_url: "Paste a link first.", need_folder: "Choose a folder first.", added: "Added to the list.",
     added_n: "{n} downloads added to the list.", added_some: "{n} of {total} links added. The others: {err}",
     multi_links: "{n} links: each one becomes a download, in this order. Parts of the same archive are extracted together when all of them are done.",
-    bad_link: "This is not a link: {link}", sha_one: "The SHA-256 check is for one link at a time.",
+    lc_checking: "🔍 Testing the link…",
+    lc_ok: "✅ Link working: {file}. Ready to download.",
+    lc_ok_page: "✅ This link opens a page, but the app gets to the file by itself: {file}.",
+    lc_page: "📄 This link opens a web page, and the app did not find the file in it. Use TorBox, the PC browser extension, or paste the final link.",
+    lc_broken: "❌ The link is broken: the site says the file no longer exists (error {status}). Look for another link.",
+    lc_blocked: "🚫 The site refused access (error 403). Try through TorBox or the PC browser extension.",
+    lc_limit: "⏳ The site is limiting downloads right now (error {status}). Try later, or through TorBox.",
+    lc_server: "⚠️ The site has a problem right now (error {status}). Try later.",
+    lc_noanswer: "⚠️ The site did not answer. Check the link and the PS4's internet. ({error})",
+    lc_pass: "🔒 The file has a password: the app asks for it when you download.",
+    lc_oneshot: "ℹ️ This link works only once: testing it would use it up. You can download it directly.",
+    lc_fail: "⚠️ The link could not be tested: {error}",
+    lc_site: "⚠️ The site did not give the file: {error}",
+    lc_direct: "🔗 Direct link: {link} (it expires; the app looks it up again at each start)",
+    conns_btn: "Connections: {n}", conns_t: "Change the connections", conns_yes: "Change",
+    conns_text: "The download goes on from where it is, with the new number (it stops for a moment). More connections are usually faster; the server may take fewer.",
+    conns_few: "⚡ Only {n} connection(s), and the server took them all: more may be faster (Connections button).",
+    lc_hint_broken: "The link is broken: look for another link.",
+    bad_link: "This is not a link: {link}", name_not_link: "You pasted the file's name, not its link. On the phone, press and hold the site's download button and choose \"Copy link address\" (not \"Copy link text\"). Then paste it here again.", sha_one: "The SHA-256 check is for one link at a time.",
     st_queued: "queued", st_running: "downloading", st_paused: "paused", st_done: "done", st_failed: "failed",
     of: "{done} of {size}", unknown_size: "{done} (size unknown)",
     speed: "Speed", average: "Average", left: "Time left", conns: "Connections",
@@ -732,12 +761,22 @@ const I18N = {
     job_left: "{time} left", job_done: "Finished.", job_failed: "Failed: {error}", job_cancelled: "Cancelled.",
     pick_title: "Choose the folder", pick_this: "Use this folder", folder_set: "Downloads will go to {path}",
     exit: "Stop the payload", confirm_exit_t: "Stop PS4 Download Manager?", confirm_exit: "Running downloads are saved and resume on the next start.",
-    yes_exit: "Stop", stopped: "The payload stopped. Send the ELF again to use it.", offline: "No answer from the PS4.",
+    yes_exit: "Stop", stopped: "The payload stopped. Send the ELF again to use it.", offline: "No answer from the PS4.", dm_head: "⚠️ The background service is not running: downloads stop when the app closes.",
+    dm_no_ip: "The PS4 had no network address when the app opened. Connect it to the network and reopen the app.",
+    dm_no_goldhen: "GoldHEN's payload server (port 9090) did not answer. Check that GoldHEN is active and that its payload server (BinLoader/PayLoader) is on in GoldHEN's settings, then reopen the app.",
+    dm_send_failed: "Sending the service to GoldHEN failed midway. Reopen the app.",
+    dm_not_started: "GoldHEN received the service, but it did not start (it wrote nothing to its log). Please send us the log on Issue #6 on GitHub: this is what we're investigating.",
+    dm_stopped: "The service started but stopped. Its last log line is below. Please send us the log on Issue #6 on GitHub.",
+    dm_late: "The service started after the app. Reopen the app so the downloads move to it.",
+    dm_no_elf: "This build has no background service inside.",
+    bg_text: "⏸️ The PS4 app is in the background or closed, so this page stopped updating. Downloads, extraction and installs keep going on their own. Open the app on the PS4 to see the progress here.",
     phone_title: "Paste the link on your phone", phone_1: "Point the phone's camera at the code.", phone_2: "Paste the link on the page that opens.",
     phone_3: "Press Download. The PS4 does the rest.", phone_or: "or go to", phone_on: "✓ Phone connected. Paste the link there.", by_hand: "Type with the controller",
     history: "Download history", no_history: "Finished and cancelled downloads show up here.",
     h_done: "on the PS4", h_missing: "not found", h_deleted: "deleted", h_cancelled: "cancelled",
     move: "Move", delete_file: "Delete file", forget: "Remove from history",
+    h_clear: "Clear history ({n})", h_clear_t: "Clear the download history?", ex_clear_t: "Clear the extraction history?",
+    h_clear_text: "This removes the {n} entries from the list. The files on the PS4 stay where they are.", h_clear_yes: "Clear",
     extract: "Extract", extract_t: "Extract \"{name}\"", extract_to: "Choose the folder to extract into.",
     subfolder: "Put everything in a new subfolder: {name}", exists: "\"{name}\" already exists in this folder. Nothing was extracted. Choose another folder or use a new subfolder.",
     delete_after: "Delete the archive when everything was extracted and checked", password_t: "Password of \"{name}\"", extract_daemon: "Extraction handed to the daemon: it keeps going even with the app closed, and its progress shows here.",
@@ -761,7 +800,7 @@ const I18N = {
     opt_parallel: "Downloads at the same time", opt_sched: "Start downloads", opt_sched_any: "at any time", opt_sched_only: "only between", opt_sched_and: "and",
     opt_trash_on: "Deleting moves items to a trash folder on the same drive. They are removed for good after 7 days, and take space until then.", opt_trash_off: "Deleting removes items for good.",
     trash_turn_on: "Use the trash", trash_turn_off: "Delete for good",
-    copy_log: "Copy log", copied: "Copied", sha_label: "SHA-256 (optional)", sha_invalid: "A SHA-256 has 64 characters (0-9, a-f).", sha_checking: "Checking the SHA-256…", sha_ok: "SHA-256 matches.", sha_bad: "SHA-256 is different: the file may be damaged.",
+    log_info_hint: "This PS4 (always here, and it goes with \"Copy log\"):", copy_log: "Copy log", copied: "Copied", sha_label: "SHA-256 (optional)", sha_invalid: "A SHA-256 has 64 characters (0-9, a-f).", sha_checking: "Checking the SHA-256…", sha_ok: "SHA-256 matches.", sha_bad: "SHA-256 is different: the file may be damaged.",
     auto_label: "When done: extract and install", auto_pw: "Archive password (if it has one)", auto_del: "Delete the archive after extracting",
     auto_hint: "A .pkg is installed. An archive is extracted into a new folder next to it (after its other parts finish), then the PKGs inside are installed: game, update, then DLC.",
     auto_marked: "When done: extract and install.",
@@ -773,6 +812,7 @@ const I18N = {
     tb_key: "TorBox API key", tb_save: "Save key", tb_saved: "TorBox key saved. Magnet links go through TorBox, and any other link when you tick Use TorBox.", tb_remove_key: "Remove key",
     tb_key_ok: "Key accepted.", tb_need_key: "A magnet link needs your TorBox key. Save it in the TorBox box.",
     tb_magnet: "Magnet link", tb_file_hint: "Or choose a .torrent file from this device.", tb_file_bad: "That is not a valid .torrent file.",
+    tb_sent_failed: "TorBox did not take this link: {error}. If the link test above said it works, untick TorBox and tap Download again.",
     tb_st_adding: "Sending to TorBox", tb_st_waiting: "In TorBox", tb_st_choose: "Choose", tb_st_failed: "Failed",
     tb_in: "TorBox has", tb_choose: "Which files do you want?", tb_take: "Download the ticked files", tb_none: "Tick at least one file.",
     tb_retrying: "TorBox did not answer. Trying again. ({error})", tb_remove: "Remove",
@@ -794,7 +834,25 @@ const I18N = {
     need_url: "Cole um link primeiro.", need_folder: "Escolha uma pasta primeiro.", added: "Adicionado à lista.",
     added_n: "{n} downloads adicionados à lista.", added_some: "{n} de {total} links adicionados. Os outros: {err}",
     multi_links: "{n} links: cada um vira um download, nesta ordem. As partes do mesmo arquivo são extraídas juntas quando todas terminarem.",
-    bad_link: "Isto não é um link: {link}", sha_one: "A conferência SHA-256 é para um link por vez.",
+    lc_checking: "🔍 Testando o link…",
+    lc_ok: "✅ Link funcionando: {file}. Pode baixar.",
+    lc_ok_page: "✅ Este link abre uma página, mas o app chega ao arquivo sozinho: {file}.",
+    lc_page: "📄 Este link abre uma página, e o app não achou o arquivo nela. Use o TorBox, a extensão do navegador do PC ou cole o link final.",
+    lc_broken: "❌ O link está quebrado: o site diz que o arquivo não existe mais (erro {status}). Procure outro link.",
+    lc_blocked: "🚫 O site recusou o acesso (erro 403). Tente pelo TorBox ou pela extensão do navegador do PC.",
+    lc_limit: "⏳ O site está limitando os downloads agora (erro {status}). Tente mais tarde ou pelo TorBox.",
+    lc_server: "⚠️ O site está com problema agora (erro {status}). Tente mais tarde.",
+    lc_noanswer: "⚠️ O site não respondeu. Confira o link e a internet do PS4. ({error})",
+    lc_pass: "🔒 O arquivo tem senha: o app pede a senha quando você baixar.",
+    lc_oneshot: "ℹ️ Este link só vale uma vez: testar o gastaria. Pode baixar direto.",
+    lc_fail: "⚠️ Não deu para testar o link: {error}",
+    lc_site: "⚠️ O site não entregou o arquivo: {error}",
+    lc_direct: "🔗 Link direto: {link} (ele expira; o app procura de novo a cada início)",
+    conns_btn: "Conexões: {n}", conns_t: "Mudar as conexões", conns_yes: "Mudar",
+    conns_text: "O download continua de onde está, com o novo número (ele para por um instante). Mais conexões costumam ser mais rápidas; o servidor pode aceitar menos.",
+    conns_few: "⚡ Só {n} conexão(ões), e o servidor aceitou todas: com mais pode ficar mais rápido (botão Conexões).",
+    lc_hint_broken: "O link está quebrado: procure outro link.",
+    bad_link: "Isto não é um link: {link}", name_not_link: "Você colou o nome do arquivo, não o link. No celular, toque e segure o botão de download do site e escolha \"Copiar endereço do link\" (não \"Copiar texto do link\"). Depois cole aqui de novo.", sha_one: "A conferência SHA-256 é para um link por vez.",
     st_queued: "na fila", st_running: "baixando", st_paused: "pausado", st_done: "concluído", st_failed: "falhou",
     of: "{done} de {size}", unknown_size: "{done} (tamanho desconhecido)",
     speed: "Velocidade", average: "Média", left: "Falta", conns: "Conexões",
@@ -826,12 +884,22 @@ const I18N = {
     job_left: "faltam {time}", job_done: "Concluído.", job_failed: "Falhou: {error}", job_cancelled: "Cancelado.",
     pick_title: "Escolha a pasta", pick_this: "Usar esta pasta", folder_set: "Os downloads vão para {path}",
     exit: "Parar o payload", confirm_exit_t: "Parar o PS4 Download Manager?", confirm_exit: "Os downloads em andamento são salvos e continuam no próximo início.",
-    yes_exit: "Parar", stopped: "O payload parou. Mande o ELF de novo para usar.", offline: "O PS4 não responde.",
+    yes_exit: "Parar", stopped: "O payload parou. Mande o ELF de novo para usar.", offline: "O PS4 não responde.", dm_head: "⚠️ O serviço de fundo não está rodando: os downloads param quando o app fecha.",
+    dm_no_ip: "O PS4 estava sem endereço de rede quando o app abriu. Conecte à rede e abra o app de novo.",
+    dm_no_goldhen: "O servidor de payloads do GoldHEN (porta 9090) não respondeu. Confira se o GoldHEN está ativo e se o servidor de payloads (BinLoader/PayLoader) está ligado nas configurações do GoldHEN, e abra o app de novo.",
+    dm_send_failed: "O envio do serviço ao GoldHEN falhou no meio. Abra o app de novo.",
+    dm_not_started: "O GoldHEN recebeu o serviço, mas ele não iniciou (não escreveu nada no log dele). Mande o log na Issue #6 do GitHub: é isso que estamos investigando.",
+    dm_stopped: "O serviço iniciou, mas parou. A última linha do log dele está abaixo. Mande o log na Issue #6 do GitHub.",
+    dm_late: "O serviço abriu depois do app. Abra o app de novo para os downloads passarem para ele.",
+    dm_no_elf: "Esta versão não tem o serviço de fundo dentro.",
+    bg_text: "⏸️ O app está em segundo plano ou fechado no PS4, então esta página parou de atualizar. Os downloads, a extração e a instalação continuam sozinhos. Abra o app no PS4 para ver o progresso aqui.",
     phone_title: "Cole o link pelo celular", phone_1: "Aponte a câmera do celular para o código.", phone_2: "Cole o link na página que abrir.",
     phone_3: "Aperte Baixar. O PS4 faz o resto.", phone_or: "ou acesse", phone_on: "✓ Celular conectado. Cole o link por lá.", by_hand: "Digitar com o controle",
     history: "Histórico de downloads", no_history: "Downloads concluídos e cancelados aparecem aqui.",
     h_done: "no PS4", h_missing: "não encontrado", h_deleted: "excluído", h_cancelled: "cancelado",
     move: "Mover", delete_file: "Excluir arquivo", forget: "Tirar do histórico",
+    h_clear: "Limpar histórico ({n})", h_clear_t: "Limpar o histórico de downloads?", ex_clear_t: "Limpar o histórico de extração?",
+    h_clear_text: "Isso tira os {n} itens da lista. Os arquivos no PS4 continuam onde estão.", h_clear_yes: "Limpar",
     extract: "Extrair", extract_t: "Extrair \"{name}\"", extract_to: "Escolha a pasta para onde extrair.",
     subfolder: "Colocar tudo numa subpasta nova: {name}", exists: "\"{name}\" já existe nesta pasta. Nada foi extraído. Escolha outra pasta ou use uma subpasta nova.",
     delete_after: "Apagar o compactado quando tudo for extraído e conferido", password_t: "Senha de \"{name}\"", extract_daemon: "Extração entregue ao daemon: ela continua mesmo com o app fechado, e o progresso aparece aqui.",
@@ -855,7 +923,7 @@ const I18N = {
     opt_parallel: "Downloads ao mesmo tempo", opt_sched: "Começar downloads", opt_sched_any: "a qualquer hora", opt_sched_only: "só entre", opt_sched_and: "e",
     opt_trash_on: "Apagar move para uma lixeira no mesmo disco. Os itens somem de vez depois de 7 dias e ocupam espaço até lá.", opt_trash_off: "Apagar remove os itens de vez.",
     trash_turn_on: "Usar a lixeira", trash_turn_off: "Apagar de vez",
-    copy_log: "Copiar log", copied: "Copiado", sha_label: "SHA-256 (opcional)", sha_invalid: "Um SHA-256 tem 64 caracteres (0-9, a-f).", sha_checking: "Conferindo o SHA-256…", sha_ok: "SHA-256 confere.", sha_bad: "SHA-256 diferente: o arquivo pode estar danificado.",
+    log_info_hint: "Este PS4 (fica sempre aqui, e vai junto no \"Copiar log\"):", copy_log: "Copiar log", copied: "Copiado", sha_label: "SHA-256 (opcional)", sha_invalid: "Um SHA-256 tem 64 caracteres (0-9, a-f).", sha_checking: "Conferindo o SHA-256…", sha_ok: "SHA-256 confere.", sha_bad: "SHA-256 diferente: o arquivo pode estar danificado.",
     auto_label: "Ao terminar: extrair e instalar", auto_pw: "Senha do arquivo compactado (se tiver)", auto_del: "Apagar o compactado depois de extrair",
     auto_hint: "Um .pkg é instalado. Um arquivo compactado é extraído numa pasta nova ao lado dele (depois que as outras partes terminarem), e os PKGs de dentro são instalados: jogo, atualização e depois DLC.",
     auto_marked: "Ao terminar: extrair e instalar.",
@@ -867,6 +935,7 @@ const I18N = {
     tb_key: "Chave da API do TorBox", tb_save: "Salvar chave", tb_saved: "Chave do TorBox salva. Links magnet passam pelo TorBox, e qualquer outro link quando você marca Usar o TorBox.", tb_remove_key: "Remover chave",
     tb_key_ok: "Chave aceita.", tb_need_key: "Um link magnet precisa da sua chave do TorBox. Salve ela na caixa do TorBox.",
     tb_magnet: "Link magnet", tb_file_hint: "Ou escolha um arquivo .torrent deste aparelho.", tb_file_bad: "Esse não é um arquivo .torrent válido.",
+    tb_sent_failed: "O TorBox não aceitou este link: {error}. Se o teste do link acima disse que ele funciona, desmarque o TorBox e toque em Baixar de novo.",
     tb_st_adding: "Enviando ao TorBox", tb_st_waiting: "No TorBox", tb_st_choose: "Escolha", tb_st_failed: "Falhou",
     tb_in: "O TorBox tem", tb_choose: "Quais arquivos você quer?", tb_take: "Baixar os marcados", tb_none: "Marque pelo menos um arquivo.",
     tb_retrying: "O TorBox não respondeu. Tentando de novo. ({error})", tb_remove: "Remover",
@@ -908,6 +977,10 @@ function applyLang() {
   document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.getAttribute("data-t")); });
   renderDownloads(); renderHistory(); renderExtractions(); renderFs(); settingsShown = ""; renderSettings();
   tbKeyShown = tbListShown = ""; optShown = ""; renderTorbox();
+  ["add-msg", "fs-msg", "lc-msg", "lc-direct", "tb-file-msg"].forEach(function (id) {
+    const m = $(id);
+    if (m && m._fn && !m.hidden) m.textContent = m._fn();
+  });
 }
 
 function fmtBytes(n) {
@@ -986,7 +1059,8 @@ async function api(method, path, body) {
   let data = null;
   try { data = await r.json(); } catch (e) { data = null; }
   if (!r.ok || (data && data.ok === false)) {
-    const e = new Error(trErr((data && data.error) || ("HTTP " + r.status)));
+    const raw = (data && data.error) || ("HTTP " + r.status), e = new Error(trErr(raw));
+    e.fn = function () { return trErr(raw); };
     e.code = (data && data.code) || "";
     throw e;
   }
@@ -1249,16 +1323,50 @@ $("tab-dl").onclick = function () { showTab("dl"); };
 $("tab-fs").onclick = function () { showTab("fs"); };
 $("tab-pkg").onclick = function () { showTab("pkg"); };
 $("show-log").onclick = function () { showTab("log"); window.scrollTo(0, 0); };
-$("lang").onchange = function () { lang = $("lang").value; langFromUser = true; store("ps4dm.lang", lang); applyLang(); };
+/* 0.16.54: the switch also sets the TV and the PS4's notifications */
+function sendLang() { api("POST", "/api/lang", { lang: lang }).catch(function () {}); }
+$("lang").onchange = function () { lang = $("lang").value; langFromUser = true; store("ps4dm.lang", lang); applyLang(); sendLang(); };
+let langSynced = false;
 
 /* ---------- state ---------- */
 let state = null;
 let fsRootsTick = 0, updAutoAsked = false;
+/* 0.16.54: the page is served by the app; when the PS4 puts the app in the background (or it closes), the
+ * requests hang or fail while the daemon keeps working. After 8 s with no answer, say so instead of looking
+ * stuck. A poll waits at most 5 s, and a new one only starts when the last one ended. */
+let lastAnswer = Date.now(), pollBusy = false;
+/* 0.16.54: why the background service is not running (the app's own diagnosis) */
+function showDiag(d) {
+  const code = d && d.code;
+  const bad = code && code !== "ok" && code !== "none";
+  $("dm-banner").hidden = !bad;
+  if (!bad) return;
+  $("dm-head").textContent = t(code === "late" ? "dm_late" : "dm_head");
+  $("dm-text").textContent = code === "late" ? "" : t("dm_" + code);
+  $("dm-detail").textContent = d.detail && (code === "stopped" || code === "not_started" || code === "no_goldhen" || code === "send_failed") ? "(" + d.detail + ")" : "";
+}
+function showBg() {
+  const off = Date.now() - lastAnswer > 8000;
+  if (off) $("bg-text").textContent = t("bg_text"); /* the language may have changed */
+  if ($("bg-banner").hidden === off) $("bg-banner").hidden = !off;
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) lastAnswer = Math.max(lastAnswer, Date.now() - 3000); /* the phone slept: give it a moment */
+});
 async function poll() {
+  if (pollBusy) { showBg(); return; }
+  pollBusy = true;
+  const ac = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ac ? setTimeout(function () { ac.abort(); }, 5000) : 0;
   try {
-    const r = await fetch("/api/state", { cache: "no-store" });
+    const r = await fetch("/api/state", ac ? { cache: "no-store", signal: ac.signal } : { cache: "no-store" });
+    lastAnswer = Date.now(); /* any answer, even an error page, means the app is awake */
+    showBg();
     state = await r.json();
     if (!langFromUser && state.lang && state.lang !== lang) { lang = state.lang; applyLang(); }
+    /* a language picked here before 0.16.54 never reached the TV: send it once */
+    showDiag(state.daemon_diag);
+    if (!langSynced) { langSynced = true; if (langFromUser && state.lang_choice === "auto" && state.lang !== lang) sendLang(); }
     $("ver").textContent = "v" + state.version;
     const uc = state.update;
     if (!updAutoAsked && uc && uc.state !== "off" && uc.state !== "checking" && Date.now() / 1000 - (uc.checked || 0) > 3600) {
@@ -1270,7 +1378,8 @@ async function poll() {
     if (tab === "dl") { loadHistory(); loadExtractions(); }
     if (tab === "fs" && fsRootsTick-- <= 0) { fsRootsTick = 2; refreshFsRoots(); } /* ~3s: live drive space */
     if (tab === "pkg") loadInstalls();
-  } catch (e) { /* offline: the next poll tries again */ }
+  } catch (e) { /* no answer, or not the state: the next poll tries again */ }
+  finally { clearTimeout(timer); pollBusy = false; showBg(); }
 }
 
 /* ---------- the update notice (0.16.43, src/update.h) ---------- */
@@ -1419,9 +1528,20 @@ $("limit").onchange = function () { const v = $("limit").value; act(function () 
 /* ---------- downloads ---------- */
 let dlFolder = store("ps4dm.folder") || "/data";
 function showFolder() { $("dl-folder").textContent = dlFolder; }
-const savedConns = store("ps4dm.conns");
-if (savedConns) $("conns").value = savedConns;
-$("conns").onchange = function () { store("ps4dm.conns", $("conns").value); };
+/* 0.16.54 (Kelvin): no connections box on the form. Every download starts with 32 and the app shares them among
+   the downloads running; the card's "Connections" button changes one. The box was remembered per browser and an
+   AkiraBox game went with 4 by mistake. */
+/* 0.16.54 (Issue #7): the number comes from Options ("Connections per download"), 32 unless changed */
+function newConns() { return state && state.settings && state.settings.conns > 0 ? Math.min(state.settings.conns, 32) : 32; }
+/* The box above Download shows the number saved in the PS4 (Options until 0.0.67) and changes it for every new download,
+   from any phone or PC; it no longer hides a number kept only in one browser (Kelvin, 19/12) */
+$("conns").onchange = function () {
+  const n = parseInt(this.value, 10);
+  if (state && state.settings) state.settings.conns = n;
+  api("POST", "/api/settings", { conns: n }).catch(function () {});
+};
+function renderConnsBox() { const c = $("conns"); if (document.activeElement !== c) c.value = String(newConns()); }
+try { localStorage.removeItem("ps4dm.conns"); } catch (e) { /* nothing kept */ }
 
 /* ---------- links with headers ---------- */
 /* The words of a command line: cmd (^ escapes, then C quotes) or bash ('..', $'..' and "..") */
@@ -1462,7 +1582,7 @@ function shellWords(text) {
 /* {url, cookie, auth, referer, agent} of a "Copy as cURL" command. Throws what is wrong. */
 function parseCurl(text) {
   const words = shellWords(text.trim()), out = { url: "", cookie: "", auth: "", referer: "", agent: "" };
-  if (!words || !/^curl(\.exe)?$/i.test(words[0] || "")) throw new Error(t("curl_bad"));
+  if (!words || !/^curl(\.exe)?$/i.test(words[0] || "")) throw tErr("curl_bad");
   const header = function (line) {
     const k = line.indexOf(":"), name = line.slice(0, k).trim().toLowerCase(), value = line.slice(k + 1).trim();
     if (k <= 0) return;
@@ -1474,27 +1594,27 @@ function parseCurl(text) {
   for (let i = 1; i < words.length; i++) {
     let w = words[i], value = null;
     if (/^-[HbeAuXdFTomxKcw]./.test(w) && w[1] !== "-") { value = w.slice(2); w = w.slice(0, 2); }
-    const next = function () { if (value === null) { if (i + 1 >= words.length) throw new Error(t("curl_bad")); value = words[++i]; } return value; };
+    const next = function () { if (value === null) { if (i + 1 >= words.length) throw tErr("curl_bad"); value = words[++i]; } return value; };
     if (w === "-H" || w === "--header") header(next());
     else if (w === "-b" || w === "--cookie") { if (next().indexOf("=") > 0) header("cookie:" + value); }
     else if (w === "-e" || w === "--referer") out.referer = next();
     else if (w === "-A" || w === "--user-agent") out.agent = next();
     else if (w === "-u" || w === "--user") out.auth = "Basic " + btoa(unescape(encodeURIComponent(next())));
-    else if (w === "-X" || w === "--request") { if (next().toUpperCase() !== "GET") throw new Error(t("curl_post")); }
-    else if (w === "-d" || w === "-F" || w === "-T" || /^--(data|form|json|upload)/.test(w)) throw new Error(t("curl_post"));
+    else if (w === "-X" || w === "--request") { if (next().toUpperCase() !== "GET") throw tErr("curl_post"); }
+    else if (w === "-d" || w === "-F" || w === "-T" || /^--(data|form|json|upload)/.test(w)) throw tErr("curl_post");
     else if (/^(-o|-m|-x|-K|-c|-w|--output|--max-time|--connect-timeout|--proxy|--retry|--cookie-jar|--write-out)$/.test(w)) next();
     else if (w === "--url" || w[0] !== "-") {
-      if (out.url) throw new Error(t("curl_bad"));
+      if (out.url) throw tErr("curl_bad");
       out.url = w === "--url" ? next() : w;
     }
   }
-  if (!/^https?:\/\//i.test(out.url)) throw new Error(t("curl_bad"));
+  if (!/^https?:\/\//i.test(out.url)) throw tErr("curl_bad");
   return out;
 }
 /* What the link box holds: a link, or a link with its headers. Throws what is wrong. */
 function readLink(text) {
   if (/^curl(\.exe)?\s/i.test(text)) return parseCurl(text);
-  if (/\s/.test(text)) throw new Error(t("one_link"));
+  if (/\s/.test(text)) throw tErr("one_link");
   return { url: text };
 }
 /* The links in the box: one, a curl command, or several (one per line, or apart by spaces) */
@@ -1503,7 +1623,9 @@ function readLinks(text) {
   if (!text) return [];
   if (/^curl(\.exe)?\s/i.test(text)) return [text];
   const links = text.split(/\s+/).filter(function (l) { return l; });
-  links.forEach(function (l) { if (!/^(https?:\/\/|magnet:)/i.test(l)) throw new Error(t("bad_link", { link: l.slice(0, 60) })); });
+  /* 0.16.54: a file name instead of the link -- on the phone, "Copy link text" copies the name the site shows */
+  if (!/(https?:\/\/|magnet:)/i.test(text) && /\.(pkg|zip|rar|7z|tar|gz|xz|iso|bin|exe)$/i.test(text)) throw tErr("name_not_link");
+  links.forEach(function (l) { if (!/^(https?:\/\/|magnet:)/i.test(l)) throw tErr("bad_link", { link: l.slice(0, 60) }); });
   return links;
 }
 // ---- .torrent file -> magnet link (the TorBox flow takes magnets): the info hash is the SHA-1 of the "info" dictionary as written in the file
@@ -1564,46 +1686,54 @@ function torrentToMagnet(bytes) {
   return m;
 }
 // TORRENT-END
-function addMsg(text, bad) { const m = $("add-msg"); m.hidden = !text; m.textContent = text || ""; m.className = "msg " + (bad ? "bad" : "ok"); }
+/* 0.16.54 (Kelvin): a message may come as a function that builds it, so the PT/EN switch can rebuild it in the
+   new language (msgText, applyLang). Before, the messages already shown stayed in the old language. */
+function msgText(m, text) { m._fn = typeof text === "function" ? text : null; return m._fn ? m._fn() : text; }
+function errFn(e) { return e && e.fn ? e.fn : function () { return e && e.message ? e.message : String(e); }; }
+function tErr(key, params) { const e = tErr(key, params); e.fn = function () { return t(key, params); }; return e; }
+function addMsg(text, bad) { const m = $("add-msg"); text = msgText(m, text); m.hidden = !text; m.textContent = text || ""; m.className = "msg " + (bad ? "bad" : "ok"); }
 $("start").onclick = async function () {
   let links;
-  try { links = readLinks($("url").value); } catch (e) { addMsg(e.message, true); return; }
-  if (!links.length) { addMsg(t("need_url"), true); return; }
-  if (!dlFolder) { addMsg(t("need_folder"), true); return; }
+  try { links = readLinks($("url").value); } catch (e) { addMsg(errFn(e), true); return; }
+  if (!links.length) { addMsg(function () { return t("need_url"); }, true); return; }
+  if (!dlFolder) { addMsg(function () { return t("need_folder"); }, true); return; }
   const tbOn = !$("use-tb-row").hidden && $("use-tb").checked, many = links.length > 1;
   /* one link follows the switch; several: the switch sends to TorBox the ones whose site it takes, the rest come here */
   const toTb = function (l) { return /^magnet:/i.test(l) || (tbOn && (!many || tbTakes(l))); };
   const sha = $("sha").value.trim();
-  if (sha && !/^[0-9a-f]{64}$/i.test(sha)) { addMsg(t("sha_invalid"), true); return; }
-  if (sha && many) { addMsg(t("sha_one"), true); return; }
-  if (links.some(toTb) && state && state.settings && !state.settings.torbox) { addMsg(t("tb_need_key"), true); $("tb-card").open = true; return; }
+  if (sha && !/^[0-9a-f]{64}$/i.test(sha)) { addMsg(function () { return t("sha_invalid"); }, true); return; }
+  if (sha && many) { addMsg(function () { return t("sha_one"); }, true); return; }
+  if (links.some(toTb) && state && state.settings && !state.settings.torbox) { addMsg(function () { return t("tb_need_key"); }, true); $("tb-card").open = true; return; }
   $("start").disabled = true;
   try {
     const after = $("auto").checked ? { after: true, after_pw: $("auto-pw").value, after_del: $("auto-del").checked } : {};
-    const conns = parseInt($("conns").value, 10);
-    let added = 0, firstErr = "";
+    const conns = newConns();
+    const tbBefore = (state && state.torbox ? state.torbox : []).reduce(function (m, j) { return Math.max(m, j.id); }, 0);
+    let added = 0, firstErr = "", firstFn = null;
     const left = [];
     for (const l of links) {
       try {
         if (toTb(l)) await api("POST", "/api/torbox", Object.assign({ link: l, dir: dlFolder, connections: conns }, after));
         else await api("POST", "/api/downloads", Object.assign({ dir: dlFolder, connections: conns, sha256: sha }, after, readLink(l)));
         added++;
-      } catch (e) { if (!firstErr) firstErr = e.message; left.push(l); }
+      } catch (e) { if (!firstErr) { firstErr = e.message; firstFn = errFn(e); } left.push(l); }
     }
-    if (!added) throw new Error(firstErr);
+    if (!added) { const e0 = new Error(firstErr); e0.fn = firstFn; throw e0; }
     /* the links that were not added stay in the box */
     $("url").value = left.join("\n"); $("url").rows = Math.min(6, Math.max(1, left.length)); $("sha").value = ""; if (!left.length) { $("auto-pw").value = ""; $("use-tb").checked = false; } renderUseTb();
-    if (firstErr) { addMsg(t("added_some", { n: added, total: links.length, err: firstErr }), true); $("start").disabled = false; poll(); return; }
-    addMsg(many ? t("added_n", { n: added }) : t("added"), false);
-    setTimeout(function () { addMsg(""); }, 3000);
+    if (firstErr) { lcHideLater(); addMsg(function () { return t("added_some", { n: added, total: links.length, err: firstFn ? firstFn() : firstErr }); }, true); $("start").disabled = false; poll(); return; }
+    addMsg(function () { return many ? t("added_n", { n: added }) : t("added"); }, false);
+    lcHideLater();
+    if (links.some(toTb)) tbWatch = { after: tbBefore, until: Date.now() + 20000 };
+    setTimeout(function () { if (!tbWatchShown) addMsg(""); }, 3000);
     poll();
-  } catch (e) { addMsg(e.message, true); }
+  } catch (e) { addMsg(errFn(e), true); }
   $("start").disabled = false;
 };
 $("auto").onchange = function () { $("auto-opts").hidden = !this.checked; };
 /* A magnet link only goes through TorBox; any other link only when asked */
 /* The sites TorBox takes now (asked once an hour from the app, which asks TorBox once a day) */
-let tbHosts = [], tbHostsAt = 0, tbAutoFor = "";
+let tbHosts = [], tbHostsAt = 0, tbAutoFor = "", tbWatch = null, tbWatchShown = false;
 function loadTbHosts() {
   if (Date.now() - tbHostsAt < (tbHosts.length ? 3600e3 : 60e3)) return;
   tbHostsAt = Date.now();
@@ -1611,6 +1741,10 @@ function loadTbHosts() {
 }
 /* 1 when TorBox takes this link's site (VikingFile's mirrors count as vikingfile.com) */
 function tbTakes(url) {
+  /* TorBox refuses AkiraBox's akirabox.com/download/e1... links ("not a valid AkiraBox file link"): the app does them */
+  if (/^https?:\/\/(?:www\.)?akirabox\.(?:to|com)\/download\//i.test(String(url || "").trim())) return false;
+  /* nor the direct file links (download.akirabox.com/uploads/...): they download here as they are (Kelvin, 19/12) */
+  if (/^https?:\/\/download\.akirabox\.(?:to|com)\//i.test(String(url || "").trim())) return false;
   const m = /^https?:\/\/([^\/?#:]+)/i.exec(String(url || "").trim());
   if (!m || !tbHosts.length) return false;
   let h = m[1].toLowerCase().replace(/^www\./, "");
@@ -1639,6 +1773,102 @@ function renderUseTb() {
   if (takes && tbAutoFor !== url) { $("use-tb").checked = true; tbAutoFor = url; }
   $("tb-auto").hidden = !(takes && $("use-tb").checked);
 }
+/* 0.16.54: a pasted link whose plain text is only its name (copied from a page on the phone): take the address
+ * from the HTML copy of it, when the clipboard has one */
+$("url").addEventListener("paste", function (e) {
+  const cd = e.clipboardData;
+  if (!cd) return;
+  const plain = (cd.getData("text/plain") || "").trim();
+  if (/(https?:\/\/|magnet:)/i.test(plain)) return;
+  let urls = [];
+  const list = cd.getData("text/uri-list");
+  if (list) urls = list.split(/\r?\n/).filter(function (l) { return /^https?:\/\//i.test(l); });
+  if (!urls.length) {
+    const html = cd.getData("text/html") || "";
+    const re = /href\s*=\s*["']([^"']+)["']/gi;
+    let m;
+    while ((m = re.exec(html))) if (/^https?:\/\//i.test(m[1])) urls.push(m[1].replace(/&amp;/g, "&"));
+  }
+  if (!urls.length) return;
+  e.preventDefault();
+  const box = $("url"), a = box.selectionStart, b = box.selectionEnd;
+  box.value = box.value.slice(0, a) + urls.join("\n") + box.value.slice(b);
+  box.dispatchEvent(new Event("input"));
+});
+/* 0.16.54: the box tests a pasted link by itself, without downloading it: working, a page, broken */
+let lcTimer = null, lcFor = "", lcPoll = null;
+/* 0.16.54 (Kelvin): the link test's message goes 10 s after Download took the link -- it stayed under an empty box
+   while the download was nearly done. A link pasted since then keeps its own message. */
+let lcHideTimer = 0;
+function lcHideLater() {
+  const was = lcFor;
+  clearTimeout(lcHideTimer);
+  lcHideTimer = setTimeout(function () {
+    if (lcFor !== was || $("url").value.trim() === was && was) return;
+    lcFor = ""; clearInterval(lcPoll); lcShow("", "");
+  }, 10000);
+}
+function lcShow(cls, text) {
+  $("lc-direct").hidden = true;
+  const m = $("lc-msg");
+  m.className = "msg" + (cls ? " " + cls : "");
+  text = msgText(m, text);
+  m.textContent = text;
+  m.hidden = !text;
+}
+function lcVerdict(r) {
+  const file = (r.name || "?") + (r.size > 0 ? ", " + fmtBytes(r.size) : "");
+  if (r.pass) return ["", t("lc_pass")];
+  if (r.one_shot) return ["", t("lc_oneshot")];
+  /* a known site said why (e.g. FileKeeper's /download instead of the share link): its words, not the bare HTTP code */
+  if (!r.found && r.error && !/answered HTTP|no connection|no answer|name not found|secure connection/i.test(r.error)) return ["bad", t("lc_site", { error: trErr(r.error) })];
+  if (r.status === 404 || r.status === 410) return ["bad", t("lc_broken", { status: r.status })];
+  if (r.status === 403) return ["bad", t("lc_blocked")];
+  if (r.status === 429 || r.status === 509 || r.status === 503) return ["bad", t("lc_limit", { status: r.status })];
+  if (r.status >= 500) return ["bad", t("lc_server", { status: r.status })];
+  if (r.found && r.page) return ["bad", t("lc_page")];
+  if (r.found) return ["ok", t(r.resolved ? "lc_ok_page" : "lc_ok", { file: file })];
+  if (!r.status) return ["bad", t("lc_noanswer", { error: trErr(r.error || "") })];
+  return ["bad", t("lc_fail", { error: trErr(r.error || ("HTTP " + r.status)) })];
+}
+async function lcRun(url) {
+  lcFor = url;
+  lcShow("", function () { return t("lc_checking"); });
+  try { await api("POST", "/api/linkcheck", { url: url }); } catch (e) { lcShow("", ""); return; }
+  const t0 = Date.now();
+  clearInterval(lcPoll);
+  lcPoll = setInterval(async function () {
+    if (lcFor !== url || Date.now() - t0 > 30000) { clearInterval(lcPoll); if (lcFor === url) lcShow("", ""); return; }
+    let r;
+    try { r = await api("GET", "/api/linkcheck"); } catch (e) { return; }
+    if (!r || r.url !== url || r.state !== "done" || lcFor !== url) return;
+    clearInterval(lcPoll);
+    const v = lcVerdict(r);
+    lcShow(v[0], function () { return lcVerdict(r)[1]; });
+    /* 0.16.54: the link is a working file by itself: no need for TorBox, untick what was ticked for it */
+    if (r.found && !r.page && !r.one_shot && tbAutoFor === url && $("use-tb").checked && !$("use-tb").disabled) { $("use-tb").checked = false; renderUseTb(); }
+    /* like AB Download Manager: the direct link the app found, to check it (short: site/…/file; it expires) */
+    if (r.found && !r.page && r.direct && r.direct !== url) {
+      let short = r.direct;
+      try {
+        const u = new URL(r.direct), parts = u.pathname.split("/").filter(Boolean), last = parts.length ? decodeURIComponent(parts[parts.length - 1]) : "";
+        short = u.host + (parts.length > 1 ? "/…/" : "/") + (last.length > 60 ? last.slice(0, 57) + "…" : last);
+      } catch (e) { /* as it is */ }
+      const d = $("lc-direct");
+      d.textContent = msgText(d, function () { return t("lc_direct", { link: short }); });
+      d.title = r.direct;
+      d.hidden = false;
+    }
+  }, 800);
+}
+function lcSchedule() {
+  clearTimeout(lcTimer);
+  const v = $("url").value.trim();
+  if (!/^https?:\/\/\S+$/i.test(v)) { lcFor = ""; clearInterval(lcPoll); lcShow("", ""); return; } /* one plain link only */
+  if (v === lcFor) return;
+  lcTimer = setTimeout(function () { lcRun(v); }, 900);
+}
+$("url").addEventListener("input", lcSchedule);
 $("url").addEventListener("input", function () {
   this.rows = Math.min(6, Math.max(1, this.value.split("\n").length));
   if (!/^magnet:/i.test($("url").value.trim()) && $("use-tb").disabled) $("use-tb").checked = false;
@@ -1650,15 +1880,15 @@ $("tb-file").onchange = function () {
   const f = this.files && this.files[0], msg = $("tb-file-msg"), input = this;
   if (!f) return;
   msg.hidden = true;
-  if (!state || !state.settings || !state.settings.torbox) { msg.textContent = t("tb_need_key"); msg.className = "msg bad"; msg.hidden = false; input.value = ""; return; }
-  if (!dlFolder) { msg.textContent = t("need_folder"); msg.className = "msg bad"; msg.hidden = false; input.value = ""; return; }
+  if (!state || !state.settings || !state.settings.torbox) { msg.textContent = msgText(msg, function () { return t("tb_need_key"); }); msg.className = "msg bad"; msg.hidden = false; input.value = ""; return; }
+  if (!dlFolder) { msg.textContent = msgText(msg, function () { return t("need_folder"); }); msg.className = "msg bad"; msg.hidden = false; input.value = ""; return; }
   const rd = new FileReader();
   rd.onload = async function () {
     try {
       const magnet = torrentToMagnet(new Uint8Array(rd.result));
-      await api("POST", "/api/torbox", { magnet: magnet, dir: dlFolder, connections: parseInt($("conns").value, 10) });
-      msg.textContent = t("added"); msg.className = "msg ok"; poll();
-    } catch (e) { msg.textContent = /bad torrent/.test(e.message) ? t("tb_file_bad") : errText(e.message); msg.className = "msg bad"; }
+      await api("POST", "/api/torbox", { magnet: magnet, dir: dlFolder, connections: newConns() });
+      msg.textContent = msgText(msg, function () { return t("added"); }); msg.className = "msg ok"; poll();
+    } catch (e) { const ef = errFn(e); msg.textContent = msgText(msg, /bad torrent/.test(e.message) ? function () { return t("tb_file_bad"); } : function () { return errText(ef()); }); msg.className = "msg bad"; }
     msg.hidden = false; input.value = "";
   };
   rd.readAsArrayBuffer(f);
@@ -1680,7 +1910,11 @@ function renderDownloads() {
   const clearRow = $("dl-clear-row");
   if (clearRow) {
     clearRow.innerHTML = "";
-    const finishedCount = all.filter(function (d) { return d.state === "done" || d.state === "failed"; }).length;
+    /* 0.16.54: the TorBox cards that failed count too, and go with them -- they sat above the downloads and
+       pushed every new one down (Kelvin, 18/12: four AkiraBox links TorBox refused) */
+    const tbFailed = (state && state.torbox ? state.torbox : []).filter(function (j) { return j.state === "failed"; });
+    const dlFinished = all.filter(function (d) { return d.state === "done" || d.state === "failed"; }).length;
+    const finishedCount = dlFinished + tbFailed.length;
     /* Done and failed entries otherwise only disappear one at a time (done ones have no per-item
        control at all once filtered out of the list below) -- confirmed on real hardware that letting
        them pile up silently fills the fixed-size queue and blocks every new download (08/12). */
@@ -1688,7 +1922,10 @@ function renderDownloads() {
       const btn = actionBtn(t("clear_finished", { n: finishedCount }), async function () {
         const ok = await modal({ title: t("clear_finished_t"), text: t("clear_finished_confirm", { n: finishedCount }),
           yes: t("clear_finished_yes"), no: t("keep"), danger: true });
-        if (ok) act(function () { return api("DELETE", "/api/downloads/clear"); });
+        if (ok) act(async function () {
+          if (dlFinished) await api("DELETE", "/api/downloads/clear");
+          for (const j of tbFailed) await api("DELETE", "/api/torbox/" + j.id);
+        });
       });
       clearRow.appendChild(btn);
     }
@@ -1722,19 +1959,27 @@ function renderDownloads() {
     } else if (d.avg > 0) {
       stats.appendChild(stat(t("average"), fmtSpeed(d.avg)));
     }
-    let c = d.ranges || d.state !== "running" ? t("conns_val", { active: d.active, asked: d.conns }) : t("no_ranges");
+    let c = d.ranges || d.state !== "running" ? t("conns_val", { active: d.active, asked: Math.min(d.conns, 32) }) : t("no_ranges");
     if (d.accepted) c += " · " + t("conns_accepted", { n: d.accepted });
     if (d.refused) c += " · " + t("conns_refused", { n: d.refused });
     if (d.state === "running" || d.accepted) stats.appendChild(stat(t("conns"), c));
     stats.appendChild(stat(t("saved_in"), d.dir));
     box.appendChild(stats);
-    if (d.state === "failed" && d.error) box.appendChild(el("p", "msg bad", d.pass_error ? t(d.pass_error === 2 ? "pass_wrong" : "pass_need") : d.page_error ? t("page_error") : errText(d.error)));
+    if (d.state === "failed" && d.error) box.appendChild(el("p", "msg bad", d.pass_error ? t(d.pass_error === 2 ? "pass_wrong" : "pass_need") : d.page_error ? t("page_error") : errText(d.error) + (/HTTP (404|410)\b/.test(d.error) ? " " + t("lc_hint_broken") : "")));
     if (d.after && d.state !== "done") box.appendChild(el("p", "hint", t("auto_marked")));
+    if (d.state === "running" && d.ranges && d.conns <= 4 && d.active >= d.conns) box.appendChild(el("p", "hint", t("conns_few", { n: d.conns })));
     if (d.sha) box.appendChild(el("p", d.sha === 3 ? "msg bad" : d.sha === 2 ? "msg ok" : "hint", t(d.sha === 3 ? "sha_bad" : d.sha === 2 ? "sha_ok" : "sha_checking")));
     const a = el("div", "actions");
     const id = d.id;
     if (d.state === "running" || d.state === "queued") a.appendChild(actionBtn(t("pause"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/pause"); }); }));
     if (d.state === "paused") a.appendChild(actionBtn(t("resume"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/resume"); }); }, "primary"));
+    /* 0.16.54 (Kelvin): change the connections without losing what was downloaded */
+    if (d.ranges && (d.state === "running" || d.state === "queued" || d.state === "paused")) a.appendChild(actionBtn(t("conns_btn", { n: Math.min(d.conns, 32) }), async function () {
+      const sel = el("select");
+      [1, 2, 4, 8, 16, 32].forEach(function (n) { const o = el("option", "", String(n)); o.value = String(n); if (n === Math.min(d.conns, 32)) o.selected = true; sel.appendChild(o); });
+      const ok = await modal({ title: t("conns_t"), text: t("conns_text"), node: sel, yes: t("conns_yes") });
+      if (ok && parseInt(sel.value, 10) !== d.conns) act(function () { return api("POST", "/api/downloads/" + id + "/conns", { connections: parseInt(sel.value, 10) }); });
+    }));
     if (d.state === "failed" && d.pass_error) a.appendChild(actionBtn(t("pass_btn"), async function () {
       const pw = await modal({ title: t("pass_t"), input: "", password: true, hint: t("pass_hint"), yes: t("pass_go") });
       if (pw) act(function () { return api("POST", "/api/downloads/" + id + "/retry", { password: pw }); });
@@ -1876,7 +2121,8 @@ function renderOptions() {
   if (st.sched_on && st.tz !== tz) api("POST", "/api/settings", { tz: tz }).catch(function () {});
 }
 $("log-copy").onclick = function () {
-  const text = $("log").textContent, b = this, done = function () { const old = b.textContent; b.textContent = t("copied"); setTimeout(function () { b.textContent = t("copy_log"); }, 1500); };
+  const info = $("log-info").textContent;
+  const text = (info ? info + "----------\n" : "") + $("log").textContent, b = this, done = function () { const old = b.textContent; b.textContent = t("copied"); setTimeout(function () { b.textContent = t("copy_log"); }, 1500); };
   if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, function () {}); return; }
   const ta = el("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
   try { document.execCommand("copy"); done(); } catch (e) { /* the log can still be selected by hand */ }
@@ -1888,6 +2134,7 @@ const tbUnticked = {};
 function renderTorbox() {
   if (!state || !state.settings) return;
   renderOptions();
+  renderConnsBox();
   renderUseTb();
   const guardOn = state.settings.guard !== false, verifyOn = !!state.settings.verify, nowGuard = lang + guardOn + verifyOn;
   if (nowGuard !== pwShown) {
@@ -1901,6 +2148,13 @@ function renderTorbox() {
     const va = el("div", "actions");
     va.appendChild(actionBtn(t(verifyOn ? "verify_turn_off" : "verify_turn_on"), function () { act(function () { return api("POST", "/api/verify", { on: !verifyOn }); }); }));
     gbox.appendChild(va);
+  }
+  /* 0.16.54: a TorBox job just sent that failed: its error under the Download button, not only on its card at the
+     bottom of the list (Kelvin, 19/12: an AkiraBox link TorBox refused, and he saw nothing) */
+  if (tbWatch) {
+    const bad = (state.torbox || []).filter(function (j) { return j.id > tbWatch.after && j.state === "failed"; })[0];
+    if (bad) { tbWatch = null; tbWatchShown = true; addMsg(function () { return t("tb_sent_failed", { error: errText(bad.error || "") }); }, true); setTimeout(function () { tbWatchShown = false; }, 15000); }
+    else if (Date.now() > tbWatch.until) tbWatch = null;
   }
   const has = !!state.settings.torbox, nowKey = lang + has;
   if (nowKey !== tbKeyShown) {
@@ -1930,7 +2184,7 @@ function renderTorbox() {
   const jobs = state.torbox || [], nowList = lang + JSON.stringify(jobs);
   if (nowList === tbListShown) return;
   tbListShown = nowList;
-  const list = $("tb-list"); list.innerHTML = "";
+  const list = $("tb-list"), failedList = $("tb-failed"); list.innerHTML = ""; failedList.innerHTML = "";
   const badge = { adding: "queued", waiting: "running", choose: "paused", failed: "failed" };
   jobs.slice().sort(function (a, b) { return b.id - a.id; }).forEach(function (j) { /* newest first too */
     const box = el("div", "dl"), id = j.id;
@@ -1966,7 +2220,8 @@ function renderTorbox() {
     }
     a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/torbox/" + id); }); }));
     box.appendChild(a);
-    list.appendChild(box);
+    /* a failed TorBox card goes under the downloads, not over them (0.16.54) */
+    (j.state === "failed" ? failedList : list).appendChild(box);
   });
 }
 
@@ -1978,8 +2233,18 @@ async function loadHistory() {
   if (now !== historyShown) { historyShown = now; renderHistory(); }
 }
 function startJob(path, body) { act(async function () { watchJob(await api("POST", path, body)); }); }
+/* 0.16.54: "Clear history (N)", over a history list; the files on the PS4 stay */
+function clearBtn(row, n, path, titleKey) {
+  row.innerHTML = "";
+  if (!n) return;
+  row.appendChild(actionBtn(t("h_clear", { n: n }), async function () {
+    const ok = await modal({ title: t(titleKey), text: t("h_clear_text", { n: n }), yes: t("h_clear_yes"), no: t("back"), danger: true });
+    if (ok) act(async function () { await api("DELETE", path); historyShown = exShown = ""; loadHistory(); loadExtractions(); });
+  }));
+}
 function renderHistory() {
   const list = $("history"); list.innerHTML = "";
+  clearBtn($("history-clear"), historyData.length, "/api/history", "h_clear_t");
   if (!historyData.length) { list.appendChild(el("p", "empty", t("no_history"))); return; }
   /* most recent to oldest, by when each one ended (then by number) */
   historyData.slice().sort(function (a, b) { return (b.time - a.time) || (b.id - a.id); }).forEach(function (h) {
@@ -2014,6 +2279,7 @@ async function loadExtractions() {
 }
 function renderExtractions() {
   const list = $("ex-history"); list.innerHTML = "";
+  clearBtn($("ex-clear"), exData.length, "/api/extractions", "ex_clear_t");
   if (!exData.length) { list.appendChild(el("p", "empty", t("no_ex"))); return; }
   exData.forEach(function (x) {
     const box = el("div", "dl"), title = el("div", "name", x.name), a = el("div", "actions");
@@ -2201,7 +2467,7 @@ async function sendExtract(req, password) {
     /* The daemon owns the queue: it runs the extraction (it goes on with the app closed) */
     /* The daemon owns the queue: it runs the extraction (it goes on with the app closed). Follow its job
        by number all the same -- the bar, a password question, a failure (0.16.22: it just stopped here) */
-    if (r && r.daemon) fsMsg(t("extract_daemon"));
+    if (r && r.daemon) fsMsg(function () { return t("extract_daemon"); });
     extracting = req; watchJob(r); poll();
   } catch (e) {
     /* Handing it to the daemon, the password is asked before it goes (the daemon has no page to ask on) */
@@ -2243,7 +2509,7 @@ async function installPkg(path, size) {
   try {
     installExternal = pkgExternal(path);
     await api("POST", "/api/fs/install", { path: path });
-    fsMsg(t("install_sent", { name: name }));
+    fsMsg(function () { return t("install_sent", { name: name }); });
     watchInstall();
   } catch (e) {
     modal({ title: t("job_failed", { error: e.message }), no: null });
@@ -2272,7 +2538,7 @@ async function installMany(paths) {
   installExternal = paths.some(pkgExternal);
   try {
     for (const p of paths) await api("POST", "/api/fs/install", { path: p });
-    fsMsg(t("install_many_sent", { n: paths.length }));
+    fsMsg(function () { return t("install_many_sent", { n: paths.length }); });
     selected = {}; renderFs();
     watchInstall();
   } catch (e) {
@@ -2285,16 +2551,16 @@ function watchInstall() {
     let s;
     try { s = await api("GET", "/api/fs/install-status"); } catch (e) { return; }
     if (!s || s.state === "none" || !s.state) return;
-    const more = s.queued > 0 ? t("install_queued", { n: s.queued }) : "";
+    const queued = s.queued, more = { toString: function () { return queued > 0 ? t("install_queued", { n: queued }) : ""; } };
     if (s.state === "installing") {
-      fsMsg(t("installing", { name: s.name || "", pct: s.percent || 0 }) + more);
-    } else if (s.state === "done" && more) {
-      fsMsg(t("install_done", { name: s.name || "" }) + more); /* the next one starts in a moment */
+      fsMsg(function () { return t("installing", { name: s.name || "", pct: s.percent || 0 }) + more; });
+    } else if (s.state === "done" && queued > 0) {
+      fsMsg(function () { return t("install_done", { name: s.name || "" }) + more; }); /* the next one starts in a moment */
     } else if (s.state === "done") {
-      clearInterval(installTimer); installTimer = null; fsMsg(t("install_done", { name: s.name || "" }));
+      clearInterval(installTimer); installTimer = null; fsMsg(function () { return t("install_done", { name: s.name || "" }); });
     } else if (s.state === "error") {
-      if (!more) { clearInterval(installTimer); installTimer = null; } /* with more in the queue, keep following */
-      fsMsg(installFailText(s) + more, true);
+      if (!(queued > 0)) { clearInterval(installTimer); installTimer = null; } /* with more in the queue, keep following */
+      fsMsg(function () { return installFailText(s) + more; }, true);
     }
   }, 2000);
 }
@@ -2302,7 +2568,7 @@ function watchInstall() {
 /* ---------- files ---------- */
 let fsPath = "", fsData = null, roots = [], selected = {}, fsMsgTimer = null;
 function fsMsg(text, bad) {
-  const m = $("fs-msg"); m.hidden = !text; m.textContent = text || ""; m.className = "msg " + (bad ? "bad" : "ok");
+  const m = $("fs-msg"); text = msgText(m, text); m.hidden = !text; m.textContent = text || ""; m.className = "msg " + (bad ? "bad" : "ok");
   clearTimeout(fsMsgTimer); if (text) fsMsgTimer = setTimeout(function () { fsMsg(""); }, bad ? 10000 : 5000);
 }
 async function loadRoots() {
@@ -2333,7 +2599,7 @@ async function openFolder(path) {
     fsData = await api("GET", "/api/fs/list?path=" + encodeURIComponent(path));
     fsPath = fsData.path; store("ps4dm.fs", fsPath); selected = {};
   } catch (e) {
-    fsMsg(e.message, true);
+    fsMsg(errFn(e), true);
     if (path !== (roots[0] && roots[0].path) && roots.length) return openFolder(roots[0].path);
   }
   renderFs();
@@ -2474,19 +2740,19 @@ $("fs-none").onclick = function () { selected = {}; renderFs(); };
 $("fs-mkdir").onclick = async function () {
   const name = await modal({ title: t("new_folder"), input: "", hint: t("folder_name"), yes: t("save") });
   if (!name || !name.trim()) return;
-  try { await api("POST", "/api/fs/mkdir", { path: joinPath(fsPath, name.trim()) }); openFolder(fsPath); } catch (e) { fsMsg(e.message, true); }
+  try { await api("POST", "/api/fs/mkdir", { path: joinPath(fsPath, name.trim()) }); openFolder(fsPath); } catch (e) { fsMsg(errFn(e), true); }
 };
 $("fs-rename").onclick = async function () {
   const sel = selectedPaths(), old = sel[0].slice(sel[0].lastIndexOf("/") + 1);
   const name = await modal({ title: t("rename"), input: old, hint: t("new_name"), yes: t("save") });
   if (!name || !name.trim() || name.trim() === old) return;
-  try { await api("POST", "/api/fs/rename", { path: sel[0], name: name.trim() }); openFolder(fsPath); } catch (e) { fsMsg(e.message, true); }
+  try { await api("POST", "/api/fs/rename", { path: sel[0], name: name.trim() }); openFolder(fsPath); } catch (e) { fsMsg(errFn(e), true); }
 };
 async function sendTo(op) {
   const sel = selectedPaths();
   const to = await pickFolder(fsPath, { title: t(op + "_to"), yes: t(op + "_here") });
   if (!to) return;
-  if (op === "move" && to === fsPath) { fsMsg(t("same_folder"), true); return; }
+  if (op === "move" && to === fsPath) { fsMsg(function () { return t("same_folder"); }, true); return; }
   try { const r = await api("POST", "/api/fs/paste", { op: op, from: sel, to: to }); selected = {}; renderFs(); watchJob(r); poll(); }
   catch (e) { modal({ title: t("job_failed", { error: e.message }), no: null }); }
 }
@@ -2512,7 +2778,7 @@ $("fs-fav").onclick = function () { if (fsPath) setFavorite(fsPath, favorites().
 $("fs-here").onclick = function () {
   if (!fsPath) return;
   dlFolder = fsPath; store("ps4dm.folder", fsPath); showFolder();
-  fsMsg(t("folder_set", { path: fsPath }), false);
+  fsMsg(function () { return t("folder_set", { path: fsPath }); }, false);
 };
 $("job-cancel").onclick = function () { api("POST", "/api/fs/job/cancel").catch(function () {}); };
 
@@ -2608,7 +2874,17 @@ async function pickFolder(start, opts) {
 
 /* ---------- log ---------- */
 let logOffset = 0;
+/* 0.16.54: the version and the CPU check, kept by the app, on top: the tab shows only the last 32 KB of the log, and
+   those lines are written when the app opens (testers could not find them after a few hours) */
+async function loadLogInfo() {
+  try {
+    const r = await fetch("/api/info", { cache: "no-store" });
+    if (r.ok) $("log-info").textContent = await r.text();
+  } catch (e) { /* offline */ }
+  $("log-info").hidden = $("log-info-hint").hidden = !$("log-info").textContent;
+}
 async function loadLog(reset) {
+  if (reset) loadLogInfo();
   try {
     const r = await fetch("/api/log" + (reset ? "" : "?since=" + logOffset), { cache: "no-store" });
     const text = await r.text();

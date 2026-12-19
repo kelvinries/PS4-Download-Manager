@@ -1115,7 +1115,7 @@ http_conn_t *http_get(const char *url, long long start, long long end, int insec
 {
     char range[64], where[256];
     sent_t sent;
-    char *cur = malloc(3 * HTTP_URL_MAX), *next = cur + HTTP_URL_MAX, *loc = next + HTTP_URL_MAX;
+    char *cur = big_alloc(3 * HTTP_URL_MAX), *next = cur + HTTP_URL_MAX, *loc = next + HTTP_URL_MAX;
     http_conn_t *c = NULL;
     memset(info, 0, sizeof(*info));
     if (!cur) {
@@ -1172,7 +1172,7 @@ http_conn_t *http_get(const char *url, long long start, long long end, int insec
         if (final_url) snprintf(final_url, final_n, "%s", cur);
         break;
     }
-    free(cur);
+    big_free(cur);
     return c;
 }
 

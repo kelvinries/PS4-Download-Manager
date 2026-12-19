@@ -50,6 +50,19 @@ static void test_release(void)
     memcpy(d, "\"draft\":true,", 13);
     check(!upd_parse_release(draft, &r), "release: a draft is not offered");
     check(!upd_parse_release("{\"tag_name\":\"v1.0.0\",\"assets\":[]}", &r), "release: no .pkg, nothing to offer");
+    {
+        /* 0.16.54: the testers' channel */
+        const char *list = "[{\"tag_name\":\"v0.16.60\",\"prerelease\":false,\"assets\":[{\"name\":\"PS4DM.pkg\",\"browser_download_url\":\"https://x/a.pkg\"}]},"
+                           "{\"tag_name\":\"teste-v0.0.40\",\"prerelease\":true,\"draft\":true,\"assets\":[{\"name\":\"PS4DM-TESTE-0.0.40.pkg\",\"browser_download_url\":\"https://x/d.pkg\"}]},"
+                           "{\"tag_name\":\"teste-v0.0.35\",\"prerelease\":true,\"body\":\"notas\",\"assets\":[{\"name\":\"PS4DM-TESTE-0.0.35.pkg\",\"size\":10,\"browser_download_url\":\"https://x/t.pkg\"}]},"
+                           "{\"tag_name\":\"teste-v0.0.33\",\"prerelease\":true,\"assets\":[{\"name\":\"PS4DM-TESTE-0.0.33.pkg\",\"browser_download_url\":\"https://x/o.pkg\"}]}]";
+        check(upd_parse_test_release(list, &r) && !strcmp(r.version, "0.0.35") && !strcmp(r.pkg_url, "https://x/t.pkg") && !strcmp(r.notes, "notas"),
+              "test channel: the newest teste- pre-release that is not a draft");
+        check(!upd_parse_test_release("[{\"tag_name\":\"v0.16.60\",\"prerelease\":false,\"assets\":[{\"name\":\"a.pkg\",\"browser_download_url\":\"https://x/a.pkg\"}]}]", &r),
+              "test channel: an official release is never offered to the test app");
+        check(!upd_parse_release("{\"tag_name\":\"teste-v0.0.35\",\"prerelease\":true,\"assets\":[{\"name\":\"a.pkg\",\"browser_download_url\":\"https://x/a.pkg\"}]}", &r),
+              "test channel: the real app never takes a pre-release");
+    }
     check(!upd_parse_release("{\"message\":\"Not Found\"}", &r), "release: GitHub's 404 answer");
     check(!upd_parse_release("<html>", &r), "release: not JSON");
 }

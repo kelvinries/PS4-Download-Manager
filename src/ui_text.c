@@ -1,6 +1,11 @@
 #include "ui_text.h"
 
-#ifdef __PROSPERO__
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#if defined(__PROSPERO__) || defined(PS4DM_SYSSVC)
 int sceSystemServiceParamGetInt(int param_id, int *value);
 #define SYSTEM_PARAM_LANG 1
 #endif
@@ -38,22 +43,102 @@ static const char *const k_text[LANG_COUNT][UI_COUNT] = {
     },
 };
 
+/* 0.16.54: the language of the TV, the notifications and the page.
+ * The file <state>/ui_lang.txt holds "<choice> <system>": the choice made on the page ("pt", "en" or "auto")
+ * and the console's own language, which only the app can read (the daemon has no system service). Both
+ * processes read it, at most every 2 s, so a change on the page reaches the TV and the daemon's notices. */
+static char g_lang_path[320];
+static int g_sys_lang = -1;   /* the console's language, read once */
+static int g_lang = -1;       /* in use now */
+static time_t g_lang_read;
+
+static int code_lang(const char *c)
+{
+    if (!strncmp(c, "pt", 2)) return LANG_PT;
+    if (!strncmp(c, "en", 2)) return LANG_EN;
+    return -1;
+}
+
+static int system_lang(void)
+{
+    if (g_sys_lang >= 0) return g_sys_lang;
+#if defined(__PROSPERO__) || defined(PS4DM_SYSSVC)
+    int v = -1;
+    /* Portugal (7) and Brazil (17) */
+    if (sceSystemServiceParamGetInt(SYSTEM_PARAM_LANG, &v) == 0) g_sys_lang = (v == 7 || v == 17) ? LANG_PT : LANG_EN;
+#endif
+    return g_sys_lang;
+}
+
+static void read_lang_file(int *choice, int *sys)
+{
+    *choice = -1;
+    *sys = -1;
+    if (!g_lang_path[0]) return;
+    FILE *f = fopen(g_lang_path, "r");
+    if (!f) return;
+    char a[8] = "", b[8] = "";
+    if (fscanf(f, "%7s %7s", a, b) < 1) a[0] = 0;
+    fclose(f);
+    *choice = code_lang(a);
+    *sys = code_lang(b);
+}
+
+static void write_lang_file(const char *choice)
+{
+    if (!g_lang_path[0]) return;
+    int sys = system_lang();
+    char tmp[340];
+    snprintf(tmp, sizeof(tmp), "%s.tmp", g_lang_path);
+    FILE *f = fopen(tmp, "w");
+    if (!f) return;
+    fprintf(f, "%s %s\n", choice, sys == LANG_PT ? "pt" : sys == LANG_EN ? "en" : "-");
+    fclose(f);
+    rename(tmp, g_lang_path);
+}
+
 static int console_lang(void)
 {
-    static int lang = -1;
-#ifdef __PROSPERO__
-    int system_lang;
-    /* Portugal (7) and Brazil (17) */
-    if (lang < 0)
-        lang = sceSystemServiceParamGetInt(SYSTEM_PARAM_LANG, &system_lang) == 0 && (system_lang == 7 || system_lang == 17)
-                   ? LANG_PT : LANG_EN;
-#elif defined(PS4DM_ORBIS)
-    /* the console's language cannot be read here: Portuguese, for whoever this build is for */
-    if (lang < 0) lang = LANG_PT;
+    time_t now = time(NULL);
+    if (g_lang < 0 || (g_lang_path[0] && now - g_lang_read >= 2)) {
+        g_lang_read = now;
+        int choice, sys;
+        read_lang_file(&choice, &sys);
+        int lang = choice >= 0 ? choice : system_lang() >= 0 ? system_lang() : sys;
+#if defined(PS4DM_ORBIS) || defined(__PROSPERO__)
+        if (lang < 0) lang = LANG_PT; /* nothing known: the old behaviour, Portuguese */
 #else
-    if (lang < 0) lang = LANG_EN;
+        if (lang < 0) lang = LANG_EN;
 #endif
-    return lang;
+        g_lang = lang;
+    }
+    return g_lang;
+}
+
+void ui_lang_init(const char *state_dir)
+{
+    snprintf(g_lang_path, sizeof(g_lang_path), "%s/ui_lang.txt", state_dir);
+    g_lang = -1;
+    if (system_lang() < 0) return; /* the daemon: it only reads */
+    int choice, sys;
+    read_lang_file(&choice, &sys);
+    if (sys != g_sys_lang || choice < 0) /* tell the daemon the console's language */
+        write_lang_file(choice == LANG_PT ? "pt" : choice == LANG_EN ? "en" : "auto");
+}
+
+int ui_lang_set(const char *choice)
+{
+    if (strcmp(choice, "pt") && strcmp(choice, "en") && strcmp(choice, "auto")) return 0;
+    write_lang_file(choice);
+    g_lang = -1;
+    return 1;
+}
+
+const char *ui_lang_choice(void)
+{
+    int choice, sys;
+    read_lang_file(&choice, &sys);
+    return choice == LANG_PT ? "pt" : choice == LANG_EN ? "en" : "auto";
 }
 
 const char *ui_text(ui_msg_t msg)

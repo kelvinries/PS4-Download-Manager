@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -24,6 +25,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/resource.h>
 #include <sys/time.h>
 #include <strings.h>
 #include <unistd.h>
@@ -54,7 +56,7 @@
 
 enum { ST_QUEUED, ST_RUNNING, ST_PAUSED, ST_DONE, ST_FAILED };
 static const char *const k_state[] = { "queued", "running", "paused", "done", "failed" };
-enum { STOP_NONE, STOP_PAUSE, STOP_CANCEL, STOP_SHUTDOWN, STOP_FATAL };
+enum { STOP_NONE, STOP_PAUSE, STOP_CANCEL, STOP_SHUTDOWN, STOP_FATAL, STOP_RESTART };
 
 typedef struct {
     long long start, pos, end;  /* end is inclusive, -1 while the size is unknown */
@@ -115,6 +117,8 @@ struct dl {
     volatile int stop;
     char werr[192];
     int fd;
+    int cap_seen;               /* conns_cap() when its connections started, to see when it changes (0.16.54) */
+    long long run_ms;           /* when this run started */
     worker_t w[DL_MAX_CONNS];
 };
 
@@ -293,8 +297,11 @@ static void save_queue_locked(void)
             jb_printf(&b, ",\"%s\":", k_opt[k].key);
             jb_str(&b, opt_of(d, k));
         }
-        jb_printf(&b, ",\"cert_error\":%d,\"page_error\":%d,\"pass_error\":%d,\"after\":%d,\"after_del\":%d}", d->cert_error,
+        jb_printf(&b, ",\"cert_error\":%d,\"page_error\":%d,\"pass_error\":%d,\"after\":%d,\"after_del\":%d", d->cert_error,
                   d->page_error, d->pass_error, d->after, d->after_del);
+        /* 0.16.54: the connections, for the app showing the daemon's queue -- it said "0 open of 32" (Issue #4) */
+        jb_printf(&b, ",\"active\":%d,\"accepted\":%d,\"refused\":%d,\"ranges\":%d}", st == ST_RUNNING ? d->active : 0,
+                  d->accepted, d->refused, d->ranges ? 1 : 0);
         first = 0;
     }
     jb_printf(&b, "]}\n");
@@ -315,6 +322,12 @@ static void save_part(dl_t *d)
     jb_str(&b, d->etag);
     jb_printf(&b, ",\"lastmod\":");
     jb_str(&b, d->lastmod);
+    /* 0.16.54: the file's own link, so a resume (pause, update, connections changed) can go on with it instead
+     * of asking the site again -- AkiraBox's /download/e1... works once, and a 44.8 GB game was lost asking again */
+    jb_printf(&b, ",\"file\":");
+    jb_str(&b, d->final_url);
+    jb_printf(&b, ",\"link\":");
+    jb_str(&b, d->link);
     jb_printf(&b, ",\"segs\":[");
     for (int i = 0; i < d->nseg; i++)
         jb_printf(&b, "%s[%lld,%lld,%lld]", i ? "," : "", d->seg[i].start, d->seg[i].pos, d->seg[i].end);
@@ -335,6 +348,8 @@ static void load_part(dl_t *d)
     d->ranges = json_bool(s, "ranges", 0);
     json_str(s, "etag", d->etag, sizeof(d->etag));
     json_str(s, "lastmod", d->lastmod, sizeof(d->lastmod));
+    if (!d->final_url[0]) json_str(s, "file", d->final_url, sizeof(d->final_url));
+    if (!d->link[0]) json_str(s, "link", d->link, sizeof(d->link));
     const char *arr = json_get(s, "segs"), *item, *p = arr;
     d->nseg = 0;
     d->done = 0;
@@ -393,6 +408,12 @@ static void load_queue(void)
         d->pass_error = (int)json_num(item, "pass_error", 0);
         d->after = (int)json_num(item, "after", 0);
         d->after_del = (int)json_num(item, "after_del", 0);
+        if (g_passive) { /* only shown: the active side counts its own */
+            d->active = (int)json_num(item, "active", 0);
+            d->accepted = (int)json_num(item, "accepted", 0);
+            d->refused = (int)json_num(item, "refused", 0);
+            d->ranges = (int)json_num(item, "ranges", 0);
+        }
         for (int k = 0; k < N_OPT; k++) json_str(item, k_opt[k].key, opt_of(d, k), k_opt[k].size);
         json_str(item, "state", st, sizeof(st));
         d->state = ST_QUEUED;
@@ -697,9 +718,15 @@ static void *worker_main(void *arg)
         log_line("dl %d: connection %d has no memory for its buffer", d->id, w->idx + 1);
         __atomic_store_n(&d->nomem, 1, __ATOMIC_RELEASE);
     }
+    int si = -1;
     while (buf && !d->stop) {
         pthread_mutex_lock(&g_lock);
-        int si = acquire_locked(d, w->idx);
+        /* 0.16.54: let go of the segment just finished, so its slot can be used again. On an external drive the
+         * splits are 64 MB, and the finished ones kept their owner: after MAX_SEG (256) splits, ~16 GB, no slot was
+         * left, each connection stopped when its piece ended, and a 35 GB game went on with 1 of 10 connections,
+         * 48 -> 2 MB/s (Kelvin, 18/12). */
+        if (si >= 0 && d->seg[si].owner == w->idx) d->seg[si].owner = -1;
+        si = acquire_locked(d, w->idx);
         pthread_mutex_unlock(&g_lock);
         if (si < 0 || !work_segment(w, si, buf)) break;
     }
@@ -817,8 +844,12 @@ static void finish_stopped(dl_t *d, int stop)
     d->state = stop == STOP_PAUSE ? ST_PAUSED : ST_QUEUED;
     d->speed = 0;
     g_dirty = 1;
+    int conns = d->conns;
     pthread_mutex_unlock(&g_lock);
-    log_line("dl %d: %s at %lld of %lld", d->id, stop == STOP_PAUSE ? "paused" : "stopped for shutdown", d->done, d->size);
+    if (stop == STOP_RESTART)
+        log_line("dl %d: connections changed (asked %d): it goes on from %lld of %lld", d->id, conns, d->done, d->size);
+    else
+        log_line("dl %d: %s at %lld of %lld", d->id, stop == STOP_PAUSE ? "paused" : "stopped for shutdown", d->done, d->size);
 }
 
 /* Asks for one byte, to learn the size, whether ranges work, and where redirects end. link is the file's own link,
@@ -857,15 +888,51 @@ static int probe(const char *url, int insecure, const http_opts_t *opts, char *l
         return 1;
     }
     if (rio) *rio = ri;
+    char why[sizeof(ri.why)];
+    snprintf(why, sizeof(why), "%s", ri.why);
     memset(&ri, 0, sizeof(ri));
     http_conn_t *c = http_get(link, 0, 0, insecure, opts, url, info, final_url, HTTP_URL_MAX);
-    if (!c) return 0;
+    if (!c) {
+        /* 0.16.54: the site's own reason ("paste the share link, not /download") says more than its HTTP 404 */
+        if (why[0]) snprintf(info->error, sizeof(info->error), "%s", why);
+        return 0;
+    }
     if (!info->typed && info->status == 200) {
         char head[256];
         int n = http_read(c, head, sizeof(head));
         info->page = n > 0 && http_looks_like_page(head, (size_t)n);
     }
     http_close(c);
+    if (info->page && !tb && info->status == 200 && final_url[0] && strcmp(final_url, link)) {
+        /* 0.16.54: the link led to a page of a site the app knows. AkiraBox's akirabox.com/download/e1.<token> works
+         * once: the link check spent it, and the download then landed on akirabox.to/<id>/file, "a web page"
+         * (Kelvin, 18/12). From that page the AkiraBox resolver gets a new file link. */
+        char *again = malloc(HTTP_URL_MAX), *page = malloc(HTTP_URL_MAX);
+        resolve_info_t r2;
+        if (again && page) {
+            snprintf(page, HTTP_URL_MAX, "%s", final_url);
+            if (resolve_link_info(page, insecure, opts, again, HTTP_URL_MAX, &r2) && !r2.pass && !r2.one_shot) {
+                log_line("resolve: the link led to a page the app knows; the file is looked up from there");
+                http_info_t i2;
+                http_conn_t *c2 = http_get(again, 0, 0, insecure, opts, page, &i2, final_url, HTTP_URL_MAX);
+                if (c2) {
+                    if (!i2.typed && i2.status == 200) {
+                        char head[256];
+                        int k = http_read(c2, head, sizeof(head));
+                        i2.page = k > 0 && http_looks_like_page(head, (size_t)k);
+                    }
+                    http_close(c2);
+                    snprintf(link, HTTP_URL_MAX, "%s", again);
+                    *info = i2;
+                } else {
+                    snprintf(final_url, HTTP_URL_MAX, "%s", page); /* as it was: a page */
+                }
+            }
+            memset(&r2, 0, sizeof(r2));
+        }
+        free(again);
+        free(page);
+    }
     if (info->page && !tb && info->status == 200) {
         /* A page of a file host (a share page): the file's link may be in its text */
         char found[HTTP_URL_MAX];
@@ -924,6 +991,110 @@ static void *look_main(void *arg)
     return NULL;
 }
 
+/* 0.16.54: the link box checks a pasted link by itself, without downloading it (the same probe a download starts
+ * with): a working file, a page, a broken link. In its own thread -- the page server answers one request at a
+ * time, and a site may take seconds. One check at a time; a newer link waits and replaces the older result. */
+static struct {
+    int state; /* 0 nothing yet, 1 checking, 2 done */
+    char url[HTTP_URL_MAX], next[HTTP_URL_MAX];
+    int ok, status, page, one_shot, pass, resolved;
+    long long size;
+    char name[256], error[192], direct[HTTP_URL_MAX];
+} g_lc;
+static int g_lc_running;
+
+static void *lc_main(void *arg)
+{
+    (void)arg;
+    static char url[HTTP_URL_MAX], link[HTTP_URL_MAX], final_url[HTTP_URL_MAX];
+    static http_info_t info;
+    static resolve_info_t ri;
+    for (;;) {
+        pthread_mutex_lock(&g_lock);
+        if (!g_lc.next[0] || !g_running) {
+            g_lc_running = 0;
+            pthread_mutex_unlock(&g_lock);
+            return NULL;
+        }
+        snprintf(url, sizeof(url), "%s", g_lc.next);
+        g_lc.next[0] = 0;
+        snprintf(g_lc.url, sizeof(g_lc.url), "%s", url);
+        g_lc.state = 1;
+        pthread_mutex_unlock(&g_lock);
+        memset(&info, 0, sizeof(info));
+        link[0] = final_url[0] = 0;
+        int ok = probe(url, !settings_verify_certs(), NULL, link, final_url, &info, &ri);
+        char name[256] = "";
+        if (info.filename[0]) snprintf(name, sizeof(name), "%s", info.filename);
+        else if (ri.name[0]) snprintf(name, sizeof(name), "%s", ri.name);
+        else if (ok && !info.page) { /* the last part of the final link, without its query */
+            const char *f = final_url[0] ? final_url : link[0] ? link : url, *q = strchr(f, '?'), *e = q ? q : f + strlen(f), *b = e;
+            while (b > f && b[-1] != '/') b--;
+            if (e > b && e - b < (long)sizeof(name)) snprintf(name, sizeof(name), "%.*s", (int)(e - b), b);
+        }
+        pthread_mutex_lock(&g_lock);
+        if (!strcmp(g_lc.url, url)) {
+            g_lc.state = 2;
+            g_lc.ok = ok;
+            g_lc.status = info.status;
+            g_lc.page = info.page;
+            g_lc.one_shot = ri.one_shot;
+            g_lc.pass = ri.pass;
+            g_lc.resolved = link[0] && strcmp(link, url) != 0;
+            g_lc.size = info.status == 206 && info.range_total > 0 ? info.range_total : info.status == 200 ? info.length : -1;
+            snprintf(g_lc.name, sizeof(g_lc.name), "%s", name);
+            snprintf(g_lc.error, sizeof(g_lc.error), "%s", info.error);
+            /* where the file really is (after a site's page and the redirects), shown to check it: it expires */
+            snprintf(g_lc.direct, sizeof(g_lc.direct), "%s", ok && !info.page ? (final_url[0] ? final_url : link) : "");
+        }
+        pthread_mutex_unlock(&g_lock);
+        log_line("linkcheck: HTTP %d, %s%s, size %lld%s%s", info.status, ok ? "answered" : "failed", info.page ? " (a page)" : "",
+                 g_lc.size, info.error[0] ? ", " : "", info.error);
+        memset(&ri, 0, sizeof(ri));
+    }
+}
+
+int dl_linkcheck_start(const char *url)
+{
+    if (!url || (strncasecmp(url, "http://", 7) && strncasecmp(url, "https://", 8)) || strlen(url) >= HTTP_URL_MAX) return 0;
+    pthread_mutex_lock(&g_lock);
+    snprintf(g_lc.next, sizeof(g_lc.next), "%s", url);
+    snprintf(g_lc.url, sizeof(g_lc.url), "%s", url);
+    g_lc.state = 1;
+    int start = !g_lc_running;
+    if (start) g_lc_running = 1;
+    pthread_mutex_unlock(&g_lock);
+    if (start) {
+        pthread_t th;
+        if (!thread_start(&th, lc_main, NULL, "link check")) {
+            pthread_mutex_lock(&g_lock);
+            g_lc_running = 0;
+            g_lc.state = 0;
+            pthread_mutex_unlock(&g_lock);
+            return 0;
+        }
+        pthread_detach(th);
+    }
+    return 1;
+}
+
+void dl_linkcheck_json(jb_t *b)
+{
+    pthread_mutex_lock(&g_lock);
+    jb_printf(b, "{\"state\":\"%s\",\"url\":", g_lc.state == 1 ? "checking" : g_lc.state == 2 ? "done" : "idle");
+    jb_str(b, g_lc.url);
+    jb_printf(b, ",\"found\":%s,\"status\":%d,\"page\":%s,\"one_shot\":%s,\"pass\":%d,\"resolved\":%s,\"size\":%lld,\"name\":",
+              g_lc.ok ? "true" : "false", g_lc.status, g_lc.page ? "true" : "false", g_lc.one_shot ? "true" : "false", g_lc.pass,
+              g_lc.resolved ? "true" : "false", g_lc.size);
+    jb_str(b, g_lc.name);
+    jb_printf(b, ",\"error\":");
+    jb_str(b, g_lc.error);
+    jb_printf(b, ",\"direct\":");
+    jb_str(b, g_lc.direct);
+    jb_printf(b, "}");
+    pthread_mutex_unlock(&g_lock);
+}
+
 /* Between rounds, with no worker running: asks the site for the file's link again. 1 when the new one
  * gives the same file. */
 static int refresh_link(dl_t *d)
@@ -963,9 +1134,21 @@ static void check_sha(dl_t *d, const char *path);
 /* Connections this download may open: what it asked for, but all the downloads running together share TOTAL_CONNS (many
  * handshakes at once make servers close the connection and the console's network time out) */
 #define TOTAL_CONNS 32
+/* the downloads running now (a plain read of the states: called with and without g_lock) */
+static int running_now(void)
+{
+    int n = 0;
+    for (int i = 0; i < MAX_DL; i++)
+        if (g_dl[i].used && g_dl[i].state == ST_RUNNING) n++;
+    return n;
+}
+
 static int conns_cap(const dl_t *d)
 {
-    int cap = TOTAL_CONNS / settings_parallel();
+    /* 0.16.54 (Kelvin): shared among the downloads running now, not among "how many at once". With 3 at once and
+     * one download, it got 10 of 32 connections (the Naruto's "10 accepted" was this cap, not the server). */
+    int running = running_now();
+    int cap = TOTAL_CONNS / (running > 0 ? running : 1);
     if (cap < 1) cap = 1;
     return d->conns < cap ? d->conns : cap;
 }
@@ -975,14 +1158,37 @@ static void run(dl_t *d)
     char where[300], host[256], msg[192];
     http_info_t info;
     long long t_start = now_ms();
+    /* 0.16.54: the process's CPU time and the decryption time, for the CPU part of the summary line */
+    struct rusage ru0;
+    uint64_t gcm_ns0, gcm_b0;
+    int ru_ok = getrusage(RUSAGE_SELF, &ru0) == 0;
+    gcm_stats(&gcm_ns0, &gcm_b0);
 
     http_url_for_log(d->url, where, sizeof(where));
     host_of(d->url, host, sizeof(host));
     log_line("dl %d: starting %s, %d connection(s)%s", d->id, where, d->conns, d->insecure ? ", certificate not checked" : "");
 
-    /* 1. Probe */
+    /* 1. Probe. 0.16.54: a download that goes on (part on disk, its file's link known) asks that link first: the
+     * site's page link may work only once (AkiraBox /download/e1...: asked again, it wanted a captcha and the
+     * game was lost). Not MEGA: its key comes from the look-up. */
     resolve_info_t ri;
-    int probed = probe(d->url, d->insecure, &d->opts, d->link, d->final_url, &info, &ri);
+    memset(&ri, 0, sizeof(ri));
+    int probed = 0, reused = 0;
+    if (d->nseg > 0 && d->size > 0 && d->final_url[0] && !strstr(host, "mega.")) {
+        http_info_t i0;
+        http_conn_t *c0 = http_get(d->final_url, 0, 0, d->insecure, &d->opts, d->url, &i0, NULL, 0);
+        if (c0) {
+            http_close(c0);
+            if (i0.status == 206 && i0.range_total == d->size && !i0.page) {
+                info = i0;
+                probed = reused = 1;
+                if (!d->link[0]) snprintf(d->link, sizeof(d->link), "%s", d->final_url);
+                log_line("dl %d: the file's link still works: going on with it, the site is not asked again", d->id);
+            }
+        }
+        if (!reused) log_line("dl %d: the file's link no longer works (%s): asking the site again", d->id, c0 ? "it answers otherwise" : i0.error);
+    }
+    if (!reused) probed = probe(d->url, d->insecure, &d->opts, d->link, d->final_url, &info, &ri);
     d->one_shot = ri.one_shot;
     d->pass_error = ri.pass;
     d->aes_ctr = ri.aes_ctr;
@@ -1103,6 +1309,8 @@ static void run(dl_t *d)
      * 3.08..3.50 MB/s for a steady 3.41 measured on console 15/12 (0.16.21) */
     long long samples_t[20], samples_b[20];
     int ns = 0, rounds_idle = 0, refreshed = 0, nworkers = ranges ? conns_cap(d) : 1, mem_waits = 0;
+    d->cap_seen = ranges ? conns_cap(d) : 0;
+    d->run_ms = now_ms();
     __atomic_store_n(&d->nomem, 0, __ATOMIC_RELEASE);
     for (;;) {
         long long round_start_done = d->done;
@@ -1185,6 +1393,7 @@ static void run(dl_t *d)
         if (rounds_idle >= MAX_ROUNDS) break;
         nworkers = ranges ? (accepted > 0 ? accepted : 1) : 1;
         if (nworkers > conns_cap(d)) nworkers = conns_cap(d);
+        if (ranges) d->cap_seen = conns_cap(d);
         log_line("dl %d: round ended with work left (%s); again with %d connection(s)", d->id,
                  d->werr[0] ? d->werr : "no error", nworkers);
         backoff(d, rounds_idle ? 5 : 1);
@@ -1199,6 +1408,21 @@ static void run(dl_t *d)
     pthread_mutex_unlock(&g_lock);
     log_line("dl %d: %lld bytes in %lld.%lld s, average %.2f MB/s, %d connection(s) at most, %d refused", d->id,
              d->done - done_at_start, secs10 / 10, secs10 % 10, avg / (1024.0 * 1024.0), accepted, refused);
+    {
+        /* the whole process (other downloads at the same time count too); 100% = one CPU core busy */
+        struct rusage ru1;
+        uint64_t gcm_ns1, gcm_b1;
+        gcm_stats(&gcm_ns1, &gcm_b1);
+        double wall = (now_ms() - t_start) / 1000.0;
+        if (ru_ok && getrusage(RUSAGE_SELF, &ru1) == 0 && wall > 1) {
+            double cpu = (ru1.ru_utime.tv_sec - ru0.ru_utime.tv_sec) + (ru1.ru_stime.tv_sec - ru0.ru_stime.tv_sec) +
+                         ((ru1.ru_utime.tv_usec - ru0.ru_utime.tv_usec) + (ru1.ru_stime.tv_usec - ru0.ru_stime.tv_usec)) / 1e6;
+            double dec = (gcm_ns1 - gcm_ns0) / 1e9, decmb = (gcm_b1 - gcm_b0) / (1024.0 * 1024.0);
+            log_line("dl %d: cpu %.1f s in %.1f s = %.0f%% of one core; HTTPS decryption %.1f s (%.0f%% of one core, %.0f MB at %.1f MB/s per core, %s)",
+                     d->id, cpu, wall, 100 * cpu / wall, dec, 100 * dec / wall, decmb, dec > 0 ? decmb / dec : 0,
+                     crypt_hw_active() ? "by the CPU's AES-NI/PCLMUL" : "in software");
+        }
+    }
     http_log_pools();
     if (complete) fsync(d->fd);
     close(d->fd);
@@ -1255,7 +1479,7 @@ static void run(dl_t *d)
         return;
     }
     save_part(d);
-    if (stop == STOP_PAUSE || stop == STOP_SHUTDOWN) {
+    if (stop == STOP_PAUSE || stop == STOP_SHUTDOWN || stop == STOP_RESTART) {
         finish_stopped(d, stop);
         return;
     }
@@ -1526,6 +1750,8 @@ static void inbox_apply_one(const char *path)
         }
     } else if (!strcmp(cmd, "pause")) {
         dl_pause(id);
+    } else if (!strcmp(cmd, "conns")) {
+        dl_set_conns(id, (int)json_num(s, "n", 0));
     } else if (!strcmp(cmd, "resume")) {
         dl_resume(id);
     } else if (!strcmp(cmd, "retry")) {
@@ -1723,10 +1949,67 @@ static void space_refresh_start(void)
     else __atomic_store_n(&g_space_busy, 0, __ATOMIC_RELEASE);
 }
 
+static void set_diag(int code, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+static int state_file_running(const char *name);
+
+/* 0.16.54, the black box: one line a minute with what this side is doing, so the log of a PS4 that froze
+ * shows the last minute before it (memory is the peak so far: ru_maxrss). */
+static void alive_line(const char *who)
+{
+    static long long last, started;
+    long long now = now_ms();
+    if (!started) started = now;
+    if (now - last < 60000) return;
+    last = now;
+    int total = 0, running = 0, queued = 0;
+    long long speed = 0;
+    pthread_mutex_lock(&g_lock);
+    for (int i = 0; i < MAX_DL; i++) {
+        if (!g_dl[i].used) continue;
+        total++;
+        if (g_dl[i].state == ST_RUNNING) running++, speed += (long long)g_dl[i].speed;
+        else if (g_dl[i].state == ST_QUEUED) queued++;
+    }
+    pthread_mutex_unlock(&g_lock);
+    struct rusage ru;
+    long peak = getrusage(RUSAGE_SELF, &ru) == 0 ? ru.ru_maxrss / 1024 : -1;
+    log_line("alive: %s, up %lld min, downloads %d running (%.1f MB/s) %d queued %d in all, file job %s, install %s, peak memory %ld MB",
+             who, (now - started) / 60000, running, speed / 1048576.0, queued, total, fs_job_running() ? "yes" : "no",
+             state_file_running("install.json") ? "yes" : "no", peak);
+}
+
+/* The app downloading by itself: a daemon that shows up later (a slow console, or loaded by hand) would then
+ * run the same queue. Only seen and told, every 10 s, by the heartbeat changing -- no sleep here. */
+static void late_daemon_check(void)
+{
+    static long long last;
+    static char prev[64];
+    static int told;
+    long long now = now_ms();
+    if (told || now - last < 10000) return;
+    last = now;
+    char path[FS_PATH_MAX + 32];
+    snprintf(path, sizeof(path), "%s/daemon.heartbeat", g_state_dir);
+    char *t = read_file(path);
+    char cur[64] = "";
+    if (t) {
+        snprintf(cur, sizeof(cur), "%s", t);
+        free(t);
+    }
+    if (prev[0] && cur[0] && strcmp(prev, cur)) {
+        told = 1;
+        set_diag(DL_DIAG_LATE, "build %d", atoi(strchr(cur, ' ') ? strchr(cur, ' ') + 1 : "0"));
+        log_line("dl: a background service started after this app (it downloads by itself): reopen the app to hand the downloads to it");
+    }
+    snprintf(prev, sizeof(prev), "%s", cur);
+}
+
 static void *sched_main(void *arg)
 {
     (void)arg;
     while (g_running) {
+        alive_line(g_is_daemon ? "daemon" : "app downloading by itself");
+        if (!g_is_daemon) late_daemon_check();
         pthread_mutex_lock(&g_lock);
         for (int k = 0; k < MAX_RUNNERS; k++) {
             if (!g_run[k].busy && g_run[k].joinable) {
@@ -1753,6 +2036,8 @@ static void *sched_main(void *arg)
                 if (!r) break;
                 d->state = ST_RUNNING;
                 d->stop = STOP_NONE;
+                d->cap_seen = 0; /* until run() starts its connections: no share to compare (it restarted twice) */
+                d->run_ms = now_ms();
                 d->error[0] = 0;
                 d->cert_error = d->page_error = 0;
                 d->speed = d->avg = 0;
@@ -1786,6 +2071,35 @@ static void *sched_main(void *arg)
             g_look_joinable = thread_start(&g_look, look_main, (void *)(intptr_t)d->id, "link check");
             if (!g_look_joinable) g_look_busy = 0;
             break;
+        }
+        /* 0.16.54: when a download starts or ends, the others' share of the connections changes: a running one
+         * whose share changed goes on from where it is with the new number (it stops for a moment, keeps its
+         * .part). Up only when the server took all it had (more would not help otherwise); never in its first
+         * 15 s; never one without ranges (it would start over). */
+        {
+            long long now = now_ms();
+            for (int i = 0; i < MAX_DL; i++) {
+                dl_t *d = &g_dl[i];
+                if (!d->used || d->state != ST_RUNNING || d->stop || !d->ranges || d->cap_seen <= 0 || now - d->run_ms < 15000) continue;
+                int cap = conns_cap(d), was = d->cap_seen;
+                if (cap == was) continue;
+                if (d->size > 0 && d->size - d->done < 256LL * 1024 * 1024) {
+                    d->cap_seen = cap; /* almost done: not worth a stop */
+                    continue;
+                }
+                int want = d->conns;
+                int had = want < was ? want : was, will = want < cap ? want : cap;
+                if (will == had) {
+                    d->cap_seen = cap; /* its own number is below both: nothing changes for it */
+                    continue;
+                }
+                if (will > had && d->accepted < had) {
+                    d->cap_seen = cap; /* the server took fewer than it had: more would not help */
+                    continue;
+                }
+                d->stop = STOP_RESTART;
+                log_line("dl %d: %d download(s) running now: going on with %d connection(s) instead of %d", d->id, running_now(), will, had);
+            }
         }
         if (g_dirty) save_queue_locked();
         pthread_mutex_unlock(&g_lock);
@@ -1846,6 +2160,78 @@ static int daemon_alive(const char *state_dir)
     return t2 > t1;
 }
 
+/* 0.16.54: why the background service is or isn't running, for the TV, the page and the log (Issues #4/#5:
+ * on 6.72 downloads were slow and stopped when the app closed: no daemon, and nobody could tell why). */
+static int g_diag = DL_DIAG_NONE;
+static char g_diag_detail[160];
+static int heartbeat_build(const char *state_dir);
+
+static void set_diag(int code, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+static void set_diag(int code, const char *fmt, ...)
+{
+    char d[sizeof(g_diag_detail)] = "";
+    if (fmt) {
+        va_list ap;
+        va_start(ap, fmt);
+        vsnprintf(d, sizeof(d), fmt, ap);
+        va_end(ap);
+    }
+    pthread_mutex_lock(&g_lock);
+    g_diag = code;
+    memcpy(g_diag_detail, d, sizeof(d));
+    pthread_mutex_unlock(&g_lock);
+    log_line("diag: background service: %s%s%s", dl_diag_key(code), d[0] ? ": " : "", d);
+}
+
+const char *dl_diag_key(int code)
+{
+    switch (code) {
+    case DL_DIAG_OK: return "ok";
+    case DL_DIAG_NO_IP: return "no_ip";
+    case DL_DIAG_NO_GOLDHEN: return "no_goldhen";
+    case DL_DIAG_SEND_FAILED: return "send_failed";
+    case DL_DIAG_NOT_STARTED: return "not_started";
+    case DL_DIAG_STOPPED: return "stopped";
+    case DL_DIAG_LATE: return "late";
+    case DL_DIAG_NO_ELF: return "no_elf";
+    default: return "none";
+    }
+}
+
+int dl_daemon_diag(char *detail, size_t n)
+{
+    pthread_mutex_lock(&g_lock);
+    int c = g_diag;
+    if (detail && n) snprintf(detail, n, "%s", g_diag_detail);
+    pthread_mutex_unlock(&g_lock);
+    return c;
+}
+
+/* After a send that gave no heartbeat: did the daemon write its log at all (else it never got to main(),
+ * e.g. the loader refused it), and if it did, what was its last line? */
+static void __attribute__((unused)) diag_after_send(const char *state_dir, time_t sent_at)
+{
+    char path[FS_PATH_MAX + 32];
+    struct stat st;
+    snprintf(path, sizeof(path), "%s/daemon.txt", state_dir);
+    if (stat(path, &st) != 0 || st.st_mtime + 2 < sent_at) {
+        set_diag(DL_DIAG_NOT_STARTED, "GoldHEN took it, but it wrote nothing to daemon.txt");
+        return;
+    }
+    FILE *f = fopen(path, "r");
+    char last[300] = "", line[300];
+    if (f) {
+        if (st.st_size > 4096) fseek(f, -4096, SEEK_END);
+        while (fgets(line, sizeof(line), f))
+            if (line[0] && line[0] != '\n') memcpy(last, line, sizeof(line));
+        fclose(f);
+    }
+    size_t k = strlen(last);
+    while (k && (last[k - 1] == '\n' || last[k - 1] == '\r')) last[--k] = 0;
+    const char *msg = strstr(last, "| ") ? strstr(last, "| ") + 2 : last; /* without the time and thread */
+    set_diag(DL_DIAG_STOPPED, "%.140s", msg[0] ? msg : "?");
+}
+
 /* Only meaningful in the app build (see PS4DM_APP above) and only called when daemon_alive() just
  * said no: tries to start a daemon itself, from the console alone, with no PC involved at all. Sends
  * the daemon's own .elf -- embedded into this very binary at build time -- straight to GoldHEN's own
@@ -1866,15 +2252,16 @@ static int daemon_alive(const char *state_dir)
 static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
 {
 #ifdef PS4DM_APP
-    (void)state_dir;
     if (DAEMON_ELF_LEN == 0) {
         log_line("dl: self-load: no daemon build is embedded in this app, skipping");
+        set_diag(DL_DIAG_NO_ELF, NULL);
         if (err) snprintf(err, errn, "no daemon build is embedded in this app");
         return 0;
     }
     char ip[INET_ADDRSTRLEN];
     if (!local_ipv4(ip, sizeof(ip))) {
         log_line("dl: self-load: no local IP yet, cannot reach GoldHEN's loader");
+        set_diag(DL_DIAG_NO_IP, NULL);
         if (err) snprintf(err, errn, "no local IP yet");
         return 0;
     }
@@ -1894,6 +2281,7 @@ static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
     if (inet_pton(AF_INET, ip, &sa.sin_addr) != 1 || connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
         log_line("dl: self-load: could not reach GoldHEN's loader at %s:9090 (%s) -- "
                   "GoldHEN may not be active yet this boot", ip, strerror(errno));
+        set_diag(DL_DIAG_NO_GOLDHEN, "port 9090: %s", strerror(errno));
         if (err) snprintf(err, errn, "could not reach GoldHEN's loader at %s:9090 -- is GoldHEN active this boot?", ip);
         close(fd);
         return 0;
@@ -1903,6 +2291,7 @@ static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
         ssize_t n = send(fd, DAEMON_ELF + sent, DAEMON_ELF_LEN - sent, 0);
         if (n <= 0) {
             log_line("dl: self-load: send() failed after %zu/%u byte(s): %s", sent, DAEMON_ELF_LEN, strerror(errno));
+            set_diag(DL_DIAG_SEND_FAILED, "%zu of %u bytes: %s", sent, DAEMON_ELF_LEN, strerror(errno));
             if (err) snprintf(err, errn, "send() failed after %zu/%u byte(s): %s", sent, DAEMON_ELF_LEN, strerror(errno));
             close(fd);
             return 0;
@@ -1911,7 +2300,21 @@ static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
     }
     close(fd);
     log_line("dl: self-load: sent the embedded daemon (%u byte(s)) to GoldHEN's loader, waiting for it to start", DAEMON_ELF_LEN);
-    sleep_ms(3000);
+    /* 0.16.54: up to 12 s, not a fixed 3 s -- a slower console (6.72 Fat) may need more to start it, and the
+     * app decides only once whether it downloads itself */
+    time_t sent_at = time(NULL);
+    long long t0 = now_ms();
+    sleep_ms(1500);
+    while (!daemon_alive(state_dir)) {
+        if (now_ms() - t0 > 12000) {
+            log_line("dl: self-load: no heartbeat from the daemon %lld s after the send", (now_ms() - t0) / 1000);
+            diag_after_send(state_dir, sent_at);
+            return 1;
+        }
+        sleep_ms(500);
+    }
+    log_line("dl: self-load: the daemon answered after %lld.%lld s", (now_ms() - t0) / 1000, (now_ms() - t0) % 1000 / 100);
+    set_diag(DL_DIAG_OK, "build %d", heartbeat_build(state_dir));
     return 1;
 #else
     (void)state_dir;
@@ -2130,6 +2533,7 @@ static void *passive_main(void *arg)
     (void)arg;
     int ticks = 0;
     while (g_running) {
+        alive_line("app (the background service downloads)");
         pthread_mutex_lock(&g_lock);
         load_queue();
         passive_speeds_locked();
@@ -2170,8 +2574,14 @@ int dl_init(const char *state_dir)
     /* Only the app (never the daemon calling this on itself) gets here with no daemon alive yet --
      * give it one shot at starting one itself, with no PC involved, before deciding active-vs-passive
      * below. See dl_self_load_daemon(). */
-    if (!g_is_daemon && !daemon_alive(state_dir)) dl_self_load_daemon(state_dir, NULL, 0);
+    if (!g_is_daemon) {
+        if (!daemon_alive(state_dir)) dl_self_load_daemon(state_dir, NULL, 0);
+        else set_diag(DL_DIAG_OK, "build %d, already running", heartbeat_build(state_dir));
+    }
     g_passive = daemon_alive(state_dir);
+    if (!g_is_daemon && !g_passive && dl_daemon_diag(NULL, 0) == DL_DIAG_OK) set_diag(DL_DIAG_STOPPED, "it answered once, then stopped");
+    if (!g_is_daemon && !g_passive)
+        log_line("dl: no background service: this app downloads by itself, and its downloads stop when it closes");
     /* The app always just accepts that verdict (there is an active side or there isn't). A
      * standalone daemon finding another one already active instead asks it to step down, since
      * nothing else will ever do that for it -- see daemon_request_takeover(). */
@@ -2245,8 +2655,9 @@ int dl_add(const char *url, const char *dir, const char *name, int conns, int in
         snprintf(err, errn, OPTS_MSG);
         return 0;
     }
+    if (conns <= 0) conns = settings_conns(); /* 0.16.54: the Options choice (32 unless changed) */
     if (conns <= 0) conns = DEFAULT_CONNS;
-    if (conns > DL_MAX_CONNS) conns = DL_MAX_CONNS;
+    if (conns > TOTAL_CONNS) conns = TOTAL_CONNS; /* 0.16.54: more never opened (the shared total is 32) */
 
     if (g_passive) {
         /* The daemon owns queue.json; relay the request and hand back a negative "pending" id --
@@ -2656,6 +3067,35 @@ int dl_pause(int id)
     return ok;
 }
 
+/* 0.16.54 (Kelvin): change a download's connections without losing what it has. A running one stops, keeps its .part
+ * and goes back to the queue, and takes up from where it was with the new number (an AkiraBox game added with 4
+ * connections by mistake went at 4-29 MB/s; the server took all 4 and would have taken more). */
+int dl_set_conns(int id, int n)
+{
+    if (n < 1) return 0;
+    if (n > TOTAL_CONNS) n = TOTAL_CONNS; /* 64 asked = the 32 the shared total allows (0.16.54) */
+    if (g_passive) {
+        char j[80];
+        if (id <= 0) return 0;
+        return relay(j, (size_t)snprintf(j, sizeof(j), "{\"cmd\":\"conns\",\"id\":%d,\"n\":%d}", id, n));
+    }
+    int ok = 0, was = 0, running = 0;
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (d && d->state != ST_DONE) {
+        was = d->conns;
+        d->conns = n;
+        g_dirty = ok = 1;
+        if (d->state == ST_RUNNING && was != n && !d->stop) {
+            d->stop = STOP_RESTART;
+            running = 1;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (ok) log_line("dl %d: connections %d -> %d%s", id, was, n, running ? ": it goes on from where it is" : "");
+    return ok;
+}
+
 int dl_resume(int id)
 {
     if (g_passive) {
@@ -2752,6 +3192,7 @@ int dl_set_url(int id, const char *url, const http_opts_t *opts, int open, char 
         if (opts) d->opts = *opts;
         else if (!http_same_site(d->url, url)) memset(&d->opts, 0, sizeof(d->opts));
         snprintf(d->url, sizeof(d->url), "%s", url);
+        d->final_url[0] = d->link[0] = 0; /* a new link: the old file link is not tried first (0.16.54) */
         d->state = ST_QUEUED;
         d->open = open;
         d->looked = 0;

@@ -13,7 +13,10 @@
 #endif
 
 #define BIG_HEAD    32
-#define BIG_MAP_MIN (64 * 1024)
+/* 0.16.54: from 8 KB (was 64 KB). A daemon replaced many times finds the shared malloc heap empty (PayLoader keeps
+ * what each one leaked until the PS4 restarts): with 0 MB left, every connection's TLS state (~19 KB) and URL
+ * buffers (12 KB) failed and a 45 GB download could not open one (Kelvin, 19/12, the 8th daemon of the night). */
+#define BIG_MAP_MIN (8 * 1024)
 
 typedef struct { size_t n; int mapped; } big_head_t;
 

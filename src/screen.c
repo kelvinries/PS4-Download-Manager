@@ -229,6 +229,7 @@ static void collect(ui_state_t *s)
     s->protected_page = settings_guard_on();
     if (s->protected_page) settings_code(s->pin, sizeof(s->pin));
     s->uptime_s = (now_ms() - g_t0) / 5000 * 5; /* in steps, so a quiet screen is not redrawn every second */
+    s->dm = dl_daemon_diag(NULL, 0);
     stage("reading the update");
     {
         char file[160], gone[24];

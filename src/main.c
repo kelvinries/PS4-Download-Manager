@@ -1,3 +1,4 @@
+#include <pthread.h>
 #include "dl.h"
 #include "exhistory.h"
 #include "fs.h"
@@ -5,6 +6,7 @@
 #include "http.h"
 #include "launcher.h"
 #include "log.h"
+#include "crypt.h"
 #include "probe.h"
 #include "pkg.h"
 #include "screen.h"
@@ -46,6 +48,22 @@ void sceSystemServicePowerTick(void); /* resets the automatic rest-mode timer (0
 static char STATE_DIR[256], LOG_PATH[300], STOP_FLAG[300], PID_FILE[300];
 
 static volatile sig_atomic_t g_running = 1;
+
+static void *hw_check_main(void *arg)
+{
+    (void)arg;
+    char line[512];
+    crypt_hw_report(line, sizeof(line));
+    log_line("cpu check: %s", line);
+    log_line("cpu check: HTTPS decryption %s", crypt_hw_active() ? "by the CPU's AES-NI/PCLMUL instructions (same answer as the software, checked)" : "in software");
+    char top[600];
+    snprintf(top, sizeof(top), "cpu check: %s", line);
+    web_info_add(top);
+    snprintf(top, sizeof(top), "cpu check: HTTPS decryption %s",
+             crypt_hw_active() ? "by the CPU's AES-NI/PCLMUL instructions (same answer as the software, checked)" : "in software");
+    web_info_add(top);
+    return NULL;
+}
 
 static void on_signal(int sig)
 {
@@ -217,6 +235,7 @@ int main(void)
     probe_start();
     log_step("paths");
     set_paths();
+    ui_lang_init(STATE_DIR); /* 0.16.54: the console's language, or the one chosen on the page */
     probe_set_log(LOG_PATH);
     trim_log();
     log_init(LOG_PATH);
@@ -230,6 +249,12 @@ int main(void)
     log_line("==================================================");
     log_line("%s %s (build %d), %04d-%02d-%02d %02d:%02d", PSDM_NAME, PSDM_VERSION, PSDM_BUILD, tm.tm_year + 1900,
              tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
+    {
+        char top[160];
+        snprintf(top, sizeof(top), "%s %s (build %d), opened %04d-%02d-%02d %02d:%02d", PSDM_NAME, PSDM_VERSION, PSDM_BUILD,
+                 tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
+        web_info_add(top);
+    }
 
     char ip[INET_ADDRSTRLEN];
     int have_ip = local_ipv4(ip, sizeof(ip));
@@ -272,6 +297,10 @@ int main(void)
     launcher_install(PSDM_PORT);
     log_step("running");
     log_line("main: started");
+    { /* 0.16.54 test: can this console run the CPU's AES/carry-less instructions (for a lighter HTTPS decryption)? */
+        pthread_t th;
+        if (pthread_create(&th, NULL, hw_check_main, NULL) == 0) pthread_detach(th);
+    }
 
     long long last = now_ms(), awake = 0;
     long long clk0 = last; /* 0.16.34: the clock check below */

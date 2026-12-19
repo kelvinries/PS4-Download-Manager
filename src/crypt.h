@@ -33,7 +33,8 @@ void aes_init_dec(aes_t *a, const uint8_t *key, int bits);
 void aes_cbc_decrypt(const aes_t *a, uint8_t iv[16], const uint8_t *in, uint8_t *out, size_t n); /* n a multiple of 16; iv is updated */
 
 /* AES-128 encryption and GCM, for the TLS record layer; X25519 for its key exchange */
-typedef struct { aes_t k; uint64_t hh[16], hl[16]; } gcm_t;
+/* hw: the CPU's AES-NI and PCLMULQDQ do the work (0.16.54); kb = the round keys as bytes, hp = H^1..H^4 byte-reversed */
+typedef struct { aes_t k; uint64_t hh[16], hl[16]; int hw; uint8_t kb[176], hp[4][16]; } gcm_t;
 void gcm_init(gcm_t *g, const uint8_t key[16]);
 /* AES-128 in CTR mode, as MEGA ciphers its files: the counter block is nonce (8 bytes) then the block number
  * (pos / 16) big-endian. aes_ctr_xor ciphers or deciphers the n bytes that sit at pos in the stream. */
@@ -42,6 +43,14 @@ void aes_ctr_xor(const aes_t *a, const uint8_t nonce[8], uint64_t pos, uint8_t *
 /* nonce 12 bytes. Encrypts n bytes (in may equal out) and writes the 16-byte tag. */
 void gcm_encrypt(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, uint8_t tag[16]);
 /* Decrypts and checks the tag: 1 when it is right (out is only good then) */
+/* Totals since start: nanoseconds spent in gcm_decrypt and bytes it decrypted (0.16.54). */
+void gcm_stats(uint64_t *ns, uint64_t *bytes);
+/* 0.16.54: whether this CPU runs AES-NI and PCLMULQDQ, their answer and speed, against this file's AES (one line, for the log). */
+void crypt_hw_report(char *out, size_t n);
+/* 1 when GCM uses the CPU's instructions (checked once: CPUID, then the same answer as the software on a test). */
+int crypt_hw_active(void);
+/* tests: -1 = decide as usual, 0 = software only, 1 = the CPU's instructions when they work. Before gcm_init. */
+void crypt_hw_force(int mode);
 int gcm_decrypt(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, const uint8_t tag[16]);
 void x25519(uint8_t out[32], const uint8_t scalar[32], const uint8_t point[32]);
 void x25519_base(uint8_t out[32], const uint8_t scalar[32]);

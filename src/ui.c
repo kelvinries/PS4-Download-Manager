@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "dl.h"
 
 #include "font_data.h"
 #include "qr.h"
@@ -182,11 +183,20 @@ typedef struct {
 
 enum { S_TITLE, S_OPEN, S_SCAN, S_STEP1, S_STEP2, S_STEP3, S_NET, S_ONLINE, S_OFFLINE, S_NOIP, S_ACTIVE, S_SPEED, S_DOWNLOADS, S_NONE, S_NONE2,
        S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_LOCKED, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD,
-       S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT, S_U_SCROLL, S_U_FALLBACK };
+       S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT, S_U_SCROLL, S_U_FALLBACK,
+       S_DM_NO_IP, S_DM_NO_GOLDHEN, S_DM_SEND, S_DM_NOT_STARTED, S_DM_STOPPED, S_DM_LATE, S_DM_NO_ELF };
 static const str_t T[] = {
     [S_TITLE] = { "PS4 Download Manager", "PS4 Download Manager" },
     [S_OPEN] = { "ABRA NO CELULAR OU NO PC", "OPEN ON YOUR PHONE OR PC" },
     [S_SCAN] = { "Aponte a câmera para o QR code", "Point the camera at the QR code" },
+    /* 0.16.54: when the background service is not running (it replaces the QR line) */
+    [S_DM_NO_IP] = { "Sem serviço de fundo: o PS4 estava sem rede", "No background service: the PS4 had no network" },
+    [S_DM_NO_GOLDHEN] = { "Sem serviço de fundo: o GoldHEN (porta 9090) não respondeu", "No background service: GoldHEN (port 9090) did not answer" },
+    [S_DM_SEND] = { "Sem serviço de fundo: o envio ao GoldHEN falhou", "No background service: sending it to GoldHEN failed" },
+    [S_DM_NOT_STARTED] = { "Sem serviço de fundo: ele não iniciou. Veja na página", "No background service: it did not start. See the page" },
+    [S_DM_STOPPED] = { "Sem serviço de fundo: ele parou. Veja na página", "No background service: it stopped. See the page" },
+    [S_DM_LATE] = { "O serviço de fundo abriu depois: abra o app de novo", "The background service started late: reopen the app" },
+    [S_DM_NO_ELF] = { "Sem serviço de fundo nesta versão", "No background service in this build" },
     [S_STEP1] = { "1  Fique na mesma rede", "1  Join the same network" },
     [S_STEP2] = { "2  Abra o endereço acima", "2  Open the address above" },
     [S_STEP3] = { "3  Cole o link e baixe", "3  Paste a link, tap Get" },
@@ -653,7 +663,12 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
     if (s->have_ip) {
         text(c, LX + 360, TOP + 242, TX(s, S_STEP2), 1, C_TEXT, LW - 390);
         text(c, LX + 360, TOP + 288, TX(s, S_STEP3), 1, C_TEXT, LW - 390);
-        text(c, LX + 36, TOP + 392, TX(s, S_SCAN), 1, C_DIM, LW - 72);
+        static const int dm_text[] = { [DL_DIAG_NO_IP] = S_DM_NO_IP, [DL_DIAG_NO_GOLDHEN] = S_DM_NO_GOLDHEN,
+                                       [DL_DIAG_SEND_FAILED] = S_DM_SEND, [DL_DIAG_NOT_STARTED] = S_DM_NOT_STARTED,
+                                       [DL_DIAG_STOPPED] = S_DM_STOPPED, [DL_DIAG_LATE] = S_DM_LATE, [DL_DIAG_NO_ELF] = S_DM_NO_ELF };
+        if (s->dm > DL_DIAG_OK && s->dm < (int)(sizeof(dm_text) / sizeof(dm_text[0])))
+            text(c, LX + 36, TOP + 392, TX(s, dm_text[s->dm]), 1, C_AMBER, LW - 72);
+        else text(c, LX + 36, TOP + 392, TX(s, S_SCAN), 1, C_DIM, LW - 72);
     }
 
     card(c, LX, 680, LW, 250);

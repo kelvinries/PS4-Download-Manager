@@ -17,6 +17,7 @@ typedef struct {
     int aes_ctr;      /* the file comes ciphered (MEGA): deciphered with AES-128-CTR, key and nonce, as it is written */
     int pass;         /* the site asks for the file's password: 1 none was given, 2 the one given is wrong */
     uint8_t key[16], nonce[8];
+    char why[192];    /* 0.16.54: a known site whose page did not give the file: why, for the page ("" when not known) */
 } resolve_info_t;
 
 /* resolve_link, also filling ri (may be NULL). */

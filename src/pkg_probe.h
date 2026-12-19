@@ -25,6 +25,9 @@
  * freezes the daemon. A no-op when the file is absent, or when not built into the daemon. */
 void pkg_probe_run(const char *state_dir);
 
+/* 0.16.54: takes the BGFT heap now (1 MB, malloc or mmap), while the daemon's memory is fresh. 1 when it is there. */
+int bgft_heap_reserve(void);
+
 /* 1 while a PKG install is actually in progress (prepare + install call). The daemon's main loop must
  * NOT step down for a takeover while this is 1, or the install is killed mid-flight and the app is left
  * corrupted (daemon/README.md item 11). Auto-clears if the install hangs past the watchdog. Always 0

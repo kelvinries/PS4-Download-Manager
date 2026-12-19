@@ -7,6 +7,8 @@
  * attempted on PS4. See daemon/README.md item 11 for the full investigation and the error codes to
  * expect (0x80990050, 0x80990085 fragmentation, etc.). */
 #include "pkg_probe.h"
+#include <fcntl.h>
+#include "bigmem.h"
 
 #include "log.h"
 #include "util.h"
@@ -19,6 +21,7 @@
 #ifdef PS4DM_DAEMON
 #include <dlfcn.h>
 #include <errno.h>
+#include <sys/mman.h>
 #include <pthread.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -271,6 +274,29 @@ static int32_t bgft_foreground_user(void)
 /* Install a local pkg through the BGFT service: init, register a storage task, start it, then watch the
  * task for a bit. The real install runs in the system service, out of our process, so it keeps going
  * even if this daemon is later taken over. Returns 0 if the task was registered. */
+/* One heap for the daemon's whole life (0.16.50). It was a new 1 MB block on every install, never freed, while
+ * BGFT only takes the first (the next inits answer 0x80990001, "already initialised"): the daemon has ~10 MB of
+ * such blocks, so after ~8 installs every one failed with "heap alloc failed" (17/12: 12 DLCs of one game).
+ * 0.16.54: taken when the daemon starts (bgft_heap_reserve), and from mmap when malloc has no 1 MB block left --
+ * after two big downloads (peak 130 MB) the calloc failed during an update, AFTER the old app was uninstalled,
+ * and the test app was gone (Kelvin, 18/12). */
+static void *g_bgft_heap;
+
+int bgft_heap_reserve(void)
+{
+    if (g_bgft_heap) return 1;
+    g_bgft_heap = calloc(1, BGFT_HEAP_SIZE);
+    if (!g_bgft_heap) {
+        void *m = mmap(NULL, BGFT_HEAP_SIZE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+        if (m != MAP_FAILED) {
+            g_bgft_heap = m;
+            log_line("pkg_probe: BGFT heap from mmap (malloc had no 1 MB block)");
+        }
+    }
+    if (!g_bgft_heap) log_line("pkg_probe: no memory for the BGFT heap");
+    return g_bgft_heap != NULL;
+}
+
 static int bgft_install_local(const char *pkg_in)
 {
     step("dlopen libSceBgft");
@@ -293,15 +319,11 @@ static int bgft_install_local(const char *pkg_in)
         return -1;
     }
 
-    /* One heap for the daemon's whole life (0.16.50). It was a new 1 MB block on every install, never freed, while
-     * BGFT only takes the first (the next inits answer 0x80990001, "already initialised"): the daemon has ~10 MB of
-     * such blocks, so after ~8 installs every one failed with "heap alloc failed" (17/12: 12 DLCs of one game). */
-    static void *heap;
-    if (!heap) heap = calloc(1, BGFT_HEAP_SIZE);
-    if (!heap) {
+    if (!bgft_heap_reserve()) {
         log_line("pkg_probe: BGFT heap alloc failed");
         return -1;
     }
+    void *heap = g_bgft_heap;
     struct bgft_init_params ip = {heap, BGFT_HEAP_SIZE};
     step("sceBgftServiceIntInit");
     int rc = p_init(&ip);
@@ -736,23 +758,27 @@ static void su_write(const char *state, const char *version, const char *error)
     rename(tmp, fin);
 }
 
+/* -1: the file could not be read (no memory, gone), 1: hex has its SHA-256. 0.16.54: open/read and a big_alloc
+ * buffer -- the malloc(256 KB) failed in a daemon whose heap was empty, and the update said "the file does not
+ * match" for a good file (Kelvin, 19/12). */
 static int su_sha256(const char *path, char *hex)
 {
-    FILE *f = fopen(path, "rb");
-    if (!f) return 0;
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -1;
     sha256_t c;
     sha256_init(&c);
-    unsigned char *buf = malloc(256 * 1024);
+    unsigned char *buf = big_alloc(256 * 1024);
     if (!buf) {
-        fclose(f);
-        return 0;
+        close(fd);
+        log_line("selfupdate: no memory to read %s", path);
+        return -1;
     }
-    size_t n;
-    while ((n = fread(buf, 1, 256 * 1024, f)) > 0) sha256_update(&c, buf, n);
-    int bad = ferror(f);
-    free(buf);
-    fclose(f);
-    if (bad) return 0;
+    ssize_t n;
+    while ((n = read(fd, buf, 256 * 1024)) > 0) sha256_update(&c, buf, (size_t)n);
+    int bad = n < 0;
+    big_free(buf);
+    close(fd);
+    if (bad) return -1;
     uint8_t d[32];
     sha256_final(&c, d);
     for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", d[i]);
@@ -819,7 +845,13 @@ static void *selfupdate_thread(void *arg)
 
     /* 2. the file: same SHA-256 the app checked, and the same title id as the app */
     char got[65] = "", tid[16] = "";
-    if (!su_sha256(j->path, got) || strcmp(got, j->sha)) {
+    int rs = su_sha256(j->path, got);
+    if (rs < 0) {
+        su_fail(j, su_pt() ? "não deu para ler o arquivo da atualização; reinicie o PS4 e atualize de novo"
+                           : "the update file could not be read; restart the PS4 and update again", 0);
+        goto out;
+    }
+    if (strcmp(got, j->sha)) {
         su_fail(j, su_pt() ? "o arquivo da atualização não confere" : "the update file does not match", 0);
         goto out;
     }
@@ -831,7 +863,20 @@ static void *selfupdate_thread(void *arg)
     }
     log_line("selfupdate: file checked (SHA-256 matches, title id %s)", tid);
 
-    /* 3. uninstall the old version (ShellCore's authid, as for the install) */
+    /* 3. everything the install needs is checked BEFORE the old version goes (0.16.54: the BGFT heap failed after
+     * the uninstall, and the app was gone) */
+    void *hb = dlopen(BGFT_SPRX, RTLD_LAZY);
+    if (!hb || !dlsym(hb, "sceBgftServiceIntInit") || !dlsym(hb, "sceBgftServiceIntDownloadRegisterTaskByStorageEx")) {
+        su_fail(j, su_pt() ? "o sistema não deu a função de instalar" : "the system did not give the install call", 0);
+        goto out;
+    }
+    if (!bgft_heap_reserve()) {
+        su_fail(j, su_pt() ? "sem memória para instalar; reinicie o PS4 e atualize de novo" : "no memory to install; restart the PS4 and update again", 0);
+        goto out;
+    }
+    log_line("selfupdate: the install is ready (BGFT and its heap): uninstalling the old version");
+
+    /* 4. uninstall the old version (ShellCore's authid, as for the install) */
     void *h = dlopen(APPINST_SPRX, RTLD_LAZY);
     fn_init_t p_init = h ? (fn_init_t)dlsym(h, "sceAppInstUtilInitialize") : NULL;
     fn_uninstall_t p_un = h ? (fn_uninstall_t)dlsym(h, "sceAppInstUtilAppUnInstall") : NULL;
@@ -861,7 +906,7 @@ static void *selfupdate_thread(void *arg)
         goto out;
     }
 
-    /* 4. install the new one (bgft_install_local clears g_install_busy once its task runs) */
+    /* 5. install the new one (bgft_install_local clears g_install_busy once its task runs) */
     su_write("installing", j->version, "");
     int rc_b = bgft_install_local(j->path);
     kernel_set_ucred_authid(-1, authid0);
@@ -939,6 +984,10 @@ int pkg_selfupdate_apply_json(const char *json)
 }
 
 #else /* not built into the daemon (app/host build): no-op stubs */
+int bgft_heap_reserve(void)
+{
+    return 0;
+}
 
 void pkg_probe_run(const char *state_dir)
 {

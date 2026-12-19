@@ -32,6 +32,29 @@ static pthread_mutex_t g_log_mutex = PTHREAD_MUTEX_INITIALIZER;
 static __thread const char *t_name;
 static const char *volatile g_step = "start-up";
 static const char *g_crash_text;
+/* 0.16.54, the "black box": fflush only hands the text to the system; a PS4 frozen and switched off by force
+ * lost the last lines. A thread writes them to the disk for real every 2 s, when there is something new. */
+static volatile int g_log_dirty;
+static pthread_t g_sync_th;
+static int g_sync_started;
+
+static void *log_sync_main(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        sleep(2);
+        if (!g_log_dirty) continue;
+        g_log_dirty = 0;
+        pthread_mutex_lock(&g_log_mutex);
+        int fd = g_log_fd >= 0 ? dup(g_log_fd) : -1;
+        pthread_mutex_unlock(&g_log_mutex);
+        if (fd >= 0) { /* outside the lock: the threads that log never wait for the disk */
+            fsync(fd);
+            close(fd);
+        }
+    }
+    return NULL;
+}
 
 void log_init(const char *path)
 {
@@ -48,6 +71,10 @@ void log_init(const char *path)
         fflush(stdout);
     }
     g_log_fd = g_log_file ? fileno(g_log_file) : -1;
+    if (!g_sync_started && g_log_file && pthread_create(&g_sync_th, NULL, log_sync_main, NULL) == 0) {
+        pthread_detach(g_sync_th);
+        g_sync_started = 1;
+    }
     pthread_mutex_unlock(&g_log_mutex);
 }
 
@@ -88,6 +115,7 @@ void log_line(const char *fmt, ...)
     if (g_log_file) {
         fputs(line, g_log_file);
         fflush(g_log_file);
+        g_log_dirty = 1;
         if (ftell(g_log_file) > LOG_MAX_BYTES) {
             char old[220];
             snprintf(old, sizeof(old), "%s.old", g_log_path);

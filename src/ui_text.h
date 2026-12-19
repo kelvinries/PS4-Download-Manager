@@ -21,7 +21,14 @@ typedef enum {
 /* The text of msg in the console's language. */
 const char *ui_text(ui_msg_t msg);
 
-/* "pt" or "en", for the page. */
+/* "pt" or "en": the language in use (the page's choice, else the console's). */
 const char *ui_lang_code(void);
+
+/* 0.16.54: <state_dir>/ui_lang.txt keeps the choice; the app also records the console's language there. */
+void ui_lang_init(const char *state_dir);
+/* "pt", "en" or "auto" (follow the console). Returns 0 for anything else. */
+int ui_lang_set(const char *choice);
+/* The choice saved: "pt", "en" or "auto". */
+const char *ui_lang_choice(void);
 
 #endif /* UI_TEXT_H */

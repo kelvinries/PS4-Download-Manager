@@ -70,7 +70,7 @@ static const struct { const char *en, *pt; } T[] = {
     { "MEGA refused", "o MEGA recusou" },
     { "MEGA gave no answer", "o MEGA não respondeu" },
     { "no download link in MEGA's answer", "sem link de download na resposta do MEGA" },
-    { "the link has no file code: paste the share link (filekeeper.net/<code>/<name>), not /download", "o link não tem o código do arquivo: cole o link de compartilhamento (filekeeper.net/<código>/<nome>), não o /download" },
+    { "filekeeper.net/download is not the file's link: copy the link from the page where you found the file, or the final download button's link after the countdown", "filekeeper.net/download não é o link do arquivo: copie o link na página onde você achou o arquivo, ou o link do botão final de download depois da contagem" },
     { "the link opens a web page, not a file", "o link abre uma página da web, não um arquivo" },
     { "the link must start with http:// or https://", "o link precisa começar com http:// ou https://" },
     { "the page asks for a captcha", "a página pede um captcha" },

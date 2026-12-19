@@ -1,5 +1,6 @@
 /* TLS 1.2 client: ECDHE with X25519 or P-256, AES-128-GCM (suites 0xC02B and 0xC02F). See tls.h. */
 #include "tls.h"
+#include "bigmem.h"
 
 #include "crypt.h"
 #include "log.h"
@@ -282,8 +283,9 @@ static int is_ip_literal(const char *h)
 tls_t *tls_connect(int fd, const char *host, int check, int *cert_failed, char *err, size_t errn)
 {
     if (cert_failed) *cert_failed = 0;
-    tls_t *t = calloc(1, sizeof(*t));
+    tls_t *t = big_alloc(sizeof(*t)); /* mmap: the daemon's malloc may be empty (bigmem.h) */
     if (!t) return NULL;
+    memset(t, 0, sizeof(*t));
     t->fd = fd;
     t->err = err;
     t->errn = errn;
@@ -568,7 +570,7 @@ io_bad:
 bad:
     if (err && errn && !err[0]) snprintf(err, errn, "secure connection failed");
     free(t->hs);
-    free(t);
+    big_free(t);
     return NULL;
 }
 
@@ -624,5 +626,5 @@ void tls_close(tls_t *t)
     uint8_t al[2] = { 1, 0 };
     if (t->enc_w) send_record(t, 21, al, 2);
     memset(t, 0, sizeof(*t));
-    free(t);
+    big_free(t);
 }

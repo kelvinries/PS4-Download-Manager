@@ -1,5 +1,7 @@
 #include "crypt.h"
 
+#include <time.h>
+
 #include <string.h>
 
 #define ROR(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
@@ -508,7 +510,9 @@ void aes_ctr_xor(const aes_t *a, const uint8_t nonce[8], uint64_t pos, uint8_t *
     }
 }
 
-void gcm_init(gcm_t *g, const uint8_t key[16])
+static void gcm_init_hw(gcm_t *g);
+
+static void gcm_init_sw(gcm_t *g, const uint8_t key[16])
 {
     uint8_t h[16] = { 0 };
     te_init(); /* the T-tables gcm_core uses (0.16.34) */
@@ -535,6 +539,13 @@ void gcm_init(gcm_t *g, const uint8_t key[16])
             hil[j] = vl ^ g->hl[j];
         }
     }
+    g->hw = 0;
+}
+
+void gcm_init(gcm_t *g, const uint8_t key[16])
+{
+    gcm_init_sw(g, key);
+    if (crypt_hw_active()) gcm_init_hw(g);
 }
 
 static void gcm_mult(const gcm_t *g, uint8_t x[16])
@@ -575,7 +586,8 @@ static void ghash(const gcm_t *g, uint8_t y[16], const uint8_t *d, size_t n)
     }
 }
 
-static void gcm_core(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, int decrypt, uint8_t tag[16])
+static void gcm_core_hw(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, int decrypt, uint8_t tag[16]);
+static void gcm_core_sw(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, int decrypt, uint8_t tag[16])
 {
     uint8_t y[16] = { 0 }, cb[16], ks[16], j0[16];
     uint8_t lens[16];
@@ -600,16 +612,56 @@ static void gcm_core(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad
     for (int i = 0; i < 16; i++) tag[i] = y[i] ^ ks[i];
 }
 
+static void gcm_core(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, int decrypt, uint8_t tag[16])
+{
+    if (g->hw)
+        gcm_core_hw(g, nonce, aad, aadn, in, out, n, decrypt, tag);
+    else
+        gcm_core_sw(g, nonce, aad, aadn, in, out, n, decrypt, tag);
+}
+
 void gcm_encrypt(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, uint8_t tag[16])
 {
     gcm_core(g, nonce, aad, aadn, in, out, n, 0, tag);
+}
+
+/* 0.16.54: how much time the HTTPS decryption takes, for the CPU line of each download (Issue #2: games
+ * slowed down while downloading). Wall time of a pure computation, so close to its CPU time. */
+static uint64_t g_gcm_ns, g_gcm_bytes;
+
+static uint64_t mono_ns(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec;
+}
+
+/* the calling thread's CPU time: the wall time also counted the time the thread waited for a core while 32 others
+ * ran (the first measurement said 254% of one core). The wall time when the clock is not there. */
+static uint64_t cpu_ns(void)
+{
+    struct timespec t;
+#ifdef CLOCK_THREAD_CPUTIME_ID
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) == 0) return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec;
+#endif
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec;
+}
+
+void gcm_stats(uint64_t *ns, uint64_t *bytes)
+{
+    *ns = __atomic_load_n(&g_gcm_ns, __ATOMIC_RELAXED);
+    *bytes = __atomic_load_n(&g_gcm_bytes, __ATOMIC_RELAXED);
 }
 
 int gcm_decrypt(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, const uint8_t tag[16])
 {
     uint8_t t[16];
     int diff = 0;
+    uint64_t t0 = cpu_ns();
     gcm_core(g, nonce, aad, aadn, in, out, n, 1, t);
+    __atomic_add_fetch(&g_gcm_ns, cpu_ns() - t0, __ATOMIC_RELAXED);
+    __atomic_add_fetch(&g_gcm_bytes, (uint64_t)n, __ATOMIC_RELAXED);
     for (int i = 0; i < 16; i++) diff |= t[i] ^ tag[i];
     return diff == 0;
 }
@@ -921,3 +973,373 @@ void sha512_final(sha512_t *c, uint8_t *out)
     for (int i = 0; i < words; i++)
         for (int k = 0; k < 8; k++) out[i * 8 + k] = (uint8_t)(c->h[i] >> (56 - 8 * k));
 }
+
+/* ---------------------------------------------------------------- the CPU's own AES and carry-less multiply (0.16.54)
+ * The PS4's Jaguar cores have AES-NI and PCLMULQDQ, which would make the HTTPS decryption several times lighter. Before
+ * using them: does this console let a payload run them, do they give the right answer, and how fast are they? Only
+ * measured and written to the log here -- nothing uses them yet. */
+#if defined(__x86_64__)
+#include <setjmp.h>
+#include <signal.h>
+#include <stdio.h>
+
+static sigjmp_buf g_hw_jmp;
+static void hw_sigill(int s)
+{
+    (void)s;
+    siglongjmp(g_hw_jmp, 1);
+}
+
+static void hw_cpuid(uint32_t leaf, uint32_t r[4])
+{
+    __asm__ volatile("cpuid" : "=a"(r[0]), "=b"(r[1]), "=c"(r[2]), "=d"(r[3]) : "a"(leaf), "c"(0));
+}
+
+/* n (> 0) blocks, AES-128 with AES-NI; k = the 11 round keys as bytes */
+static void hw_aes_blocks(const uint8_t *k, const uint8_t *in, uint8_t *out, size_t n)
+{
+    __asm__ volatile("movdqu 0(%[k]), %%xmm1\n\t movdqu 16(%[k]), %%xmm2\n\t movdqu 32(%[k]), %%xmm3\n\t"
+                     "movdqu 48(%[k]), %%xmm4\n\t movdqu 64(%[k]), %%xmm5\n\t movdqu 80(%[k]), %%xmm6\n\t"
+                     "movdqu 96(%[k]), %%xmm7\n\t movdqu 112(%[k]), %%xmm8\n\t movdqu 128(%[k]), %%xmm9\n\t"
+                     "movdqu 144(%[k]), %%xmm10\n\t movdqu 160(%[k]), %%xmm11\n"
+                     "1:\n\t movdqu (%[in]), %%xmm0\n\t pxor %%xmm1, %%xmm0\n\t"
+                     "aesenc %%xmm2, %%xmm0\n\t aesenc %%xmm3, %%xmm0\n\t aesenc %%xmm4, %%xmm0\n\t aesenc %%xmm5, %%xmm0\n\t"
+                     "aesenc %%xmm6, %%xmm0\n\t aesenc %%xmm7, %%xmm0\n\t aesenc %%xmm8, %%xmm0\n\t aesenc %%xmm9, %%xmm0\n\t"
+                     "aesenc %%xmm10, %%xmm0\n\t aesenclast %%xmm11, %%xmm0\n\t movdqu %%xmm0, (%[out])\n\t"
+                     "add $16, %[in]\n\t add $16, %[out]\n\t dec %[n]\n\t jnz 1b\n"
+                     : [in] "+r"(in), [out] "+r"(out), [n] "+r"(n)
+                     : [k] "r"(k)
+                     : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "memory", "cc");
+}
+
+/* n carry-less multiplies in a row (each on the last one's result), the low 64 bits of the last one */
+static uint64_t hw_clmul_chain(uint64_t a, uint64_t b, long n)
+{
+    uint64_t r;
+    __asm__ volatile("movq %[a], %%xmm0\n\t movq %[b], %%xmm1\n"
+                     "1:\n\t pclmulqdq $0x00, %%xmm1, %%xmm0\n\t dec %[n]\n\t jnz 1b\n\t movq %%xmm0, %[r]\n"
+                     : [r] "=r"(r), [n] "+r"(n)
+                     : [a] "r"(a), [b] "r"(b)
+                     : "xmm0", "xmm1", "cc");
+    return r;
+}
+
+void crypt_hw_report(char *out, size_t n)
+{
+    uint32_t r[4], vendor[4];
+    hw_cpuid(0, vendor);
+    char vname[13];
+    memcpy(vname, &vendor[1], 4);
+    memcpy(vname + 4, &vendor[3], 4);
+    memcpy(vname + 8, &vendor[2], 4);
+    vname[12] = 0;
+    hw_cpuid(1, r);
+    int aes = (r[2] >> 25) & 1, clmul = (r[2] >> 1) & 1, ssse3 = (r[2] >> 9) & 1, sse41 = (r[2] >> 19) & 1, avx = (r[2] >> 28) & 1;
+    unsigned fam = ((r[0] >> 8) & 15) + ((r[0] >> 20) & 255), model = ((r[0] >> 4) & 15) | ((r[0] >> 12) & 0xf0);
+    volatile int k = snprintf(out, n, "cpu %s family 0x%x model 0x%x: AES-NI %s, PCLMUL %s, SSSE3 %s, SSE4.1 %s, AVX %s", vname, fam, model,
+                     aes ? "yes" : "no", clmul ? "yes" : "no", ssse3 ? "yes" : "no", sse41 ? "yes" : "no", avx ? "yes" : "no");
+    if (k < 0 || (size_t)k >= n) return;
+
+    /* the FIPS-197 example, against this file's own AES */
+    static const uint8_t key[16] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+    static const uint8_t pt[16] = { 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff };
+    static const uint8_t ct[16] = { 0x69, 0xc4, 0xe0, 0xd8, 0x6a, 0x7b, 0x04, 0x30, 0xd8, 0xcd, 0xb7, 0x80, 0x70, 0xb4, 0xc5, 0x5a };
+    uint32_t ek[44];
+    uint8_t kb[176], got[16];
+    te_init();
+    aes_enc_keys(ek, key);
+    for (int i = 0; i < 176; i++) kb[i] = (uint8_t)(ek[i / 4] >> (24 - 8 * (i % 4)));
+    enum { BLOCKS = 524288 }; /* 8 MB */
+    static uint8_t buf[16 * 4096];
+    struct sigaction sa, old;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = hw_sigill;
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGILL, &sa, &old);
+
+    if (aes) {
+        if (sigsetjmp(g_hw_jmp, 1) == 0) {
+            hw_aes_blocks(kb, pt, got, 1);
+            int ok = !memcmp(got, ct, 16);
+            uint64_t t0 = mono_ns();
+            for (int i = 0; i < BLOCKS / 4096; i++) hw_aes_blocks(kb, buf, buf, 4096);
+            uint64_t t1 = mono_ns();
+            k += snprintf(out + k, n - (size_t)k, "; AES-NI runs, FIPS-197 %s, %.0f MB/s", ok ? "ok" : "WRONG",
+                          8.0 / ((double)(t1 - t0) / 1e9));
+        } else {
+            k += snprintf(out + k, n - (size_t)k, "; AES-NI refused (SIGILL)");
+        }
+    }
+    if (clmul && (size_t)k < n) {
+        if (sigsetjmp(g_hw_jmp, 1) == 0) {
+            int ok = hw_clmul_chain(3, 3, 1) == 5; /* (x+1)^2 = x^2+1 */
+            uint64_t t0 = mono_ns();
+            hw_clmul_chain(0x87, 0x1b, 4000000);
+            uint64_t t1 = mono_ns();
+            k += snprintf(out + k, n - (size_t)k, "; PCLMUL runs, test %s, %.0f M/s in a chain", ok ? "ok" : "WRONG",
+                          4.0 / ((double)(t1 - t0) / 1e9));
+        } else {
+            k += snprintf(out + k, n - (size_t)k, "; PCLMUL refused (SIGILL)");
+        }
+    }
+    sigaction(SIGILL, &old, NULL);
+    if ((size_t)k < n) { /* this file's AES now, for the comparison */
+        uint64_t t0 = mono_ns();
+        for (int i = 0; i < BLOCKS / 4; i++) aes_enc_fast(ek, buf + (i % 4096) * 16, buf + (i % 4096) * 16);
+        uint64_t t1 = mono_ns();
+        snprintf(out + k, n - (size_t)k, "; software AES %.0f MB/s", 2.0 / ((double)(t1 - t0) / 1e9));
+    }
+}
+
+/* ---- GCM with AES-NI and PCLMULQDQ (0.16.54). On the PS4 Pro: AES-NI 1012 MB/s against 95 MB/s for the software
+ * AES, and the GHASH of the software path was the slowest half of it. Same answer as gcm_core_sw, checked when the
+ * program starts (hw_selftest) and by tests/test_gcm.c. GHASH as in Intel's white paper "Carry-Less Multiplication
+ * and Its Usage for Computing the GCM Mode" (Gueron and Kounavis): the blocks byte-reversed, four at a time with
+ * H^4..H^1 and one reduction. */
+#include <emmintrin.h>
+#include <tmmintrin.h>
+#include <wmmintrin.h>
+#include <pthread.h>
+
+#define HWT __attribute__((target("aes,pclmul,ssse3,sse2")))
+
+HWT static inline __m128i hw_bswap(__m128i x)
+{
+    return _mm_shuffle_epi8(x, _mm_set_epi8(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15));
+}
+
+/* a*b without the reduction: lo, hi of the 256-bit product */
+HWT static inline void hw_clmul(__m128i a, __m128i b, __m128i *lo, __m128i *hi)
+{
+    __m128i t3 = _mm_clmulepi64_si128(a, b, 0x00), t6 = _mm_clmulepi64_si128(a, b, 0x11);
+    __m128i t4 = _mm_xor_si128(_mm_shuffle_epi32(a, 78), a), t5 = _mm_xor_si128(_mm_shuffle_epi32(b, 78), b);
+    t4 = _mm_clmulepi64_si128(t4, t5, 0x00);
+    t4 = _mm_xor_si128(t4, _mm_xor_si128(t3, t6));
+    *lo = _mm_xor_si128(t3, _mm_slli_si128(t4, 8));
+    *hi = _mm_xor_si128(t6, _mm_srli_si128(t4, 8));
+}
+
+HWT static inline __m128i hw_reduce(__m128i t3, __m128i t6)
+{
+    __m128i t7 = _mm_srli_epi32(t3, 31), t8 = _mm_srli_epi32(t6, 31), t9;
+    t3 = _mm_slli_epi32(t3, 1);
+    t6 = _mm_slli_epi32(t6, 1);
+    t9 = _mm_srli_si128(t7, 12);
+    t8 = _mm_slli_si128(t8, 4);
+    t7 = _mm_slli_si128(t7, 4);
+    t3 = _mm_or_si128(t3, t7);
+    t6 = _mm_or_si128(_mm_or_si128(t6, t8), t9);
+    t7 = _mm_xor_si128(_mm_xor_si128(_mm_slli_epi32(t3, 31), _mm_slli_epi32(t3, 30)), _mm_slli_epi32(t3, 25));
+    t8 = _mm_srli_si128(t7, 4);
+    t7 = _mm_slli_si128(t7, 12);
+    t3 = _mm_xor_si128(t3, t7);
+    __m128i t2 = _mm_xor_si128(_mm_xor_si128(_mm_srli_epi32(t3, 1), _mm_srli_epi32(t3, 2)), _mm_srli_epi32(t3, 7));
+    t2 = _mm_xor_si128(t2, t8);
+    t3 = _mm_xor_si128(t3, t2);
+    return _mm_xor_si128(t6, t3);
+}
+
+HWT static inline __m128i hw_gfmul(__m128i a, __m128i b)
+{
+    __m128i lo, hi;
+    hw_clmul(a, b, &lo, &hi);
+    return hw_reduce(lo, hi);
+}
+
+/* y (byte-reversed) absorbs n bytes; a short last block is padded with zeros */
+HWT static __m128i hw_ghash(const gcm_t *g, __m128i y, const uint8_t *d, size_t n)
+{
+    __m128i h1 = _mm_loadu_si128((const __m128i *)g->hp[0]);
+    if (n >= 64) {
+        __m128i h2 = _mm_loadu_si128((const __m128i *)g->hp[1]), h3 = _mm_loadu_si128((const __m128i *)g->hp[2]), h4 = _mm_loadu_si128((const __m128i *)g->hp[3]);
+        while (n >= 64) {
+            __m128i x1 = _mm_xor_si128(y, hw_bswap(_mm_loadu_si128((const __m128i *)d)));
+            __m128i lo, hi, l, h;
+            hw_clmul(x1, h4, &lo, &hi);
+            hw_clmul(hw_bswap(_mm_loadu_si128((const __m128i *)(d + 16))), h3, &l, &h);
+            lo = _mm_xor_si128(lo, l);
+            hi = _mm_xor_si128(hi, h);
+            hw_clmul(hw_bswap(_mm_loadu_si128((const __m128i *)(d + 32))), h2, &l, &h);
+            lo = _mm_xor_si128(lo, l);
+            hi = _mm_xor_si128(hi, h);
+            hw_clmul(hw_bswap(_mm_loadu_si128((const __m128i *)(d + 48))), h1, &l, &h);
+            y = hw_reduce(_mm_xor_si128(lo, l), _mm_xor_si128(hi, h));
+            d += 64;
+            n -= 64;
+        }
+    }
+    while (n >= 16) {
+        y = hw_gfmul(_mm_xor_si128(y, hw_bswap(_mm_loadu_si128((const __m128i *)d))), h1);
+        d += 16;
+        n -= 16;
+    }
+    if (n) {
+        uint8_t b[16] = { 0 };
+        memcpy(b, d, n);
+        y = hw_gfmul(_mm_xor_si128(y, hw_bswap(_mm_loadu_si128((const __m128i *)b))), h1);
+    }
+    return y;
+}
+
+HWT static inline __m128i hw_aes1(const __m128i *k, __m128i b)
+{
+    b = _mm_xor_si128(b, k[0]);
+    for (int r = 1; r < 10; r++) b = _mm_aesenc_si128(b, k[r]);
+    return _mm_aesenclast_si128(b, k[10]);
+}
+
+HWT static void gcm_core_hw(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, int decrypt, uint8_t tag[16])
+{
+    __m128i k[11];
+    for (int i = 0; i < 11; i++) k[i] = _mm_loadu_si128((const __m128i *)(g->kb + 16 * i));
+    uint8_t cb[16];
+    memcpy(cb, nonce, 12);
+    cb[12] = cb[13] = cb[14] = 0;
+    cb[15] = 1;
+    __m128i j0 = _mm_loadu_si128((const __m128i *)cb);
+    __m128i y = hw_ghash(g, _mm_setzero_si128(), aad, aadn);
+    uint32_t ctr = 2; /* the counter of the first data block, big-endian in the last 4 bytes */
+    size_t off = 0;
+    const __m128i bs = _mm_set_epi8(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+    __m128i base = _mm_shuffle_epi8(j0, bs); /* counter in the low 32-bit lane, so it can be added to */
+    base = _mm_insert_epi16(_mm_insert_epi16(base, 0, 0), 0, 1);
+    while (n - off >= 64) {
+        __m128i c0 = _mm_shuffle_epi8(_mm_add_epi32(base, _mm_cvtsi32_si128((int)ctr)), bs);
+        __m128i c1 = _mm_shuffle_epi8(_mm_add_epi32(base, _mm_cvtsi32_si128((int)(ctr + 1))), bs);
+        __m128i c2 = _mm_shuffle_epi8(_mm_add_epi32(base, _mm_cvtsi32_si128((int)(ctr + 2))), bs);
+        __m128i c3 = _mm_shuffle_epi8(_mm_add_epi32(base, _mm_cvtsi32_si128((int)(ctr + 3))), bs);
+        ctr += 4;
+        c0 = _mm_xor_si128(c0, k[0]);
+        c1 = _mm_xor_si128(c1, k[0]);
+        c2 = _mm_xor_si128(c2, k[0]);
+        c3 = _mm_xor_si128(c3, k[0]);
+        for (int r = 1; r < 10; r++) {
+            c0 = _mm_aesenc_si128(c0, k[r]);
+            c1 = _mm_aesenc_si128(c1, k[r]);
+            c2 = _mm_aesenc_si128(c2, k[r]);
+            c3 = _mm_aesenc_si128(c3, k[r]);
+        }
+        c0 = _mm_aesenclast_si128(c0, k[10]);
+        c1 = _mm_aesenclast_si128(c1, k[10]);
+        c2 = _mm_aesenclast_si128(c2, k[10]);
+        c3 = _mm_aesenclast_si128(c3, k[10]);
+        if (decrypt) y = hw_ghash(g, y, in + off, 64); /* before out (it may be in) is written */
+        _mm_storeu_si128((__m128i *)(out + off), _mm_xor_si128(c0, _mm_loadu_si128((const __m128i *)(in + off))));
+        _mm_storeu_si128((__m128i *)(out + off + 16), _mm_xor_si128(c1, _mm_loadu_si128((const __m128i *)(in + off + 16))));
+        _mm_storeu_si128((__m128i *)(out + off + 32), _mm_xor_si128(c2, _mm_loadu_si128((const __m128i *)(in + off + 32))));
+        _mm_storeu_si128((__m128i *)(out + off + 48), _mm_xor_si128(c3, _mm_loadu_si128((const __m128i *)(in + off + 48))));
+        if (!decrypt) y = hw_ghash(g, y, out + off, 64);
+        off += 64;
+    }
+    while (off < n) {
+        size_t m = n - off < 16 ? n - off : 16;
+        __m128i ks = hw_aes1(k, _mm_shuffle_epi8(_mm_add_epi32(base, _mm_cvtsi32_si128((int)ctr)), bs));
+        ctr++;
+        uint8_t kb[16], blk[16] = { 0 };
+        _mm_storeu_si128((__m128i *)kb, ks);
+        memcpy(blk, in + off, m);
+        if (decrypt) y = hw_ghash(g, y, blk, m);
+        for (size_t i = 0; i < m; i++) blk[i] ^= kb[i];
+        memcpy(out + off, blk, m);
+        if (!decrypt) y = hw_ghash(g, y, blk, m);
+        off += m;
+    }
+    uint8_t lens[16];
+    put64(lens, (uint64_t)aadn * 8);
+    put64(lens + 8, (uint64_t)n * 8);
+    y = hw_ghash(g, y, lens, 16);
+    __m128i t = _mm_xor_si128(hw_bswap(y), hw_aes1(k, j0));
+    _mm_storeu_si128((__m128i *)tag, t);
+}
+
+HWT static void gcm_init_hw(gcm_t *g)
+{
+    for (int i = 0; i < 176; i++) g->kb[i] = (uint8_t)(g->k.rk[i / 4] >> (24 - 8 * (i % 4)));
+    __m128i k[11];
+    for (int i = 0; i < 11; i++) k[i] = _mm_loadu_si128((const __m128i *)(g->kb + 16 * i));
+    __m128i h = hw_bswap(hw_aes1(k, _mm_setzero_si128())), p = h;
+    _mm_storeu_si128((__m128i *)g->hp[0], h);
+    for (int i = 1; i < 4; i++) {
+        p = hw_gfmul(p, h);
+        _mm_storeu_si128((__m128i *)g->hp[i], p);
+    }
+    g->hw = 1;
+}
+
+static int g_hw_force = -1, g_hw_state; /* state: 1 works, -1 does not */
+static pthread_once_t g_hw_once = PTHREAD_ONCE_INIT;
+
+/* same output and tag as the software path, on lengths that use every branch, under a SIGILL guard */
+static void hw_selftest(void)
+{
+    uint32_t r[4];
+    hw_cpuid(1, r);
+    if (!((r[2] >> 25) & 1) || !((r[2] >> 1) & 1) || !((r[2] >> 9) & 1)) {
+        g_hw_state = -1;
+        return;
+    }
+    static gcm_t a, b;
+    static uint8_t key[16], nonce[12], aad[13], in[300], o1[300], o2[300];
+    uint8_t t1[16], t2[16];
+    uint32_t x = 0x9e3779b9u;
+    for (int i = 0; i < 16; i++) key[i] = (uint8_t)(x = x * 1103515245u + 12345u) >> 3;
+    for (int i = 0; i < 12; i++) nonce[i] = (uint8_t)((x = x * 1103515245u + 12345u) >> 16);
+    for (int i = 0; i < 13; i++) aad[i] = (uint8_t)((x = x * 1103515245u + 12345u) >> 16);
+    for (int i = 0; i < 300; i++) in[i] = (uint8_t)((x = x * 1103515245u + 12345u) >> 16);
+    struct sigaction sa, old;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = hw_sigill;
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGILL, &sa, &old);
+    volatile int ok = 0;
+    if (sigsetjmp(g_hw_jmp, 1) == 0) {
+        gcm_init_sw(&a, key);
+        b = a;
+        gcm_init_hw(&b);
+        ok = 1;
+        static const size_t lens[] = { 0, 1, 15, 16, 17, 63, 64, 65, 128, 200, 300 };
+        for (size_t i = 0; ok && i < sizeof(lens) / sizeof(lens[0]); i++) {
+            for (int dec = 0; dec < 2 && ok; dec++) {
+                gcm_core_sw(&a, nonce, aad, 13, in, o1, lens[i], dec, t1);
+                gcm_core_hw(&b, nonce, aad, 13, in, o2, lens[i], dec, t2);
+                ok = !memcmp(o1, o2, lens[i]) && !memcmp(t1, t2, 16);
+            }
+        }
+    }
+    sigaction(SIGILL, &old, NULL);
+    g_hw_state = ok ? 1 : -1;
+}
+
+int crypt_hw_active(void)
+{
+    if (g_hw_force == 0) return 0;
+    pthread_once(&g_hw_once, hw_selftest);
+    return g_hw_state == 1;
+}
+
+void crypt_hw_force(int mode)
+{
+    g_hw_force = mode;
+}
+#else
+static void gcm_core_hw(const gcm_t *g, const uint8_t nonce[12], const uint8_t *aad, size_t aadn, const uint8_t *in, uint8_t *out, size_t n, int decrypt, uint8_t tag[16])
+{
+    gcm_core_sw(g, nonce, aad, aadn, in, out, n, decrypt, tag);
+}
+static void gcm_init_hw(gcm_t *g)
+{
+    g->hw = 0;
+}
+int crypt_hw_active(void)
+{
+    return 0;
+}
+void crypt_hw_force(int mode)
+{
+    (void)mode;
+}
+void crypt_hw_report(char *out, size_t n)
+{
+    snprintf(out, n, "not an x86-64 build");
+}
+#endif

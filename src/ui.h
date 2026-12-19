@@ -40,6 +40,8 @@ typedef struct {
      * 5 an error; pad = the controller works (else: use the page) */
     int upd, upd_pad, upd_pct;
     char upd_ver[24], upd_err[96];
+    /* 0.16.54: the background service's diagnosis (dl_daemon_diag) -- not OK: a line on the TV */
+    int dm;
     /* the release's text on the card, like the page's (0.16.52), and how far it is scrolled with the d-pad */
     char upd_notes[6144];
     int upd_scroll;

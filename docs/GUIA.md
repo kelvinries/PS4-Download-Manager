@@ -3,7 +3,7 @@
 Guia passo a passo, do zero ao primeiro download, e depois cada recurso do app. Os nomes de botões
 estão **em negrito**, exatamente como aparecem na página em português.
 
-> Versão do app neste guia: **0.16.53**.
+> Versão do app neste guia: **0.16.54**.
 
 ---
 
@@ -59,7 +59,7 @@ aberto: ela fica dentro do app, então com ele fechado não abre. Abra o app de 
 - [ ] **PS4 com GoldHEN.** Testado e funcionando na 9.00, no PS4 Pro 13.04, no PS4 Slim 14.02 e no PS4 Pro 14.04.
       Outras versões com GoldHEN devem funcionar, mas ainda não foram confirmadas.
 - [ ] **Celular ou PC na mesma rede Wi‑Fi/cabo** do PS4.
-- [ ] **O arquivo do app:** `PS4DM-0.16.53.pkg`.
+- [ ] **O arquivo do app:** `PS4DM-0.16.54.pkg`.
 - [ ] Um jeito de levar o pkg ao PS4: **pendrive** (formatado em exFAT ou FAT32) **ou** FTP pelo
       GoldHEN.
 - [ ] *(Opcional)* **Conta no TorBox**, um serviço pago que baixa por você de sites difíceis ou lentos.
@@ -85,11 +85,11 @@ sozinho, sem PC.
 ## 4. Instalar o app
 
 ### Pelo pendrive
-1. No PC, copie o `PS4DM-0.16.53.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
+1. No PC, copie o `PS4DM-0.16.54.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
 2. Ligue o pendrive no PS4.
 3. Abra **Configurações → Debug Settings → Game → Package Installer** (ou o instalador de pacotes do
    GoldHEN).
-4. Escolha o `PS4DM-0.16.53.pkg` e confirme.
+4. Escolha o `PS4DM-0.16.54.pkg` e confirme.
 5. Espere terminar. O ícone **PS4 Download Manager** aparece na tela inicial.
 
 ### Por FTP (sem pendrive)
@@ -125,6 +125,12 @@ sozinho, sem PC.
 3. Pronto: a página mostra **Novo download**, a lista de **Downloads** e as abas
    **Downloads**, **Arquivos**, **Log** e **Instalar PKG**.
 
+> **Idioma:** a página e a TV seguem o idioma do PS4 (português, ou inglês nos outros idiomas). Para trocar, use a
+> chavinha **PT/EN** da página: a TV muda junto em poucos segundos.
+>
+> **Saiu do app no PS4?** A página mostra uma faixa laranja avisando que o app está em segundo plano. Os downloads,
+> a extração e a instalação continuam; abra o app de novo para ver o progresso.
+
 > Cada aparelho digita o código uma vez. Para não pedir código nunca, use
 > **Parar de pedir o código** no card **Segurança**. Faça isso só numa rede de confiança.
 
@@ -132,13 +138,18 @@ sozinho, sem PC.
 
 ## 7. Seu primeiro download
 
-1. Em **Novo download**, toque na caixa **Cole seu link aqui** e cole o link.
+1. Em **Novo download**, toque na caixa **Cole seu link aqui** e cole o link. Em 1 segundo aparece embaixo o
+   **teste automático**: ✅ funcionando (com nome e tamanho), ❌ quebrado, 📄 página do site, ⏳ site limitando ou
+   ⚠️ o motivo que o site deu. Nada é baixado nesse teste.
 2. Em **Salvar em**, toque em **Escolher** e navegue até a pasta. Um bom lugar é `/data/pkg`, ou o seu
    SSD/HD externo (`/mnt/usb0`), que também instala direto de lá. Toque em
    **Usar esta pasta**.
-3. *(Opcional)* Ajuste **Conexões**. O padrão já é bom; muitos servidores aceitam 4 a 8.
-   Ao lado fica o **Limite de velocidade** (**Sem limite** por padrão), para não ocupar toda a
+3. *(Opcional)* Ajuste o **Limite de velocidade** (**Sem limite** por padrão), para não ocupar toda a
    internet da casa. Ele vale na hora, também para o download que já está rodando.
+   Ao lado fica **Conexões** (padrão **32**): o número que você escolher **fica salvo no PS4** e vale para todos os
+   downloads novos, de qualquer celular ou PC. No **Wi-Fi fraco**, escolha **8** uma vez (veja
+   [Quantas conexões usar](#quantas-conexões-usar)). Com vários downloads ao mesmo tempo, o app divide as conexões
+   entre eles (com 2 downloads, 16 cada). Para mudar um download que já começou, use o botão **Conexões** do cartão.
 4. Toque em **Baixar**.
 5. O cartão do download mostra:
    - **baixando**, a barra, a **Velocidade**, a **Média** e quanto **Falta**;
@@ -149,6 +160,8 @@ sozinho, sem PC.
 - **Pausar** / **Continuar**: continua de onde parou, mesmo depois de desligar o PS4.
 - **Cancelar**: para e apaga a parte baixada.
 - **Tentar de novo**: quando falhou.
+- **Conexões: N**: muda as conexões desse download (1 a 32). Ele continua de onde estava. Útil quando um site
+  reclama de muitas conexões (use 4 ou 8).
 - **Novo link**: troca o link (por exemplo, quando ele expirou) e continua do mesmo ponto, se o arquivo
   for o mesmo.
 - **Abrir pasta**: leva ao arquivo no gerenciador.
@@ -229,7 +242,9 @@ Alguns sites (1fichier e outros) protegem o arquivo com uma senha, que costuma v
 
 ### Deu erro? Teste o link antes
 
-Muitas falhas são do link, não do app. Abra o **mesmo link** no navegador do PC ou do celular:
+Muitas falhas são do link, não do app. **O jeito mais fácil:** cole o link na caixa e leia o **teste automático**
+embaixo dela (passo 1 da seção 7). Para conferir também fora do app, abra o **mesmo link** no navegador do PC ou do
+celular:
 
 | O que acontece no navegador | O que quer dizer |
 |---|---|
@@ -365,6 +380,10 @@ Para sites difíceis, você passa pelo site no PC e a extensão entrega o link f
 
 > **Se o PS4 não responder** (app fechado, outra rede), o download fica **pausado no PC** e a extensão avisa.
 > Abra o app no PS4 e tente de novo, ou retome no navegador se quiser baixar no PC mesmo (extensão 1.1.0).
+
+**Atualizar a extensão** (por exemplo, da 1.0 para a 1.1.0): baixe a pasta `extension/` nova do repositório, troque
+a pasta antiga por ela (no mesmo lugar) e, em `chrome://extensions`, clique em **Recarregar** (a setinha circular)
+no cartão da extensão. As configurações continuam. A versão aparece no cartão da extensão.
 >
 > Links que só valem uma vez podem falhar, porque o navegador já os usou.
 
@@ -379,6 +398,30 @@ No card **Opções**:
 - **Trocar sozinho para o TorBox** (seção 12).
 - **Usar a lixeira** / **Apagar de vez**.
 
+### Quantas conexões usar
+
+A caixinha **Conexões** fica acima do botão **Baixar** (seção 7). O número fica salvo no PS4 e vale também para os
+links que chegam pela extensão do PC. O app divide o arquivo em pedaços e baixa vários ao mesmo tempo, um por conexão. Muitos sites limitam a velocidade
+de **cada** conexão, então mais conexões ajudam quando a sua rede aguenta. Quando o limite é o próprio Wi-Fi, mais
+conexões **não aceleram** e ainda deixam a internet da casa (celular, streaming, jogo online, FTP) mais lenta.
+
+| Conexão do PS4 | Comece com |
+|---|---|
+| **Cabo** | **32** |
+| **Wi-Fi 5 GHz, perto do roteador** | **32** |
+| **Wi-Fi 5 GHz, longe ou com parede no meio** | **8 a 16** |
+| **Wi-Fi 2.4 GHz** | **8** |
+| Site que dá muito erro **503** ou "muitas conexões" | **4 a 8** |
+
+> **PS4 Fat só tem Wi-Fi 2.4 GHz.** Os modelos **CUH-10xx, 11xx e 12xx** não conectam em 5 GHz: no Wi-Fi, use
+> **8**. O **Slim** e o **Pro** aceitam os dois.
+
+**Na dúvida, faça o teste (1 minuto):**
+1. Comece um download grande com **32** e anote a velocidade depois de uns 30 segundos.
+2. No cartão, toque em **Conexões** e mude para **8**. Espere 30 segundos e anote de novo.
+3. **Velocidade parecida?** Escolha **8** na caixinha **Conexões**: você não perde nada e a rede da casa fica leve.
+4. **Com 8 ficou bem mais lento?** Fique com **32**.
+
 
 No card **Segurança**:
 - **Pedir o código** / **Parar de pedir o código**.
@@ -389,6 +432,12 @@ No card **Segurança**:
 ## 18. Atualizar o app
 
 ### Pelo aviso (0.16.45 em diante)
+
+> ⚠️ **Vindo da 0.16.53 ou anterior? Reinicie o PS4 antes de atualizar.** Nessas versões, quem faz a troca
+> desinstala a versão antiga antes de conferir a nova. Com o PS4 ligado há muitas horas, pode faltar memória e o app
+> sumir. Se acontecer, instale o [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg)
+> pelo Package Installer do GoldHEN (seção 4): seus dados continuam. A partir da 0.16.54, a troca confere tudo
+> antes de desinstalar.
 
 > ⚠️ **Tem a 0.16.44 ou anterior?** Essas versões **não recebem o aviso**. Atualize uma única vez do jeito manual
 > (abaixo), com o [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg). Depois disso, as próximas chegam pelo aviso.
@@ -477,7 +526,8 @@ continua sozinho. Abra o app de novo e a página mostra o progresso atual.
 
 **Deu erro no download. O problema é o app ou o link?**
 
-Teste o **mesmo link** no navegador do PC ou do celular. Se o arquivo começa a baixar ali, o link está bom: **cancele
+Cole o link na caixa e leia o **teste automático** embaixo dela. Para conferir fora do app, teste o **mesmo link**
+no navegador do PC ou do celular. Se o arquivo começa a baixar ali, o link está bom: **cancele
 o download no navegador** (era só para testar) e mande o log. Se
 aparece "arquivo não encontrado", "removido", "expirado", erro 404 ou limite de downloads, **o link está quebrado** e
 o app não tem como baixar. Veja os detalhes em "Links diretos e indiretos".
@@ -494,7 +544,8 @@ inicia, e o app pode fechar com erro.
 ## 21. Como pedir ajuda (mandar o log)
 
 1. Abra a aba **Log**.
-2. Toque em **Copiar log**.
+2. Toque em **Copiar log**. No topo vem a caixa **"Este PS4"**, com a versão do app e o teste do processador
+   (`cpu check`).
 3. Cole numa mensagem, dizendo:
    - o modelo do PS4 e a firmware;
    - a versão do app (aparece na TV e no log);

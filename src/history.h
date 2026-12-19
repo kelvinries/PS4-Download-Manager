@@ -15,6 +15,9 @@ void history_path_changed(const char *from, const char *to);
 /* Drops a record; the file stays. Returns 1 if it existed. */
 int history_remove(int id);
 
+/* Drops every record (the files stay). Returns how many there were. (0.16.54) */
+int history_clear(void);
+
 /* {"history":[{id,name,path,size,time,state}]}, newest first. state: done, missing, deleted, cancelled. */
 void history_json(jb_t *b);
 

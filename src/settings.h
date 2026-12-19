@@ -58,6 +58,8 @@ int settings_parallel(void);
 int settings_trash_on(void);
 /* 1 (the default): a download whose link fails as a page or crawls is handed to TorBox by itself, if TorBox takes its site */
 int settings_tb_fallback(void);
+/* 0.16.54: connections of a new download that does not ask for a number (1 to 32, 32 by default; Issue #7) */
+int settings_conns(void);
 int settings_may_start(void);
 
 /* Applies the keys of a JSON object (parallel, sched_on, sched_from, sched_to, tz, trash) that are present, and saves. */

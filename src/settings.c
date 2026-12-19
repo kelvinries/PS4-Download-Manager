@@ -28,7 +28,8 @@ static int g_parallel = 1;                    /* downloads at the same time, 1 t
 static int g_sched_on, g_sched_from = 2, g_sched_to = 7; /* only start downloads between these hours (local) */
 static int g_tz;                                /* minutes to add to UTC for the local hour (the page tells) */
 static int g_trash = 0;                         /* deleting moves to a trash folder for a few days (off by default since 0.16.46) */
-static int g_tb_fallback = 1;                   /* a link that fails as a page, or crawls, goes to TorBox by itself */
+static int g_tb_fallback = 1;
+static int g_conns = 32;                        /* 0.16.54: connections of a new download (1-32), the box above Download */                   /* a link that fails as a page, or crawls, goes to TorBox by itself */
 static int g_verify;     /* refuse HTTPS sites whose certificate is not valid */
 static int g_guard = 1;  /* the page asks for the TV's code; on unless turned off */
 static char g_code[8], g_last_bad[16];
@@ -45,8 +46,8 @@ static void body_locked(jb_t *b, int secret)
     }
     jb_printf(b, "]");
     jb_printf(b, ",\"guard\":%s,\"verify\":%s,\"verify_v\":2,\"trash_v\":2", g_guard ? "true" : "false", g_verify ? "true" : "false");
-    jb_printf(b, ",\"parallel\":%d,\"sched_on\":%s,\"sched_from\":%d,\"sched_to\":%d,\"tz\":%d,\"trash\":%s,\"tb_fallback\":%s", g_parallel,
-              g_sched_on ? "true" : "false", g_sched_from, g_sched_to, g_tz, g_trash ? "true" : "false", g_tb_fallback ? "true" : "false");
+    jb_printf(b, ",\"parallel\":%d,\"sched_on\":%s,\"sched_from\":%d,\"sched_to\":%d,\"tz\":%d,\"trash\":%s,\"tb_fallback\":%s,\"conns\":%d", g_parallel,
+              g_sched_on ? "true" : "false", g_sched_from, g_sched_to, g_tz, g_trash ? "true" : "false", g_tb_fallback ? "true" : "false", g_conns);
     if (secret && g_key[0]) {
         jb_printf(b, ",\"torbox_key\":");
         jb_str(b, g_key);
@@ -94,6 +95,7 @@ static void apply_locked(const char *js)
     if (json_get(js, "tz") && (v = json_num(js, "tz", 0)) >= -840 && v <= 840) g_tz = (int)v;
     if (json_get(js, "trash")) g_trash = json_bool(js, "trash", 0);
     if (json_get(js, "tb_fallback")) g_tb_fallback = json_bool(js, "tb_fallback", 1);
+    if (json_get(js, "conns") && (v = json_num(js, "conns", 32)) >= 1) g_conns = v > 32 ? 32 : (int)v;
     fs_set_trash(g_trash);
 }
 
@@ -114,6 +116,7 @@ static void load_locked(void)
     g_tz = 0;
     g_trash = 0;
     g_tb_fallback = 1;
+    g_conns = 32;
     fs_set_trash(0);
 #ifndef PS4DM_ORBIS
     if (getenv("PS4DM_NO_GUARD")) g_guard = 0; /* tests: the e2e scripts call the API without the code */
@@ -161,11 +164,11 @@ int settings_refresh(void)
     int changed = now && now != g_sig;
     if (changed) load_locked();
     long long limit = g_limit;
-    int parallel = g_parallel, sched = g_sched_on, key = g_key[0] != 0;
+    int parallel = g_parallel, sched = g_sched_on, key = g_key[0] != 0, conns = g_conns;
     pthread_mutex_unlock(&g_lock);
     if (changed)
-        log_line("settings: re-read (changed by the other process): limit %lld bytes/s, %d at once, schedule %s, TorBox key %s", limit,
-                 parallel, sched ? "on" : "off", key ? "saved" : "none");
+        log_line("settings: re-read (changed by the other process): limit %lld bytes/s, %d at once, %d connection(s), schedule %s, TorBox key %s",
+                 limit, parallel, conns, sched ? "on" : "off", key ? "saved" : "none");
     return changed;
 }
 
@@ -333,13 +336,18 @@ void settings_apply(const char *js)
     apply_locked(js);
     save_locked();
     pthread_mutex_unlock(&g_lock);
-    log_line("settings: %d download(s) at a time, schedule %s (%02d-%02d h), trash %s", g_parallel, g_sched_on ? "on" : "off", g_sched_from,
-             g_sched_to, g_trash ? "on" : "off");
+    log_line("settings: %d download(s) at a time, %d connection(s) per download, schedule %s (%02d-%02d h), trash %s, TorBox switch %s",
+             g_parallel, g_conns, g_sched_on ? "on" : "off", g_sched_from, g_sched_to, g_trash ? "on" : "off", g_tb_fallback ? "on" : "off");
 }
 
 int settings_parallel(void)
 {
     return __atomic_load_n(&g_parallel, __ATOMIC_RELAXED);
+}
+
+int settings_conns(void)
+{
+    return __atomic_load_n(&g_conns, __ATOMIC_RELAXED);
 }
 
 int settings_tb_fallback(void)

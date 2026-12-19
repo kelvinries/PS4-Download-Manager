@@ -194,8 +194,8 @@ static void send_state(int fd, const char *head)
     char ip[64] = "", address[96] = "";
     if (local_ipv4(ip, sizeof(ip))) snprintf(address, sizeof(address), "http://%s:%d", ip, g_web.port);
     jb_init(&b);
-    jb_printf(&b, "{\"version\":\"%s\",\"build\":%d,\"lang\":\"%s\",\"uptime\":%lld,\"roots_loaded\":%d,\"phone\":%s,\"address\":", PSDM_VERSION,
-              PSDM_BUILD, ui_lang_code(), (now_ms() - g_web.started) / 1000, http_roots_loaded(),
+    jb_printf(&b, "{\"version\":\"%s\",\"build\":%d,\"lang\":\"%s\",\"lang_choice\":\"%s\",\"uptime\":%lld,\"roots_loaded\":%d,\"phone\":%s,\"address\":", PSDM_VERSION,
+              PSDM_BUILD, ui_lang_code(), ui_lang_choice(), (now_ms() - g_web.started) / 1000, http_roots_loaded(),
               g_web.phone && now_ms() - g_web.phone < PHONE_MS ? "true" : "false");
     jb_str(&b, address);
     jb_printf(&b, ",");
@@ -209,17 +209,52 @@ static void send_state(int fd, const char *head)
     tb_json(&b);
     jb_printf(&b, ",");
     upd_json(&b);
+    {
+        /* 0.16.54: why the background service is or isn't running */
+        char det[160];
+        int dc = dl_daemon_diag(det, sizeof(det));
+        jb_printf(&b, ",\"daemon_diag\":{\"code\":\"%s\",\"detail\":", dl_diag_key(dc));
+        jb_str(&b, det);
+        jb_printf(&b, "}");
+    }
     jb_printf(&b, "}");
     respond_json(fd, 200, &b);
     jb_free(&b);
+}
+
+static char g_info[1536];
+static pthread_mutex_t g_info_lock = PTHREAD_MUTEX_INITIALIZER;
+
+void web_info_add(const char *line)
+{
+    pthread_mutex_lock(&g_info_lock);
+    size_t n = strlen(g_info);
+    if (n + strlen(line) + 2 < sizeof(g_info)) snprintf(g_info + n, sizeof(g_info) - n, "%s\n", line);
+    pthread_mutex_unlock(&g_info_lock);
+}
+
+static void send_info(int fd)
+{
+    char copy[sizeof(g_info)];
+    pthread_mutex_lock(&g_info_lock);
+    memcpy(copy, g_info, sizeof(copy));
+    pthread_mutex_unlock(&g_info_lock);
+    respond(fd, 200, "text/plain; charset=utf-8", "", copy, strlen(copy));
 }
 
 static void send_log(int fd, const char *query)
 {
     static char buf[LOG_TAIL];
     char since_s[24];
-    struct stat st;
-    long size = stat(g_web.log_path, &st) == 0 ? (long)st.st_size : 0;
+    /* 0.16.54: the size from the file itself -- the app's stat() gives a wrong st_size on the PS4 (see pkg.c), so
+     * "since" was always refused, every refresh sent the whole log again and the page showed it 2, 3, 4 times */
+    long size = 0;
+    FILE *sf = fopen(g_web.log_path, "rb");
+    if (sf) {
+        if (fseek(sf, 0, SEEK_END) == 0) size = ftell(sf);
+        fclose(sf);
+    }
+    if (size < 0) size = 0;
     long from = size > LOG_TAIL ? size - LOG_TAIL : 0;
     if (query_get(query, "since", since_s, sizeof(since_s))) {
         long since = atol(since_s);
@@ -233,9 +268,16 @@ static void send_log(int fd, const char *query)
         got = fread(buf, 1, sizeof(buf), f);
         fclose(f);
     }
+    /* 0.16.54: a tail that starts mid-file starts at the next whole line (the copied log began with "pp is open") */
+    size_t skip = 0;
+    if (from > 0 && from == size - LOG_TAIL && !query_get(query, "since", since_s, sizeof(since_s))) {
+        while (skip < got && buf[skip] != '\n') skip++;
+        if (skip < got) skip++;
+        else skip = 0;
+    }
     char extra[64];
     snprintf(extra, sizeof(extra), "X-Log-Offset: %ld\r\n", from + (long)got);
-    respond(fd, 200, "text/plain; charset=utf-8", extra, buf, got);
+    respond(fd, 200, "text/plain; charset=utf-8", extra, buf + skip, got - skip);
 }
 
 /* The strings of a JSON array of strings, copied into one block; returns how many */
@@ -364,6 +406,8 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
         respond_result(fd, dl_pause(id), NULL);
     } else if (!strcmp(action, "/resume")) {
         respond_result(fd, dl_resume(id), NULL);
+    } else if (!strcmp(action, "/conns")) {
+        respond_result(fd, dl_set_conns(id, (int)json_num(body, "connections", 0)), "connections: 1 to 32");
     } else if (!strcmp(action, "/retry")) {
         char pass[128];
         int has_pass = json_get(body, "password") && json_str(body, "password", pass, sizeof(pass));
@@ -967,8 +1011,16 @@ static int handle(int fd)
         jb_free(&b);
     } else if (!strcmp(target, "/api/log")) {
         send_log(fd, query);
+    } else if (!strcmp(target, "/api/info")) {
+        send_info(fd);
     } else if (!strncmp(target, "/api/downloads", 14) && (target[14] == 0 || target[14] == '/')) {
         api_downloads(fd, method, target[14] ? target + 15 : "", body);
+    } else if (!strcmp(target, "/api/history") && !strcmp(method, "DELETE")) { /* the "Clear history" button (0.16.54) */
+        log_line("web: history cleared (%d record(s)); the files stay", history_clear());
+        respond_result(fd, 1, "");
+    } else if (!strcmp(target, "/api/extractions") && !strcmp(method, "DELETE")) {
+        log_line("web: extraction history cleared (%d record(s)); the files stay", exhist_clear());
+        respond_result(fd, 1, "");
     } else if (!strcmp(target, "/api/history")) {
         jb_t b;
         jb_init(&b);
@@ -1040,11 +1092,32 @@ static int handle(int fd)
         api_torbox(fd, method, target + 11, body);
     } else if (!strncmp(target, "/api/fs/", 8)) {
         api_fs(fd, method, target + 8, query, body);
+    } else if (!strcmp(target, "/api/linkcheck")) {
+        /* 0.16.54: the link box checks a pasted link by itself (POST starts it, GET reads it) */
+        if (!strcmp(method, "POST")) {
+            char u[HTTP_URL_MAX];
+            u[0] = 0;
+            json_str(body, "url", u, sizeof(u));
+            respond_result(fd, dl_linkcheck_start(u), "not a link");
+        } else {
+            jb_t b;
+            jb_init(&b);
+            dl_linkcheck_json(&b);
+            respond_json(fd, 200, &b);
+            jb_free(&b);
+        }
+    } else if (!strcmp(target, "/api/lang") && !strcmp(method, "POST")) {
+        /* 0.16.54: the page's PT/EN switch also sets the TV and the notifications */
+        char code[8] = "";
+        json_str(body, "lang", code, sizeof(code));
+        int ok = ui_lang_set(code);
+        if (ok) log_line("web: language set to %s (now %s)", code, ui_lang_code());
+        respond_result(fd, ok, "lang must be pt, en or auto");
     } else if (!strcmp(target, "/api/settings") && !strcmp(method, "POST")) {
         int ok = json_get(body, "limit") != NULL;
         if (ok) settings_set_limit(json_num(body, "limit", 0));
         if (json_get(body, "parallel") || json_get(body, "sched_on") || json_get(body, "sched_from") || json_get(body, "sched_to") ||
-            json_get(body, "tz") || json_get(body, "trash")) {
+            json_get(body, "tz") || json_get(body, "trash") || json_get(body, "tb_fallback") || json_get(body, "conns")) {
             settings_apply(body);
             ok = 1;
         }

@@ -13,6 +13,7 @@
  */
 
 #include "dl.h"
+#include "crypt.h"
 #include "auto.h"
 #include "extract.h"
 #include "fs.h"
@@ -131,6 +132,7 @@ int main(void)
     char log_path[300];
     snprintf(log_path, sizeof(log_path), "%s/daemon.txt", STATE_DIR);
     log_init(log_path);
+    ui_lang_init(STATE_DIR); /* 0.16.54: reads the language the app recorded */
     log_thread_name("daemon-main");
     log_catch_crashes(ui_text(UI_CRASH));
 
@@ -175,6 +177,8 @@ int main(void)
     log_line("chmod(%s, 0777) -> %d (errno=%d %s)", inbox_path, rc_chmod_inbox, errno,
               rc_chmod_inbox ? strerror(errno) : "-");
     log_line("daemon: started, queue running");
+    if (!bgft_heap_reserve()) log_line("daemon: WARNING no memory kept for installs");
+    log_line("daemon: HTTPS decryption %s", crypt_hw_active() ? "by the CPU's AES-NI/PCLMUL instructions (same answer as the software, checked)" : "in software");
 
     /* 0.15.36 (experimental, diagnostic only): if someone dropped state_dir/pkg_probe.txt over FTP,
      * walk the PKG-install path once and log where it stops -- see src/pkg_probe.c and README item 11.

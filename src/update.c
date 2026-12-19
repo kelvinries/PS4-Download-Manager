@@ -97,7 +97,7 @@ int upd_parse_sha_file(const char *text, char *out)
     return 0;
 }
 
-int upd_parse_release(const char *json, upd_release_t *r)
+static int parse_one(const char *json, upd_release_t *r, int test)
 {
     memset(r, 0, sizeof(*r));
     if (!json) return 0;
@@ -105,10 +105,14 @@ int upd_parse_release(const char *json, upd_release_t *r)
     if (*json != '{') return 0;
     if (!json_str(json, "tag_name", r->tag, sizeof(r->tag)) || !r->tag[0]) return 0;
     const char *t = r->tag;
+    if (test) { /* the testers' channel: only "teste-v0.0.33" pre-releases */
+        if (strncmp(t, "teste-", 6)) return 0;
+        t += 6;
+    }
     while (*t == 'v' || *t == 'V') t++;
     snprintf(r->version, sizeof(r->version), "%s", t);
     if (!json_str(json, "body", r->notes, sizeof(r->notes))) r->notes[0] = 0;
-    if (json_bool(json, "draft", 0) || json_bool(json, "prerelease", 0)) return 0;
+    if (json_bool(json, "draft", 0) || json_bool(json, "prerelease", 0) != test) return 0;
     const char *arr = json_get(json, "assets"), *item;
     if (arr && *arr != '[') arr = NULL;
     for (const char *p = arr; p && (p = json_next(p, &item)) != NULL;) {
@@ -127,6 +131,26 @@ int upd_parse_release(const char *json, upd_release_t *r)
         }
     }
     return r->pkg_url[0] != 0;
+}
+
+int upd_parse_release(const char *json, upd_release_t *r)
+{
+    return parse_one(json, r, 0);
+}
+
+/* 0.16.54: the test app (PS4DM Teste) reads the list of releases and takes the newest "teste-v..." pre-release
+ * with a .pkg. GitHub lists the newest first. The real app never reads this: its "latest" skips pre-releases. */
+int upd_parse_test_release(const char *json, upd_release_t *r)
+{
+    memset(r, 0, sizeof(*r));
+    if (!json) return 0;
+    while (*json == ' ' || *json == '\n' || *json == '\r' || *json == '\t') json++;
+    if (*json != '[') return 0;
+    const char *item;
+    for (const char *p = json; (p = json_next(p, &item)) != NULL;)
+        if (parse_one(item, r, 1)) return 1;
+    memset(r, 0, sizeof(*r));
+    return 0;
 }
 
 int upd_file_sha256(const char *path, char *hex65)
@@ -203,7 +227,14 @@ static void source_url(char *out, size_t n)
         if (!strncmp(out, "http://", 7) || !strncmp(out, "https://", 8) || !strncmp(out, "file:///", 8)) return;
         out[0] = 0;
     }
-    if (PSDM_UPDATE_REPO[0]) snprintf(out, n, "https://api.github.com/repos/%s/releases/latest", PSDM_UPDATE_REPO);
+    if (!PSDM_UPDATE_REPO[0]) return;
+#if defined(PS4DM_ORBIS) || defined(__PROSPERO__)
+    if (test_source_allowed()) { /* the test app: the testers' pre-releases (0.16.54) */
+        snprintf(out, n, "https://api.github.com/repos/%s/releases?per_page=15", PSDM_UPDATE_REPO);
+        return;
+    }
+#endif
+    snprintf(out, n, "https://api.github.com/repos/%s/releases/latest", PSDM_UPDATE_REPO);
 }
 
 static void set_error(const char *fmt, const char *arg)
@@ -293,7 +324,8 @@ static void check(void)
         set_error(pt() ? "nenhuma versão publicada ainda%s" : "no version published yet%s", "");
         return;
     }
-    if (status != 200 || !upd_parse_release(ans, &r)) {
+    int listed = strstr(url, "/releases?") != NULL; /* the test app's list (source_url) */
+    if (status != 200 || !(listed ? upd_parse_test_release(ans, &r) : upd_parse_release(ans, &r))) {
         char st[16];
         snprintf(st, sizeof(st), "%d", status);
         free(ans);

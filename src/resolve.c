@@ -17,6 +17,14 @@
 
 /* Splits url: its host in lower case without "www.", and where its path starts. Returns 0 for a
  * URL of another kind. */
+/* 0.16.54: why a site's page did not give the file, in words the page can show (the link check, a failed
+ * download): kept per thread, copied into resolve_info_t.why by resolve_link_info */
+static __thread char t_why[192];
+static void set_why(const char *why)
+{
+    snprintf(t_why, sizeof(t_why), "%s", why ? why : "");
+}
+
 static int split(const char *url, char *host, size_t n, const char **path)
 {
     const char *s = !strncasecmp(url, "https://", 8) ? url + 8 : !strncasecmp(url, "http://", 7) ? url + 7 : NULL;
@@ -678,6 +686,7 @@ static int xfs(const char *url, int insecure, const char *pass, char *html, char
         if (split(out, host, sizeof(host), &path)) log_line("resolve: XFileSharing: the file is at %s", host);
     } else {
         log_line("resolve: XFileSharing: %s", why);
+        set_why(why);
     }
     free(action);
     return ok;
@@ -798,6 +807,7 @@ static int rootz(const char *url, const char *host, const char *path, int insecu
     http_close(c);
     if (!(ok = resolve_rootz_answer(buf, host, out, n, &wait_s, why, sizeof(why)))) {
         log_line("resolve: Rootz: %s", why);
+        set_why(why);
         goto done;
     }
     if (wait_s > 0) {
@@ -880,7 +890,10 @@ static int akirabox(const char *path, int insecure, char *out, size_t n)
         }
         break;
     }
-    if (!ok) log_line("resolve: AkiraBox: %s (HTTP %d)", why, status);
+    if (!ok) {
+        log_line("resolve: AkiraBox: %s (HTTP %d)", why, status);
+        set_why(why);
+    }
     free(ans);
     return ok;
 }
@@ -1029,7 +1042,10 @@ static int fichier(const char *path, int insecure, const char *pass, char *out, 
         log_line("resolve: %s; waiting and trying again", why);
         sleep_ms(wait_min * 60000);
     }
-    if (!ok) log_line("resolve: 1fichier: %s (HTTP %d)", why, status);
+    if (!ok) {
+        log_line("resolve: 1fichier: %s (HTTP %d)", why, status);
+        set_why(why);
+    }
     big_free(html);
     return ok;
 }
@@ -1164,7 +1180,10 @@ static int mega(const char *url, int insecure, char *out, size_t n, resolve_info
         if (!at[0] || !resolve_mega_name(at, aes_key, ri->name, sizeof(ri->name))) ri->name[0] = 0;
         log_line("resolve: MEGA: %lld bytes, ciphered; deciphered as it comes", size);
     }
-    if (!ok) log_line("resolve: MEGA: %s", why);
+    if (!ok) {
+        log_line("resolve: MEGA: %s", why);
+        set_why(why);
+    }
     else if (!ri) {
         /* Without somewhere to keep the key the bytes would be written ciphered */
         log_line("resolve: MEGA: the link needs the download's deciphering");
@@ -1272,7 +1291,7 @@ static int filekeeper(const char *url, int insecure, const char *pass, char *out
                       cookie, sizeof(cookie), err, sizeof(err))) {
         why = err;
     } else if (status == 404 || strstr(url, "filekeeper.net/download")) {
-        why = "the link has no file code: paste the share link (filekeeper.net/<code>/<name>), not /download";
+        why = "filekeeper.net/download is not the file's link: copy the link from the page where you found the file, or the final download button's link after the countdown";
     } else {
         if (status >= 300 && status < 400 && loc[0]) {
             if (!http_url_resolve(url, loc, page_url, locn)) page_url[0] = 0;
@@ -1322,6 +1341,7 @@ static int filekeeper(const char *url, int insecure, const char *pass, char *out
         if (split(out, host, sizeof(host), &path)) log_line("resolve: FileKeeper: the file is at %s", host);
     } else {
         log_line("resolve: FileKeeper: %s (HTTP %d)", why ? why : "failed", status);
+        set_why(why);
         out[0] = 0;
     }
     big_free(html);
@@ -1337,6 +1357,7 @@ int resolve_link_info(const char *url, int insecure, const http_opts_t *opts, ch
 {
     char host[128], to[128];
     if (ri) memset(ri, 0, sizeof(*ri));
+    t_why[0] = 0;
     const char *path, *rest;
     int ok;
     if (!split(url, host, sizeof(host), &path)) return 0;
@@ -1357,5 +1378,6 @@ int resolve_link_info(const char *url, int insecure, const http_opts_t *opts, ch
     else
         ok = resolve_rewrite(url, out, n);
     if (ok && split(out, to, sizeof(to), &rest)) log_line("resolve: a page of %s, the file is at %s", host, to);
+    if (!ok && ri) snprintf(ri->why, sizeof(ri->why), "%s", t_why);
     return ok;
 }

@@ -41,6 +41,8 @@ int dl_pause(int id);
 
 /* Queues a paused download again. Returns 1 on success. */
 int dl_resume(int id);
+/* 0.16.54: a download's connections (1..64); a running one goes on from where it is with the new number */
+int dl_set_conns(int id, int n);
 
 /* Queues a failed (or paused) download again; insecure 0/1 changes its certificate check, -1 keeps it. */
 /* pass: the file's password to try (NULL keeps the one it has) */
@@ -87,6 +89,19 @@ int dl_self_load_daemon_now(char *err, size_t errn);
 /* 1 when a daemon (another process) owns the queue and this side only shows it and relays what the
  * user does to it through state_dir/inbox/ -- see daemon/README.md. */
 int dl_is_passive(void);
+
+/* 0.16.54: why the background service is or isn't running (the app only). */
+enum { DL_DIAG_NONE, DL_DIAG_OK, DL_DIAG_NO_IP, DL_DIAG_NO_GOLDHEN, DL_DIAG_SEND_FAILED, DL_DIAG_NOT_STARTED,
+       DL_DIAG_STOPPED, DL_DIAG_LATE, DL_DIAG_NO_ELF };
+/* The code, and a detail in English (an error, the daemon's last log line) in detail. */
+int dl_daemon_diag(char *detail, size_t n);
+/* "ok", "no_goldhen", ... for the page */
+const char *dl_diag_key(int code);
+
+/* 0.16.54: checks a link without downloading it, in the background (the page's link box). 0 if not a link. */
+int dl_linkcheck_start(const char *url);
+/* {"state":"idle|checking|done","url","ok","status","page","one_shot","pass","resolved","size","name","error"} */
+void dl_linkcheck_json(jb_t *b);
 
 /* Passive side only (0.15.33, experimental): hands an extraction to the daemon through inbox/, as
  * {"cmd":"extract",...}, password included -- the daemon then runs it with extract_start(), so it

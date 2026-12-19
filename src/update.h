@@ -64,6 +64,8 @@ int upd_version_cmp(const char *a, const char *b);
 
 /* Reads a GitHub "release" object. Returns 1 when it has a tag and a .pkg asset. */
 int upd_parse_release(const char *json, upd_release_t *r);
+/* The newest "teste-v..." pre-release with a .pkg in a GitHub list of releases (the test app). */
+int upd_parse_test_release(const char *json, upd_release_t *r);
 
 /* The first 64-hex-digit word of a .sha256 file ("<hex>  name"), lower-cased into out[65]. Returns 1 if found. */
 int upd_parse_sha_file(const char *text, char *out);

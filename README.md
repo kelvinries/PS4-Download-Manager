@@ -1,41 +1,14 @@
 # PS4 Download Manager
 
-![PS4 Download Manager](docs/images/banner.png)
-
 Gerenciador de downloads para **PS4 com GoldHEN**. Você abre uma página no celular ou no PC, cola um
 link e o próprio console baixa o arquivo, com várias conexões ao mesmo tempo. Ele também extrai
 arquivos compactados e instala os PKGs de dentro, sozinho.
 
-*Download manager for PS4 consoles with GoldHEN. English summary at the end.*
+Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.54** (veja `src/version.h`).
 
-> **Versão para PS4 criada por [Kelvin Ries](https://github.com/kelvinries).** No X: [@KelvinRies_](https://x.com/KelvinRies_)
-> Baseado no **[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)**, criado por
-> **[jpemendonca](https://github.com/jpemendonca)**. Créditos completos no fim desta página.
-
-> ✅ **Testado e funcionando, com GoldHEN:**
-> - firmware **9.00** (usuário);
-> - PS4 Pro, firmware **13.04** (console do autor);
-> - PS4 Slim, firmware **14.02** (usuário, [Issue #2](../../issues/2));
-> - PS4 Pro, firmware **14.04** (usuário, [Issue #1](../../issues/1)).
->
-> 14.xx funciona desde a 0.16.53. Em outras firmwares e modelos o app ainda não foi testado: pode funcionar, mas
-> não há garantia.
-> Se você testar, conte o modelo, a firmware e o resultado numa [Issue](../../issues/new/choose).
-
-## ⬇️ Baixar
-
-- **Baixar o app (sempre a versão mais nova):** **[PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg)**
-- **Página da última versão** (novidades e todos os arquivos): **[releases/latest](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)**
-
-Esses dois links **nunca mudam**: levam sempre à versão atual. Para divulgar, use um deles. Ficam publicadas
-as **3 últimas versões**; as mais velhas que isso saem da lista.
-
-O `PS4DM.pkg` e o `PS4DM-<versão>.pkg` são o mesmo arquivo. Para conferir, use o `.sha256` que está ao lado:
-`sha256sum -c PS4DM-<versão>.pkg.sha256`.
-
-Versão atual: **0.16.53**.
-
+- **Baixar o app (sempre a versão mais nova):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [página da última versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
+- **Roteiros para vídeos tutoriais:** [`docs/ROTEIROS-VIDEO.md`](docs/ROTEIROS-VIDEO.md)
 
 ## 🚀 Começar do zero: escolha o seu caminho
 
@@ -150,25 +123,19 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 > não há garantia.
 > Se você testar, conte o modelo, a firmware e o resultado numa [Issue](../../issues/new/choose).
 
-## Como funciona
-
-![Como funciona: cole o link, o PS4 baixa, extrai e instala](docs/images/como-funciona.png)
-
-## Telas
-
-| No PC | No celular |
-|---|---|
-| ![Página no PC com downloads em andamento](docs/images/pagina-pc.png) | ![Página no celular](docs/images/celular.png) |
-
-![Aba Instalar PKG com o ícone do jogo](docs/images/instalar-pkg.png)
-
-*Telas da versão 0.16.44 com arquivos de exemplo.*
-
 ## O que ele faz
 
 ### Downloads
-- HTTP e HTTPS com até 64 conexões, **pausar e continuar** (inclusive depois de desligar o console),
+- HTTP e HTTPS com até 32 conexões, **pausar e continuar** (inclusive depois de desligar o console),
   fila, limite de velocidade, horário para começar e 1 a 3 downloads ao mesmo tempo.
+- **HTTPS leve:** a descriptografia usa as instruções AES-NI e PCLMUL do processador do PS4, cerca de 10× mais leve
+  que antes. Sobra processador para o jogo aberto e para a internet rápida.
+- **32 conexões divididas entre os downloads:** com 1 download ele usa todas; com 2, 16 cada. Quando um termina, os
+  outros ganham as conexões dele. O botão **Conexões** do cartão muda o número de um download sem perder nada. No **Wi-Fi fraco** (todo PS4 Fat no Wi-Fi é 2.4 GHz), escolha **8** na caixinha **Conexões**, acima do botão Baixar (fica salvo no PS4): a velocidade fica parecida e a internet da casa não sofre ([tabela no Guia](docs/GUIA.md#quantas-conexões-usar)).
+- **O link se testa sozinho:** cole o link e, em 1 segundo, a página diz se ele funciona (com nome e tamanho), se
+  está quebrado, se é só uma página do site ou o motivo dado pelo próprio site. Nada é baixado.
+- **Continuar sem gastar o link:** ao pausar e continuar, o app tenta primeiro o link do arquivo que já tinha, sem
+  passar pela página do site de novo (evita captcha e links de uso único gastos).
 - **Vários links de uma vez:** cole uma lista (um por linha) e cada link vira um download, na ordem.
 - **Fila automática:** quando um termina, o próximo começa. Um download pausado por você fica pausado.
 - **O nome certo do arquivo**, mesmo quando o link não traz o nome (o app usa o que o servidor informa).
@@ -194,8 +161,10 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 - **Com captcha** (Mocha, FileDitch e parecidos): o app não contorna, de propósito. Use o TorBox, a extensão ou o
   link final.
 
-> 🧪 **Deu erro? Teste o link antes de reportar.** Muitas falhas são do link, não do app. Abra o **mesmo link** no
-> navegador do PC ou do celular:
+> 🧪 **Deu erro? Cole o link e veja o teste automático.** Muitas falhas são do link, não do app. Ao colar um link
+> na caixa, a página o testa sozinha, sem baixar nada, e diz embaixo: ✅ funcionando (com nome e tamanho),
+> ❌ quebrado, 📄 é uma página do site, ⏳ o site está limitando, ou ⚠️ o motivo que o próprio site deu.
+> Quer conferir também fora do app? Abra o **mesmo link** no navegador do PC ou do celular:
 > - **O arquivo começou a baixar** (ou o botão leva ao arquivo): o link está bom. **Cancele o download no
 >   navegador**: era só para testar, senão o arquivo inteiro vai para o PC ou o celular. Se falha só no app, mande o
 >   log na [Issue #6](https://github.com/kelvinries/PS4-Download-Manager/issues/6).
@@ -293,6 +262,12 @@ Depois, instale o `.pkg` ou extraia o compactado pela aba **Arquivos** ou pela a
 > ⚠️ **Tem a 0.16.44 ou anterior?** Essas versões **não recebem o aviso**. Atualize uma única vez do jeito manual
 > (abaixo), com o [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg). Depois disso, as próximas chegam pelo aviso.
 
+> ⚠️ **Vindo da 0.16.53 ou anterior? Reinicie o PS4 antes de atualizar.** Nessas versões, quem faz a troca
+> desinstala a versão antiga antes de conferir a nova. Com o PS4 ligado há muitas horas, pode faltar memória e o app
+> sumir. Se acontecer, instale o [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg)
+> pelo Package Installer do GoldHEN: seus dados continuam. A partir da 0.16.54, a troca confere tudo antes de
+> desinstalar.
+
 **Pelo aviso (0.16.45 em diante):**
 1. Quando sai uma versão nova, o PS4 mostra uma notificação e a página mostra o cartão
    **"Versão X disponível"**. Para procurar na hora, use **Opções → Procurar atualização** (o botão azul). **Pela TV:** o cartão da versão nova também aparece na tela do app, com as novidades (role com as setas ou o analógico direito); aperte **✕** para baixar e **✕** de novo para instalar. A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
@@ -339,7 +314,9 @@ continua sozinho. Abra o app de novo e a página mostra o progresso atual.
 
 **Deu erro no download. O problema é o app ou o link?**
 
-Teste o **mesmo link** no navegador do PC ou do celular. Se o arquivo começa a baixar ali, o link está bom: **cancele
+Cole o link na caixa da página e espere 1 segundo: o **teste automático** diz embaixo se ele funciona, se está
+quebrado, se é uma página do site ou o motivo que o site deu, sem baixar nada. Para conferir fora do app, teste o
+**mesmo link** no navegador do PC ou do celular. Se o arquivo começa a baixar ali, o link está bom: **cancele
 o download no navegador** (era só para testar) e mande o log. Se
 aparece "arquivo não encontrado", "removido", "expirado", erro 404 ou limite de downloads, **o link está quebrado** e
 o app não tem como baixar. Veja os detalhes em "Links diretos e indiretos".
@@ -354,7 +331,8 @@ Sim, depois de cada vez que o PS4 é ligado ou reiniciado, e **antes** de abrir 
 inicia, e o app pode fechar com erro.
 
 ## Problemas? Mande o log
-Na página, abra a aba **Log** e toque em **Copiar log**. Os arquivos também ficam no PS4, em
+Na página, abra a aba **Log** e toque em **Copiar log**. No topo vem a caixa **"Este PS4"**, com a versão e o
+teste do processador (`cpu check`). Os arquivos também ficam no PS4, em
 `/data/ps4dm/ps4dm.txt` (app) e `/data/ps4dm/daemon.txt` (serviço de fundo).
 
 ## Para quem desenvolve
@@ -391,6 +369,7 @@ cd ~/PS4-Download-Manager && sh tools/build-ps4.sh                              
 - **Versão do pkg:** `tools/build-ps4.sh` grava `APP_VER` = MENOR.PATCH (0.16.45 → `16.45`).
 - **Aviso de atualização** (`src/update.c`; troca feita pelo daemon em `src/pkg_probe.c`): como funciona, como
   publicar uma versão no GitHub e como testar com o app descartável (`PS4DM_TEST=1`): `docs/ATUALIZACOES.md`.
+- **Diário técnico** com todas as decisões e testes no console: `daemon/README.md`.
 
 ## Origem e licença
 **PS4 Download Manager** — criado por **Kelvin Ries** (2026). No X: [@KelvinRies_](https://x.com/KelvinRies_).
@@ -400,43 +379,3 @@ Derivado do [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-M
 **GPL-3.0** (veja `LICENSE`).
 
 Use o app para baixar arquivos que você tem o direito de baixar.
-
-## Créditos
-
-![Créditos: PS5 Download Manager de jpemendonca → PS4 Download Manager](docs/images/creditos.png)
-
-Este projeto só existe porque **[jpemendonca](https://github.com/jpemendonca)** criou e publicou como software livre o
-**[PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)**. A ideia, a página web e a base do
-código vêm de lá. Se você tem um PS5, use e apoie o projeto original.
-
-Também usados: [OpenOrbis Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) (app),
-[ps4-payload-sdk](https://github.com/ps4-payload-dev/sdk) (serviço de fundo), GoldHEN (instalação de pacotes e
-carregamento do serviço) e os certificados raiz da Mozilla (HTTPS).
-
-## Problemas ou ideias
-
-Abra uma **[Issue](../../issues/new/choose)** e cole o log (página do app → aba **Log** → **Copiar log**). Não cole
-chaves, senhas nem links particulares.
-
----
-
-### English
-
-A download manager for **PS4 with GoldHEN**: big downloads straight to the console, driven from your phone or PC,
-with parallel connections, a queue, resume, ZIP/RAR/7z extraction and PKG install. You can play while it works:
-downloads, extraction and installs go on with the app closed, thanks to a background service. The phone/PC page
-needs the app open.
-
-- **Install:** get `PS4DM-<version>.pkg` from the [latest release](../../releases/latest) and install it with
-  **GoldHEN → Debug Settings → Package Installer**. Open the app and browse to the address shown on the TV.
-- **Updates:** the app tells you when a new version is out, downloads it, checks its SHA-256 and swaps it in. Your
-  queue and settings stay.
-- **Tested and working (GoldHEN):** firmware 9.00 (user), PS4 Pro 13.04 (author), PS4 Slim 14.02 and PS4 Pro 14.04 (users). 14.xx works since 0.16.53. Other firmwares and models are untested.
-- **Updates:** from 0.16.45 on, new versions show up on your TV and on the page. On 0.16.44 or older, install the latest by hand once.
-- **Rest mode:** downloads do NOT run while the PS4 is in rest mode (it stops GoldHEN's programs). To download overnight, set *Power Saving Settings → Set Time Until PS4 Enters Rest Mode* to *Do Not Put in Rest Mode*; turning off just the TV is fine. After waking up, open the app and the download resumes.
-- **PS4 looks frozen (PS button and controller dead)?** Before a forced shutdown, plug the controller in with a **USB cable** and press PS, try another controller, or navigate with the **PS Remote Play** / **PlayStation App** on your phone. If something responds, the PS4 is alive and the problem is the controller. If nothing does, shut down and send the log (`/data/ps4dm/ps4dm.txt` and `daemon.txt`) on [Issue #6](https://github.com/kelvinries/PS4-Download-Manager/issues/6) before opening the app again.
-- **"It's downloading again" in the PS4's Downloads tab?** That's normal: the app installs the PKG through the PS4's own installer, which always shows there. It's installing the file that's already on the drive, without using the internet. Don't put the PS4 in rest mode during the install: it's quick, so wait for it to finish.
-- **Download failed? Test the link first.** Open the same link in your PC or phone browser. If the file starts downloading there, the link is fine: cancel that download (it was just a test) and send us the log. If you see "file not found", "removed", "expired", a 404 or a download limit, the link is broken and the app can't download it. Page links (VikingFile, MediaFire, 1fichier, Mega, Google Drive...) are handled by the app on known sites; for others, use TorBox, the PC browser extension or paste the final link.
-- **Download (always the latest):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [latest release](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
-- **Credits:** PS4 version by [Kelvin Ries](https://github.com/kelvinries) ([@KelvinRies_ on X](https://x.com/KelvinRies_)), based on jpemendonca's [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager).
-  GPL-3.0.

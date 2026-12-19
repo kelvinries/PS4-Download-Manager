@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PS4 Download Manager",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Envia para o PS4 Download Manager o download que você iniciou no navegador, depois de passar pelo site (anúncios, captcha). / Sends the download you started in the browser to the PS4 Download Manager.",
   "permissions": [
     "downloads",

@@ -1,17 +1,12 @@
 <!doctype html>
+<html lang="pt-BR">
 <meta charset="utf-8">
-<style>
-  body { font: 14px system-ui, sans-serif; width: 280px; margin: 0; padding: 14px; }
-  h1 { font-size: 15px; margin: 0 0 10px; }
-  button { width: 100%; padding: 10px; font-size: 14px; border: 0; border-radius: 8px; cursor: pointer; background: #2563eb; color: #fff; }
-  button.off { background: #6b7280; }
-  p { margin: 10px 0 0; color: #555; font-size: 12.5px; }
-  #st.ok { color: #15803d; } #st.bad { color: #b91c1c; }
-  a { color: #2563eb; cursor: pointer; }
-</style>
-<h1>PS4 Download Manager</h1>
-<button id="mode"></button>
-<p id="st"></p>
-<p><a id="opts"></a></p>
+<link rel="stylesheet" href="style.css">
+<div class="popup">
+  <div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div><h1>PS4 Download Manager</h1></div>
+  <button class="btn" id="mode"></button>
+  <div class="status" id="st"></div>
+  <div class="links"><a id="opts"></a></div>
+</div>
 <script src="common.js"></script>
 <script src="popup.js"></script>

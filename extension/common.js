@@ -9,6 +9,8 @@ const TXT = {
              : "The download is paused on the PC. Open the app on the PS4 and try again, or resume it in the browser to download here.",
   cancelled: PT ? "O download foi cancelado no PC. Abra o app no PS4 e tente de novo."
                 : "The download was cancelled on the PC. Open the app on the PS4 and try again.",
+  /* 1.1.1 */
+  offline: PT ? "O PS4 não respondeu (o app PS4DM está aberto no PS4?)." : "The PS4 did not answer (is the PS4DM app open on the PS4?).",
   menu: PT ? "Enviar link para o PS4" : "Send link to the PS4",
   on: PT ? "Modo PS4 ligado: os downloads vão para o PS4" : "PS4 mode on: downloads go to the PS4",
   off: PT ? "Modo PS4 desligado: os downloads ficam neste computador" : "PS4 mode off: downloads stay on this computer",
@@ -33,11 +35,20 @@ function authHeaders(cfg) {
 }
 
 async function ps4Fetch(cfg, path, body) {
-  const r = await fetch(baseUrl(cfg.addr) + path, {
-    method: body ? "POST" : "GET",
-    headers: authHeaders(cfg),
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  /* 1.1.1: a PS4 that is off or has the app closed gets 5 s, not the browser's long wait */
+  const ctl = new AbortController();
+  const timer = setTimeout(function () { ctl.abort(); }, 5000);
+  let r;
+  try {
+    r = await fetch(baseUrl(cfg.addr) + path, {
+      method: body ? "POST" : "GET",
+      headers: authHeaders(cfg),
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctl.signal,
+    });
+  } catch (e) {
+    throw new Error(TXT.offline);
+  } finally { clearTimeout(timer); }
   let j = null;
   try { j = await r.json(); } catch (e) { /* not JSON */ }
   if (r.status === 401) throw new Error(PT ? "código da TV errado ou faltando" : "wrong or missing TV code");

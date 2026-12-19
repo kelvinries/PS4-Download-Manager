@@ -370,11 +370,20 @@ Depois, é só instalar ou extrair pela aba **Arquivos** ou pela aba **Instalar 
 
 Para sites difíceis, você passa pelo site no PC e a extensão entrega o link final ao PS4.
 
-1. Baixe o **[PS4DM-extensao-1.1.0.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/download/v0.16.54/PS4DM-extensao-1.1.0.zip)** (também está na
+1. Baixe o **[PS4DM-extensao-1.1.1.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/download/v0.16.54/PS4DM-extensao-1.1.1.zip)** (também está na
    [página da versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)) e **descompacte**: vai
    aparecer a pasta `PS4DM-extensao`. Guarde-a num lugar fixo (não apague depois: o navegador usa essa pasta).
-2. No Chrome, Edge ou Brave, abra `chrome://extensions` (no Edge: `edge://extensions`) e ligue o
-   **Modo do desenvolvedor**.
+2. Abra a página de extensões do seu navegador e ligue o **Modo do desenvolvedor**:
+
+   | Navegador | Endereço |
+   |---|---|
+   | Google Chrome | `chrome://extensions` |
+   | Microsoft Edge | `edge://extensions` (a chave fica no menu da esquerda) |
+   | Brave | `brave://extensions` |
+   | Opera / Opera GX | `opera://extensions` |
+   | Vivaldi | `vivaldi://extensions` |
+
+   Firefox e Safari ainda não são compatíveis. No celular não há extensões.
 3. Clique em **Carregar sem compactação** e escolha a pasta `PS4DM-extensao`. Fixe o ícone da extensão na barra
    (ícone de quebra-cabeça → alfinete).
 4. Clique no ícone da extensão → **Configurar**: ponha o endereço do PS4 (o que aparece na TV, ex.:
@@ -385,8 +394,10 @@ Para sites difíceis, você passa pelo site no PC e a extensão entrega o link f
 
 > **Se o PS4 não responder** (app fechado, outra rede), o download fica **pausado no PC** e a extensão avisa.
 > Abra o app no PS4 e tente de novo, ou retome no navegador se quiser baixar no PC mesmo (extensão 1.1.0).
+> Desde a 1.1.1 é **um aviso só**, que se atualiza e conta os downloads esperando, e downloads antigos da lista do
+> navegador (terminados ou pausados) são ignorados quando o PC liga. Quando não for usar o PS4, desligue o Modo PS4.
 
-**Atualizar a extensão** (por exemplo, da 1.0 para a 1.1.0): baixe o zip novo (link no passo 1), descompacte e
+**Atualizar a extensão** (por exemplo, da 1.1.0 para a 1.1.1): baixe o zip novo (link no passo 1), descompacte e
 troque os arquivos da pasta antiga pelos novos (no mesmo lugar). Depois, em `chrome://extensions`, clique em
 **Recarregar** (a setinha circular) no cartão da extensão. As configurações continuam. A versão aparece no cartão da extensão.
 >

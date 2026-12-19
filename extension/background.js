@@ -6,8 +6,21 @@ function badge(mode) {
   chrome.action.setTitle({ title: mode === "on" ? TXT.on : TXT.off });
 }
 
-function say(title, message) {
-  chrome.notifications.create({ type: "basic", iconUrl: "icon128.png", title, message: message || "" });
+/* 1.1.1: one notification per kind, replaced in place, so failures never pile up on the screen */
+function say(title, message, id) {
+  const opt = { type: "basic", iconUrl: "icon128.png", title, message: message || "", priority: 0 };
+  if (id) chrome.notifications.clear(id, function () { chrome.notifications.create(id, opt); });
+  else chrome.notifications.create(opt);
+}
+
+/* 1.1.1: after a failure the PS4 is not asked again for a minute; downloads in that time wait paused, under the same single notice */
+let downUntil = 0, waiting = 0;
+function markDown() { downUntil = Date.now() + 60000; }
+function markUp() { downUntil = 0; waiting = 0; }
+function failMsg(e) {
+  waiting++;
+  const more = waiting > 1 ? " " + (PT ? "(" + waiting + " downloads esperando)" : "(" + waiting + " downloads waiting)") : "";
+  return e.message + more;
 }
 
 chrome.runtime.onInstalled.addListener(async function () {
@@ -21,8 +34,9 @@ chrome.contextMenus.onClicked.addListener(async function (info, tab) {
   if (info.menuItemId !== "ps4" || !info.linkUrl) return;
   try {
     await sendToPs4(info.linkUrl, info.pageUrl || (tab && tab.url) || "");
-    say(TXT.sent, info.linkUrl);
-  } catch (e) { say(TXT.failed, e.message); }
+    markUp();
+    say(TXT.sent, info.linkUrl, "ps4dm-sent");
+  } catch (e) { markDown(); say(TXT.failed, e.message, "ps4dm-fail"); }
 });
 
 /* PS4 mode: a download that the browser starts is cancelled here and sent to the PS4 */
@@ -30,6 +44,10 @@ const sentIds = new Set();
 chrome.downloads.onCreated.addListener(async function (item) {
   const cfg = await getCfg();
   if (cfg.mode !== "on" || sentIds.has(item.id)) return;
+  /* 1.1.1: when the browser opens it reloads its download list and may report old items here;
+     only a download started in the last minute, running and not paused, is a new one */
+  const started = Date.parse(item.startTime || "");
+  if (item.state !== "in_progress" || item.paused || !(Date.now() - started < 60000)) return;
   const url = item.finalUrl || item.url;
   if (!/^https?:/i.test(url)) return; /* blob:, data:, file: stay here */
   sentIds.add(item.id);
@@ -38,14 +56,17 @@ chrome.downloads.onCreated.addListener(async function (item) {
     chrome.downloads.pause(item.id, function () { ok(!chrome.runtime.lastError); });
   });
   try {
+    if (Date.now() < downUntil) throw new Error(TXT.offline);
     await sendToPs4(url, item.referrer || "");
+    markUp();
     chrome.downloads.cancel(item.id, function () { chrome.downloads.erase({ id: item.id }); });
-    say(TXT.sent, url);
+    say(TXT.sent, url, "ps4dm-sent");
   } catch (e) {
-    if (paused) say(TXT.failed, e.message + " " + TXT.paused); /* waits on the PC: resume it there if wanted */
+    markDown();
+    if (paused) say(TXT.failed, failMsg(e) + " " + TXT.paused, "ps4dm-fail"); /* waits on the PC: resume it there if wanted */
     else { /* the site does not let it pause: it would download whole here */
       chrome.downloads.cancel(item.id);
-      say(TXT.failed, e.message + " " + TXT.cancelled);
+      say(TXT.failed, failMsg(e) + " " + TXT.cancelled, "ps4dm-fail");
     }
   }
 });

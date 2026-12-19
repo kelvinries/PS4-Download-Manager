@@ -9,6 +9,9 @@ body:
         Obrigado por testar! Marque o resultado de cada tarefa. As tarefas estão explicadas nas [notas da versão de teste](https://github.com/kelvinries/PS4-Download-Manager/releases). Pode deixar em "Não testei" o que não deu para fazer.
         Thanks for testing! Mark the result of each task. The tasks are explained in the [test build notes](https://github.com/kelvinries/PS4-Download-Manager/releases). Leave "Didn't test" on what you couldn't do.
 
+        📖 **Não sabe o que é a linha `cpu check` ou como pegar os logs?** Está tudo explicado, passo a passo, no [guia de teste](https://github.com/kelvinries/PS4-Download-Manager/blob/main/TESTAR.md).
+        📖 **Not sure what the `cpu check` line is or how to get the logs?** It's all explained step by step in the [testing guide](https://github.com/kelvinries/PS4-Download-Manager/blob/main/TESTAR.md).
+
         > 🔒 Não cole IP, chaves (TorBox, Real-Debrid), senhas nem links particulares. / Don't paste your IP, keys, passwords or private links.
   - type: input
     id: version
@@ -54,7 +57,7 @@ body:
     id: t2
     attributes:
       label: "2. Criptografia pelo processador / CPU encryption"
-      description: "Abri o app, esperei 5 s e o ps4dm.txt tem `cpu check: HTTPS decryption by the CPU's AES-NI/PCLMUL`? (Se diz `in software`, marque ❌.) / Opened the app, waited 5 s: does ps4dm.txt say `... by the CPU's AES-NI/PCLMUL`? (If it says `in software`, mark ❌.)"
+      description: "Abri o app, esperei 5 s e o ps4dm.txt tem `cpu check: HTTPS decryption by the CPU's AES-NI/PCLMUL`? (Se diz `in software`, marque ❌. Como achar: veja o guia de teste.) / Opened the app, waited 5 s: does ps4dm.txt say `... by the CPU's AES-NI/PCLMUL`? (If it says `in software`, mark ❌. How to find it: see the testing guide.)"
       options:
         - "✅ Funcionou / Worked"
         - "❌ Não funcionou / Didn't work"

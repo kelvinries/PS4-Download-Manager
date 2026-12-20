@@ -559,19 +559,38 @@ inicia, e o app pode fechar com erro.
 
 ## 21. Como pedir ajuda (mandar o log)
 
+### O jeito fácil: "Enviar relatório" (0.16.55 em diante)
+
+1. Na página do app (no PC ou no celular), abra a aba **Log**.
+2. Toque em **Enviar relatório**.
+3. Escreva numa frase o que aconteceu (opcional, mas ajuda muito) e toque em **Enviar**.
+
+Aparece **"Relatório número N enviado"**. Não precisa de conta no GitHub, nem copiar ou colar nada. Se quiser
+avisar no X ou no WhatsApp, diga só o número do relatório.
+
+**O que vai no relatório:** a versão do app, a firmware, o modelo (Pro ou Fat/Slim), o espaço livre dos discos e
+os logs do app e do serviço de fundo. Antes de sair do PS4, eles são **limpos**:
+- dos links ficam só o site e o nome do arquivo (o resto, onde às vezes há senhas e tokens, é apagado);
+- endereços IP de fora da sua rede de casa viram `x.x.x.x`;
+- senhas, cookies, chaves e códigos longos são trocados por `[removed]`;
+- o código da TV e a chave do TorBox nunca vão (eles não ficam no log).
+
+**Para onde vai:** o PS4 manda o relatório a um pequeno serviço do desenvolvedor no Cloudflare, que o guarda como
+uma issue num **repositório privado** do GitHub. Só o desenvolvedor vê. O relatório só é enviado quando você toca
+em **Enviar**: o app nunca manda nada sozinho.
+
+### O jeito manual
+
 1. Abra a aba **Log**.
-2. Toque em **Copiar log**. No topo vem a caixa **"Este PS4"**, com a versão do app e o teste do processador
-   (`cpu check`).
-3. Cole numa mensagem, dizendo:
-   - o modelo do PS4 e a firmware;
-   - a versão do app (aparece na TV e no log);
-   - o que você fez e o que esperava.
+2. Toque em **Copiar log**. No topo vem a caixa **"Este PS4"**, com a versão do app, a firmware, o modelo e o teste
+   do processador (`cpu check`).
+3. Cole numa mensagem, dizendo o que você fez e o que esperava.
 
 Os logs completos também ficam no PS4, em `/data/ps4dm/ps4dm.txt` (app) e `/data/ps4dm/daemon.txt`
 (serviço de fundo). Dá para pegá-los pela aba **Arquivos** ou por FTP.
 
-> Antes de enviar o log para alguém, olhe se ele não tem links ou nomes de arquivos que você prefere
-> não mostrar.
+> Antes de mandar o log copiado para alguém, olhe se ele não tem links ou nomes de arquivos que você prefere
+> não mostrar (o "Copiar log" não limpa nada; o "Enviar relatório" limpa).
 
 ## Créditos
 PS4 Download Manager criado por **Kelvin Ries** (2026). No X: [@KelvinRies_](https://x.com/KelvinRies_).

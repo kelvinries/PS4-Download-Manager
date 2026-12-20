@@ -49,6 +49,30 @@ static char STATE_DIR[256], LOG_PATH[300], STOP_FLAG[300], PID_FILE[300];
 
 static volatile sig_atomic_t g_running = 1;
 
+/* 0.16.55: the firmware and whether it is a Pro, for the "This PS4" box and the "Send report" button (the
+ * reports said only which CPU it was). sceKernelHasNeoMode() is 1 on a PS4 Pro's hardware. */
+#ifdef PS4DM_APP
+typedef struct { uint64_t size; char str[0x1C]; uint32_t ver; } psdm_sw_version_t;
+int32_t sceKernelGetSystemSwVersion(psdm_sw_version_t *version);
+int32_t sceKernelHasNeoMode(void);
+#endif
+static void system_info(void)
+{
+#ifdef PS4DM_APP
+    psdm_sw_version_t v;
+    memset(&v, 0, sizeof(v));
+    v.size = sizeof(v);
+    char line[160];
+    if (sceKernelGetSystemSwVersion(&v) == 0 && v.ver)
+        snprintf(line, sizeof(line), "Firmware: %x.%02x, console: %s", (unsigned)(v.ver >> 24), (unsigned)((v.ver >> 16) & 0xFF),
+                 sceKernelHasNeoMode() ? "PS4 Pro" : "PS4 (Fat or Slim)");
+    else
+        snprintf(line, sizeof(line), "Firmware: unknown, console: %s", sceKernelHasNeoMode() ? "PS4 Pro" : "PS4 (Fat or Slim)");
+    log_line("main: %s", line);
+    web_info_add(line);
+#endif
+}
+
 static void *hw_check_main(void *arg)
 {
     (void)arg;
@@ -255,6 +279,7 @@ int main(void)
                  tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
         web_info_add(top);
     }
+    system_info();
 
     char ip[INET_ADDRSTRLEN];
     int have_ip = local_ipv4(ip, sizeof(ip));

@@ -679,6 +679,7 @@ footer .support-foot { color: #f9a8d4; }
       <div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0" data-t="log"></h2>
         <button class="btn small" id="log-refresh" data-t="refresh"></button>
         <button class="btn small" id="log-copy" data-t="copy_log"></button>
+        <button class="btn small primary" id="log-report" data-t="report"></button>
         <button class="btn small danger" id="exit" data-t="exit"></button></div>
       <p class="hint" id="log-info-hint" data-t="log_info_hint"></p>
       <pre class="log" id="log-info" style="max-height:none;margin-bottom:10px"></pre>
@@ -800,7 +801,7 @@ const I18N = {
     opt_parallel: "Downloads at the same time", opt_sched: "Start downloads", opt_sched_any: "at any time", opt_sched_only: "only between", opt_sched_and: "and",
     opt_trash_on: "Deleting moves items to a trash folder on the same drive. They are removed for good after 7 days, and take space until then.", opt_trash_off: "Deleting removes items for good.",
     trash_turn_on: "Use the trash", trash_turn_off: "Delete for good",
-    log_info_hint: "This PS4 (always here, and it goes with \"Copy log\"):", copy_log: "Copy log", copied: "Copied", sha_label: "SHA-256 (optional)", sha_invalid: "A SHA-256 has 64 characters (0-9, a-f).", sha_checking: "Checking the SHA-256…", sha_ok: "SHA-256 matches.", sha_bad: "SHA-256 is different: the file may be damaged.",
+    log_info_hint: "This PS4 (always here, and it goes with \"Copy log\"):", copy_log: "Copy log", copied: "Copied", report: "Send report", report_t: "Send a report to the developer", report_q: "What happened? (optional, but it helps a lot)", report_hint: "It sends this PS4's details and the app's and the background service's logs, cleaned: links keep only the site and the file name, and no code or password goes. Only the developer sees it.", report_send: "Send", report_sending: "Sending the report…", report_ok_t: "Report sent", report_ok: "Report number {n} sent. Thank you!", report_fail_t: "The report did not go", report_fail: "It could not be sent ({error}). Check this device's internet, or use \"Copy log\" and send it another way.", sha_label: "SHA-256 (optional)", sha_invalid: "A SHA-256 has 64 characters (0-9, a-f).", sha_checking: "Checking the SHA-256…", sha_ok: "SHA-256 matches.", sha_bad: "SHA-256 is different: the file may be damaged.",
     auto_label: "When done: extract and install", auto_pw: "Archive password (if it has one)", auto_del: "Delete the archive after extracting",
     auto_hint: "A .pkg is installed. An archive is extracted into a new folder next to it (after its other parts finish), then the PKGs inside are installed: game, update, then DLC.",
     auto_marked: "When done: extract and install.",
@@ -923,7 +924,7 @@ const I18N = {
     opt_parallel: "Downloads ao mesmo tempo", opt_sched: "Começar downloads", opt_sched_any: "a qualquer hora", opt_sched_only: "só entre", opt_sched_and: "e",
     opt_trash_on: "Apagar move para uma lixeira no mesmo disco. Os itens somem de vez depois de 7 dias e ocupam espaço até lá.", opt_trash_off: "Apagar remove os itens de vez.",
     trash_turn_on: "Usar a lixeira", trash_turn_off: "Apagar de vez",
-    log_info_hint: "Este PS4 (fica sempre aqui, e vai junto no \"Copiar log\"):", copy_log: "Copiar log", copied: "Copiado", sha_label: "SHA-256 (opcional)", sha_invalid: "Um SHA-256 tem 64 caracteres (0-9, a-f).", sha_checking: "Conferindo o SHA-256…", sha_ok: "SHA-256 confere.", sha_bad: "SHA-256 diferente: o arquivo pode estar danificado.",
+    log_info_hint: "Este PS4 (fica sempre aqui, e vai junto no \"Copiar log\"):", copy_log: "Copiar log", copied: "Copiado", report: "Enviar relatório", report_t: "Enviar um relatório ao desenvolvedor", report_q: "O que aconteceu? (opcional, mas ajuda muito)", report_hint: "Vão os dados deste PS4 e os logs do app e do serviço em segundo plano, já limpos: dos links ficam só o site e o nome do arquivo, e nenhum código ou senha vai junto. Só o desenvolvedor vê.", report_send: "Enviar", report_sending: "Enviando o relatório…", report_ok_t: "Relatório enviado", report_ok: "Relatório número {n} enviado. Obrigado!", report_fail_t: "O relatório não foi", report_fail: "Não deu para enviar ({error}). Confira a internet deste aparelho, ou use \"Copiar log\" e mande de outro jeito.", sha_label: "SHA-256 (opcional)", sha_invalid: "Um SHA-256 tem 64 caracteres (0-9, a-f).", sha_checking: "Conferindo o SHA-256…", sha_ok: "SHA-256 confere.", sha_bad: "SHA-256 diferente: o arquivo pode estar danificado.",
     auto_label: "Ao terminar: extrair e instalar", auto_pw: "Senha do arquivo compactado (se tiver)", auto_del: "Apagar o compactado depois de extrair",
     auto_hint: "Um .pkg é instalado. Um arquivo compactado é extraído numa pasta nova ao lado dele (depois que as outras partes terminarem), e os PKGs de dentro são instalados: jogo, atualização e depois DLC.",
     auto_marked: "Ao terminar: extrair e instalar.",
@@ -2127,6 +2128,59 @@ $("log-copy").onclick = function () {
   const ta = el("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
   try { document.execCommand("copy"); done(); } catch (e) { /* the log can still be selected by hand */ }
   ta.remove();
+};
+/* 0.16.55: "Send report": one click, no GitHub account. The page (in the PC's or phone's browser, which has
+ * internet) posts the cleaned logs to the PS4DM relay, which opens an issue in the developer's private repository.
+ * No token is in the app: it lives only in the relay (tools/report-worker). */
+const REPORT_URL = "https://ps4dm-report.ps4dm.workers.dev/e"; /* "/report" is on privacy blockers' lists */
+function cleanLog(text) {
+  return String(text || "")
+    .replace(/\b(https?):\/\/([^\s\/"'<>?#]+)([^\s"'<>]*)/gi, function (_, sch, host, rest) {
+      const file = rest.split(/[?#]/)[0].split("/").filter(Boolean).pop() || "";
+      return sch + "://" + host.replace(/^[^@]*@/, "") + (file ? "/…/" + file : "/");
+    })
+    .replace(/\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g, function (ip, a, b) {
+      a = +a; b = +b;
+      return a === 10 || a === 127 || a === 0 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) ? ip : "x.x.x.x";
+    })
+    .replace(/\b(Basic|Bearer)\s+[A-Za-z0-9+\/=._\-]+/g, "$1 [removed]")
+    .replace(/(authorization|cookie|password|passwd|token|apikey|api_key|key)\s*[:=]\s*\S+/gi, "$1=[removed]")
+    .replace(/\b[A-Za-z0-9_\-]{32,}\b/g, "[removed]");
+}
+async function fetchText(path) {
+  try { const r = await fetch(path, { cache: "no-store" }); return r.ok ? await r.text() : ""; } catch (e) { return ""; }
+}
+$("log-report").onclick = async function () {
+  const note = await modal({ title: t("report_t"), text: t("report_q"), input: "", multiline: true, hint: t("report_hint"), yes: t("report_send") });
+  if (note === null) return;
+  const b = this; b.disabled = true; b.textContent = t("report_sending");
+  try {
+    const parts = await Promise.all([fetchText("/api/info"), fetchText("/api/log"), fetchText("/api/log?file=daemon"), fetchText("/api/fs/roots")]);
+    /* 0.16.55: the drives and their free space go with the report */
+    try {
+      const gb = function (n) { return (n / 1073741824).toFixed(1) + " GB"; };
+      const rs = (JSON.parse(parts[3]).roots || []).map(function (r) { return r.path + ": " + (r.total ? gb(r.free) + " free of " + gb(r.total) : "size unknown"); });
+      if (rs.length) parts[0] += "Drives: " + rs.join("; ") + "\n";
+    } catch (e) { /* no drive list */ }
+    const ver = (state && state.version) || "";
+    const payload = JSON.stringify({ kind: "ps4dm-report", version: ver, test: /^0\.0\./.test(ver), lang: lang,
+      note: cleanLog(note).slice(0, 2000), info: cleanLog(parts[0]), app_log: cleanLog(parts[1]), daemon_log: cleanLog(parts[2]) });
+    /* first through the PS4's own internet (no browser blocker can stop it), then straight from this browser */
+    let j = null, why = "";
+    try {
+      const r = await fetch("/api/send-report", { method: "POST", headers: { "Content-Type": "text/plain" }, body: payload });
+      try { j = await r.json(); } catch (e) { j = null; }
+      if (!r.ok || !j || !j.ok || !j.number) { why = (j && j.error) || "HTTP " + r.status; j = null; }
+    } catch (e) { why = e.message; }
+    if (!j) {
+      const r = await fetch(REPORT_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: payload });
+      try { j = await r.json(); } catch (e) { j = null; }
+      if (!r.ok || !j || !j.ok) throw new Error(((j && j.error) || "HTTP " + r.status) + (why ? "; PS4: " + why : ""));
+    }
+    await modal({ title: t("report_ok_t"), text: t("report_ok", { n: j.number }), no: null });
+  } catch (e) {
+    await modal({ title: t("report_fail_t"), text: t("report_fail", { error: e.message }), no: null });
+  } finally { b.disabled = false; b.textContent = t("report"); }
 };
 let pwShown = null;
 let tbKeyShown = "", tbListShown = "";

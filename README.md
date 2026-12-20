@@ -330,9 +330,15 @@ Não. Ele apaga o **ZIP/RAR/7z depois de extrair**. O PKG fica até a instalaç�
 Sim, depois de cada vez que o PS4 é ligado ou reiniciado, e **antes** de abrir o app. Sem ele, o serviço de fundo não
 inicia, e o app pode fechar com erro.
 
-## Problemas? Mande o log
-Na página, abra a aba **Log** e toque em **Copiar log**. No topo vem a caixa **"Este PS4"**, com a versão e o
-teste do processador (`cpu check`). Os arquivos também ficam no PS4, em
+## Problemas? Envie um relatório
+Na página, abra a aba **Log** e toque em **Enviar relatório** (0.16.55 em diante): escreva numa frase o que
+aconteceu e toque em **Enviar**. Vão a versão, a firmware, o modelo, o espaço livre e os logs, **já limpos** (dos
+links ficam só o site e o nome do arquivo; IPs de fora da rede de casa, senhas, cookies e chaves são apagados).
+O relatório vai, pelo PS4, a um serviço do desenvolvedor no Cloudflare e fica numa issue de um repositório
+**privado** no GitHub: só o desenvolvedor vê, e nada é enviado sem você tocar em **Enviar**.
+[Detalhes no Guia, seção 21](docs/GUIA.md#21-como-pedir-ajuda-mandar-o-log).
+
+Prefere mandar você mesmo? **Copiar log** copia tudo (sem limpar). Os arquivos também ficam no PS4, em
 `/data/ps4dm/ps4dm.txt` (app) e `/data/ps4dm/daemon.txt` (serviço de fundo).
 
 ## Para quem desenvolve

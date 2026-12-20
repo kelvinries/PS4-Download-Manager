@@ -9,3 +9,6 @@ anotacoes/
 third_party/
 tests/archives/
 */gen/
+tools/report-worker/node_modules/
+tools/report-worker/.wrangler/
+tools/report-worker/package*.json

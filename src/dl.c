@@ -2574,11 +2574,23 @@ int dl_init(const char *state_dir)
     /* Only the app (never the daemon calling this on itself) gets here with no daemon alive yet --
      * give it one shot at starting one itself, with no PC involved, before deciding active-vs-passive
      * below. See dl_self_load_daemon(). */
+    int seen_alive = 0;
     if (!g_is_daemon) {
         if (!daemon_alive(state_dir)) dl_self_load_daemon(state_dir, NULL, 0);
-        else set_diag(DL_DIAG_OK, "build %d, already running", heartbeat_build(state_dir));
+        else {
+            seen_alive = 1;
+            set_diag(DL_DIAG_OK, "build %d, already running", heartbeat_build(state_dir));
+        }
     }
     g_passive = daemon_alive(state_dir);
+    /* 0.16.55: a daemon that just answered is not given up on after one 3 s look. On 19/12 the daemon was writing a
+     * 45 GB game to the internal drive, its heartbeat stood still for a few seconds, and this second look said
+     * "stopped" -- so the app downloaded the same file next to the daemon (its alive lines went on every minute).
+     * Wait up to 6 s more for the heartbeat to move before deciding. */
+    if (!g_passive && seen_alive && heartbeat_moved(state_dir, 6000)) {
+        g_passive = 1;
+        log_line("dl: the background service was slow to answer (its drive is busy), but it is running");
+    }
     if (!g_is_daemon && !g_passive && dl_daemon_diag(NULL, 0) == DL_DIAG_OK) set_diag(DL_DIAG_STOPPED, "it answered once, then stopped");
     if (!g_is_daemon && !g_passive)
         log_line("dl: no background service: this app downloads by itself, and its downloads stop when it closes");

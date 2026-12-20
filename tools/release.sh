@@ -25,7 +25,7 @@ cp "$PKG" "$OUT/PS4DM-$VER.pkg"
 # nem as anotações internas (diário, roteiros, testes no console) e o que sobrou do PS5 (0.16.45)
 zip -qr "$OUT/PS4DM-$VER-source.zip" . -x 'build/*' 'release/*' '.git/*' '*.pkg' '*.zip' '*.elf' '*/__pycache__/*' \
     'daemon/README.md' 'daemon/hello/*' 'docs/ROTEIROS-VIDEO.md' 'docs/images/tutorial-*' 'release-repo/*' \
-    'teste-atualizacao/*' 'anotacoes/*' 'tools/mock_server.py' 'assets/launcher/*' 'SPECS.md' '*/gen/*'
+    'teste-atualizacao/*' 'anotacoes/*' 'tools/mock_server.py' 'assets/launcher/*' 'SPECS.md' '*/gen/*' 'tools/report-worker/node_modules/*' 'tools/report-worker/.wrangler/*' 'tools/report-worker/package*.json'
 sed "s/VERSAO/$VER/g" release-repo/NOTAS-MODELO.md > "$OUT/NOTAS.md"
 (cd "$OUT" && sha256sum "PS4DM-$VER.pkg" "PS4DM-$VER-source.zip" > SHA256SUMS.txt)
 echo "pronto: $OUT"

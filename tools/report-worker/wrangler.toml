@@ -1,0 +1,7 @@
+name = "ps4dm-report"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GH_REPO = "kelvinries/PS4DM-relatorios."
+# GH_TOKEN is a secret: wrangler secret put GH_TOKEN

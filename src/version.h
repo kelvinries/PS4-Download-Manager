@@ -4,7 +4,7 @@
 #define PSDM_NAME    "PS4 Download Manager"
 /* Test builds pass their own label and number (make VERSION=... BUILD_NUM=...) */
 #ifndef PSDM_VERSION
-#define PSDM_VERSION "0.16.54"
+#define PSDM_VERSION "0.16.55"
 #endif
 #ifndef PSDM_BUILD
 #define PSDM_BUILD   229

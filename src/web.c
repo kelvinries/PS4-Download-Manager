@@ -36,6 +36,8 @@
 #define LOG_TAIL  32768
 #define HEAD_MAX  16384
 #define BODY_MAX  (1024 * 1024)
+/* 0.16.55: the "Send report" relay (tools/report-worker) */
+#define PSDM_REPORT_URL "https://ps4dm-report.ps4dm.workers.dev/e"
 #define MAX_PATHS 256
 
 static struct {
@@ -246,10 +248,21 @@ static void send_log(int fd, const char *query)
 {
     static char buf[LOG_TAIL];
     char since_s[24];
+    /* 0.16.55: ?file=daemon reads daemon.txt beside the app log, for the page's "Send report" */
+    char which[16], dpath[320];
+    const char *path = g_web.log_path;
+    if (query_get(query, "file", which, sizeof(which)) && !strcmp(which, "daemon")) {
+        char dir[300];
+        snprintf(dir, sizeof(dir), "%s", g_web.log_path);
+        char *sl = strrchr(dir, '/');
+        if (sl) *sl = 0;
+        snprintf(dpath, sizeof(dpath), "%s/daemon.txt", dir);
+        path = dpath;
+    }
     /* 0.16.54: the size from the file itself -- the app's stat() gives a wrong st_size on the PS4 (see pkg.c), so
      * "since" was always refused, every refresh sent the whole log again and the page showed it 2, 3, 4 times */
     long size = 0;
-    FILE *sf = fopen(g_web.log_path, "rb");
+    FILE *sf = fopen(path, "rb");
     if (sf) {
         if (fseek(sf, 0, SEEK_END) == 0) size = ftell(sf);
         fclose(sf);
@@ -262,7 +275,7 @@ static void send_log(int fd, const char *query)
         if (size - from > LOG_TAIL) from = size - LOG_TAIL;
     }
     size_t got = 0;
-    FILE *f = fopen(g_web.log_path, "rb");
+    FILE *f = fopen(path, "rb");
     if (f) {
         fseek(f, from, SEEK_SET);
         got = fread(buf, 1, sizeof(buf), f);
@@ -1147,6 +1160,23 @@ static int handle(int fd)
         char err[320] = "";
         int ok = dl_self_load_daemon_now(err, sizeof(err)); /* first: it fills in the message */
         respond_result(fd, ok, err[0] ? err : "could not load a daemon");
+    } else if (!strcmp(target, "/api/send-report") && !strcmp(method, "POST")) {
+        /* 0.16.55: "Send report" through the PS4's own internet. The page tries this first: a browser's ad or
+         * privacy blocker (seen on Kelvin's Edge, 19/12) or a phone with no route out cannot stop it. The page
+         * builds and cleans the report; this only hands it to the relay. */
+        static char out[1024];
+        char err[256] = "";
+        int status = 0;
+        size_t len = body ? strlen(body) : 0;
+        if (!len || len > 200 * 1024) {
+            respond_result(fd, 0, "report missing or too big");
+        } else if (http_call("POST", PSDM_REPORT_URL, 0, NULL, "text/plain", body, len, out, sizeof(out), &status, err, sizeof(err))) {
+            log_line("web: report sent through the PS4 (relay answered HTTP %d)", status);
+            respond(fd, status == 200 ? 200 : 502, "application/json", NULL, out, strlen(out));
+        } else {
+            log_line("web: report could not reach the relay: %s", err);
+            respond_result(fd, 0, err[0] ? err : "no answer");
+        }
     } else if (!strcmp(target, "/api/update/check") && !strcmp(method, "POST")) {
         upd_check_now();
         respond_result(fd, 1, NULL);

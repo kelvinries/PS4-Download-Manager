@@ -153,7 +153,10 @@ static void collect(ui_state_t *s)
 {
     dl_view_t v[UI_ROWS];
     memset(s, 0, sizeof(*s));
-    s->lang_pt = !strcmp(ui_lang_code(), "pt");
+    {
+        const char *lc = ui_lang_code();
+        s->lang = !strcmp(lc, "pt") ? 1 : !strcmp(lc, "tr") ? 2 : 0;
+    }
     snprintf(s->version, sizeof(s->version), "%s", PSDM_VERSION);
     stage("reading the address");
     s->have_ip = local_ipv4(s->ip, sizeof(s->ip));
@@ -202,7 +205,7 @@ static void collect(ui_state_t *s)
     for (int i = 0; i < n; i++)
         if (s->dl[i].err[0]) {
             char t[sizeof(s->dl[i].err)];
-            err_tr(s->dl[i].err, t, sizeof(t), s->lang_pt);
+            err_tr(s->dl[i].err, t, sizeof(t), s->lang);
             memcpy(s->dl[i].err, t, sizeof(t));
         }
     stage("reading the file job");
@@ -240,7 +243,7 @@ static void collect(ui_state_t *s)
         s->upd_pct = -1;
         if (s->upd_err[0]) {
             char t[sizeof(s->upd_err)];
-            err_tr(s->upd_err, t, sizeof(t), s->lang_pt);
+            err_tr(s->upd_err, t, sizeof(t), s->lang);
             memcpy(s->upd_err, t, sizeof(t));
         }
         if (st) { /* the release text, as on the page; the d-pad scrolls it */

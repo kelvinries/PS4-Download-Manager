@@ -1120,12 +1120,12 @@ static int handle(int fd)
             jb_free(&b);
         }
     } else if (!strcmp(target, "/api/lang") && !strcmp(method, "POST")) {
-        /* 0.16.54: the page's PT/EN switch also sets the TV and the notifications */
+        /* 0.16.54: the page's PT/EN/TR switch also sets the TV and the notifications */
         char code[8] = "";
         json_str(body, "lang", code, sizeof(code));
         int ok = ui_lang_set(code);
         if (ok) log_line("web: language set to %s (now %s)", code, ui_lang_code());
-        respond_result(fd, ok, "lang must be pt, en or auto");
+        respond_result(fd, ok, "lang must be pt, en, tr or auto");
     } else if (!strcmp(target, "/api/settings") && !strcmp(method, "POST")) {
         int ok = json_get(body, "limit") != NULL;
         if (ok) settings_set_limit(json_num(body, "limit", 0));

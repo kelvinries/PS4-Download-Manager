@@ -173,9 +173,10 @@ int upd_file_sha256(const char *path, char *hex65)
 
 /* ---------------- state ---------------- */
 
-static int pt(void)
+static const char *tr_msg(const char *en, const char *pt, const char *tr)
 {
-    return ui_lang_code()[0] == 'p';
+    const char *c = ui_lang_code();
+    return c[0] == 'p' ? pt : c[0] == 't' ? tr : en;
 }
 
 static void save_locked(void)
@@ -316,12 +317,16 @@ static void check(void)
     U.checked = (long long)time(NULL);
     if (!ok) {
         free(ans);
-        set_error(pt() ? "não consegui procurar atualização: %s" : "could not look for an update: %s", err);
+        set_error(tr_msg("could not look for an update: %s",
+                         "não consegui procurar atualização: %s",
+                         "güncelleme kontrol edilemedi: %s"), err);
         return;
     }
     if (status == 404) {
         free(ans);
-        set_error(pt() ? "nenhuma versão publicada ainda%s" : "no version published yet%s", "");
+        set_error(tr_msg("no version published yet%s",
+                         "nenhuma versão publicada ainda%s",
+                         "henüz yayınlanmış bir sürüm yok%s"), "");
         return;
     }
     int listed = strstr(url, "/releases?") != NULL; /* the test app's list (source_url) */
@@ -329,7 +334,9 @@ static void check(void)
         char st[16];
         snprintf(st, sizeof(st), "%d", status);
         free(ans);
-        set_error(pt() ? "a resposta das versões não foi entendida (HTTP %s)" : "the releases answer was not understood (HTTP %s)", st);
+        set_error(tr_msg("the releases answer was not understood (HTTP %s)",
+                         "a resposta das versões não foi entendida (HTTP %s)",
+                         "sürüm yanıtı anlaşılamadı (HTTP %s)"), st);
         return;
     }
     free(ans);
@@ -352,7 +359,9 @@ static void check(void)
     log_line("update: latest published %s (this is %s)%s, pkg %s, %lld bytes, sha256 %s", r.version, PSDM_VERSION,
              newer ? " -- newer" : "", r.pkg_name, r.pkg_size, r.sha[0] ? "known" : "NOT given");
     if (notify)
-        notify_ps5(pt() ? "PS4DM %s disponível. Abra a página do app para atualizar." : "PS4DM %s is out. Open the app's page to update.",
+        notify_ps5(tr_msg("PS4DM %s is out. Open the app's page to update.",
+                          "PS4DM %s disponível. Abra a página do app para atualizar.",
+                          "PS4DM %s sürümü çıktı. Güncellemek için uygulama sayfasını açın."),
                    r.version);
 }
 
@@ -376,7 +385,9 @@ static void watch_download(void)
             failed = snap[i].failed;
         }
     if (failed) {
-        set_error(pt() ? "o download da atualização falhou: tente de novo%s" : "the update's download failed: try again%s", "");
+        set_error(tr_msg("the update's download failed: try again%s",
+                         "o download da atualização falhou: tente de novo%s",
+                         "güncelleme indirilemedi: tekrar deneyin%s"), "");
         return;
     }
     /* stat's st_size is wrong in the PS4 app (see pkg.c): until 0.16.47 the finished pkg never counted as
@@ -386,15 +397,19 @@ static void watch_download(void)
     if (have < 0 || (size > 0 && have != size)) {
         /* the daemon's queue file is written a moment after it takes the download from its inbox: right after
          * "Baixar" the download is not in the list yet, and that is not a failure (0.16.46, seen on 0.16.44) */
-        if (!found && id > 0 && now_ms() - since > 20000) set_error(pt() ? "o download da atualização sumiu da fila%s" : "the update's download left the queue%s", "");
+        if (!found && id > 0 && now_ms() - since > 20000)
+            set_error(tr_msg("the update's download left the queue%s",
+                             "o download da atualização sumiu da fila%s",
+                             "güncelleme indirmesi sıradan çıktı%s"), "");
         return;
     }
     char got[65];
     if (!upd_file_sha256(path, got)) return; /* still being written? next look */
     if (sha[0] && strcmp(got, sha)) {
         unlink(path);
-        set_error(pt() ? "o arquivo baixado não confere (SHA-256 diferente): apagado, tente de novo%s"
-                       : "the downloaded file does not match (other SHA-256): deleted, try again%s", "");
+        set_error(tr_msg("the downloaded file does not match (other SHA-256): deleted, try again%s",
+                         "o arquivo baixado não confere (SHA-256 diferente): apagado, tente de novo%s",
+                         "indirilen dosya eşleşmiyor (farklı SHA-256): silindi, tekrar deneyin%s"), "");
         return;
     }
     pthread_mutex_lock(&U.lock);
@@ -402,7 +417,9 @@ static void watch_download(void)
     U.state = U_READY;
     pthread_mutex_unlock(&U.lock);
     log_line("update: %s downloaded%s", path, sha[0] ? ", SHA-256 matches" : " (no SHA-256 published to compare)");
-    notify_ps5(pt() ? "Atualização %s baixada. Confirme na página para instalar." : "Update %s downloaded. Confirm on the page to install.",
+    notify_ps5(tr_msg("Update %s downloaded. Confirm on the page to install.",
+                      "Atualização %s baixada. Confirme na página para instalar.",
+                      "Güncelleme %s indirildi. Kurmak için sayfadan onaylayın."),
                U.rel.version);
 }
 
@@ -518,7 +535,9 @@ int upd_download(char *err, size_t errn)
     pthread_mutex_unlock(&U.lock);
     if (st == U_DOWNLOADING || st == U_READY) return 1;
     if (!r.pkg_url[0] || upd_version_cmp(r.version, PSDM_VERSION) <= 0) {
-        snprintf(err, errn, pt() ? "não há versão nova para baixar" : "there is no new version to download");
+        snprintf(err, errn, "%s", tr_msg("there is no new version to download",
+                                         "não há versão nova para baixar",
+                                         "indirilecek yeni bir sürüm yok"));
         return 0;
     }
     if (!strncmp(r.pkg_url, "file:///", 8)) { /* test source: the pkg is already on the console */
@@ -530,7 +549,9 @@ int upd_download(char *err, size_t errn)
             return 0;
         }
         if (!upd_file_sha256(fpath, got) || (r.sha[0] && strcmp(got, r.sha))) {
-            snprintf(err, errn, pt() ? "o arquivo de teste não confere ou não pôde ser lido" : "the test file does not match or cannot be read");
+            snprintf(err, errn, "%s", tr_msg("the test file does not match or cannot be read",
+                                             "o arquivo de teste não confere ou não pôde ser lido",
+                                             "test dosyası eşleşmiyor veya okunamıyor"));
             return 0;
         }
         pthread_mutex_lock(&U.lock);
@@ -585,17 +606,22 @@ int upd_install(char *err, size_t errn)
     snprintf(ver, sizeof(ver), "%s", U.rel.version);
     pthread_mutex_unlock(&U.lock);
     if (st != U_READY) {
-        snprintf(err, errn, pt() ? "a atualização ainda não foi baixada" : "the update has not been downloaded yet");
+        snprintf(err, errn, "%s", tr_msg("the update has not been downloaded yet",
+                                         "a atualização ainda não foi baixada",
+                                         "güncelleme henüz indirilmedi"));
         return 0;
     }
     if (!dl_is_passive()) {
-        snprintf(err, errn, pt() ? "o daemon não está rodando: instale %s pelo Package Installer do GoldHEN"
-                                 : "the daemon is not running: install %s with GoldHEN's Package Installer", path);
+        snprintf(err, errn, tr_msg("the daemon is not running: install %s with GoldHEN's Package Installer",
+                                   "o daemon não está rodando: instale %s pelo Package Installer do GoldHEN",
+                                   "arka plan servisi çalışmıyor: %s dosyasını GoldHEN Package Installer ile kurun"), path);
         return 0;
     }
     char got[65];
     if (!upd_file_sha256(path, got) || (sha[0] && strcmp(got, sha))) {
-        snprintf(err, errn, pt() ? "o arquivo da atualização mudou ou sumiu: baixe de novo" : "the update file changed or is gone: download it again");
+        snprintf(err, errn, "%s", tr_msg("the update file changed or is gone: download it again",
+                                         "o arquivo da atualização mudou ou sumiu: baixe de novo",
+                                         "güncelleme dosyası değişti veya silindi: tekrar indirin"));
         pthread_mutex_lock(&U.lock);
         U.state = U_NEWER;
         pthread_mutex_unlock(&U.lock);

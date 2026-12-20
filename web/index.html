@@ -525,7 +525,7 @@ footer .support-foot { color: #f9a8d4; }
     <div class="head-right">
       <button id="support" class="support-btn" type="button" aria-label="Support"><span aria-hidden="true">♥</span> <span data-t="support_btn"></span></button>
       <select id="lang" class="lang-sel" aria-label="Language">
-        <option value="pt">PT</option><option value="en">EN</option>
+        <option value="pt">PT</option><option value="en">EN</option><option value="tr">TR</option>
       </select>
     </div>
   </div>
@@ -949,6 +949,129 @@ const I18N = {
     upd_confirm_t: "Instalar a versão {v} agora?", upd_nosha: "Esta versão não publicou o SHA-256: o arquivo não pôde ser conferido com ele.",
     lang_name: "Português",
   },
+  tr: {
+    tab_downloads: "İndirmeler", tab_files: "Dosyalar", tab_log: "Günlük", tab_pkg: "PKG Kur",
+    pkg_installs: "Kurulumlar", pkg_no_installs: "Buradan henüz bir şey kurulmadı.", pkg_found: "PS4 ve disklerdeki PKG'ler", pkg_rescan: "Tekrar tara", pkg_scanning: "Diskler taranıyor…", pkg_none: "Disklerde .pkg dosyası bulunamadı.", pkg_capped: "Yalnızca ilk sonuçlar gösteriliyor — tümünü görmek için pkg dosyalarını daha az klasöre taşıyın.", pkg_delete_hint: "Yer açmak için kurulu bir oyunun PKG dosyasını silebilirsiniz. Oyun kurulu kalır.", pkg_space: "{need} gerekli · {free} boş", pkg_type_game: "oyun", pkg_type_homebrew: "homebrew", pkg_type_patch: "güncelleme", pkg_type_dlc: "ek içerik", pkg_type_other: "paket", pkg_delete: "PKG'yi sil", pkg_rename: "Oyun adına göre yeniden adlandır", pkg_rename_t: "\"{name}\" olarak yeniden adlandırılsın mı?", pkg_rename_text: "Yalnızca dosya adı değişir; oyun ve PKG aynı kalır.", pkg_delete_t: "\"{name}\" silinsin mi?", pkg_delete_confirm: "Bu işlem .pkg dosyasını siler. Kurulu bir oyun kaldırılmaz.", pkg_pick: "Başka dosya seç", pkg_pick_title: "Bir .pkg dosyası seçin", pkg_pick_text: "Disklere göz atın ve listeye eklemek için bir .pkg dosyasına dokunun.", pkg_pick_bad: "Bu dosya PKG olarak okunamadı.", pkg_usb_note: "Harici diskte: PS4 kopyalamadan doğrudan buradan kurar.", pkg_usb_refused: "Bir güncelleme ise önce ana oyunu kurun. PS4 yine reddederse GoldHEN → Debug Settings → Package Installer kullanın.",
+    new_download: "Yeni indirme", link: "Bağlantınızı buraya yapıştırın",
+    folder: "Kaydet", choose: "Seç", connections: "Bağlantı sayısı",
+    download: "İndir", downloads: "İndirmeler", no_downloads: "Henüz indirme yok. Yukarıya bir bağlantı yapıştırın.",
+    need_url: "Önce bir bağlantı yapıştırın.", need_folder: "Önce bir klasör seçin.", added: "Listeye eklendi.",
+    added_n: "{n} indirme listeye eklendi.", added_some: "{total} bağlantıdan {n} tanesi eklendi. Diğerleri: {err}",
+    multi_links: "{n} bağlantı: her biri bu sırayla indirilir. Aynı arşivin parçaları tümü bitince birlikte çıkarılır.",
+    lc_checking: "🔍 Bağlantı test ediliyor…",
+    lc_ok: "✅ Bağlantı çalışıyor: {file}. İndirmeye hazır.",
+    lc_ok_page: "✅ Bu bağlantı bir sayfa açıyor, ancak uygulama dosyaya kendisi ulaşır: {file}.",
+    lc_page: "📄 Bu bağlantı bir web sayfası açıyor ve uygulama içinde dosya bulamadı. TorBox, PC tarayıcı eklentisi kullanın veya doğrudan bağlantıyı yapıştırın.",
+    lc_broken: "❌ Bağlantı bozuk: site dosyanın artık olmadığını bildiriyor (hata {status}). Başka bir bağlantı arayın.",
+    lc_blocked: "🚫 Site erişimi reddetti (hata 403). TorBox veya PC tarayıcı eklentisi ile deneyin.",
+    lc_limit: "⏳ Site şu anda indirmeleri sınırlıyor (hata {status}). Daha sonra veya TorBox ile deneyin.",
+    lc_server: "⚠️ Sitede şu anda bir sorun var (hata {status}). Daha sonra deneyin.",
+    lc_noanswer: "⚠️ Site yanıt vermedi. Bağlantıyı ve PS4'ün internetini kontrol edin. ({error})",
+    lc_pass: "🔒 Dosya şifreli: indirirken uygulama şifreyi soracak.",
+    lc_oneshot: "ℹ️ Bu bağlantı tek kullanımlıktır: test etmek bağlantıyı tüketir. Doğrudan indirebilirsiniz.",
+    lc_fail: "⚠️ Bağlantı test edilemedi: {error}",
+    lc_site: "⚠️ Site dosyayı vermedi: {error}",
+    lc_direct: "🔗 Doğrudan bağlantı: {link} (süresi dolar; uygulama her başlangıçta yeniden alır)",
+    conns_btn: "Bağlantılar: {n}", conns_t: "Bağlantı sayısını değiştir", conns_yes: "Değiştir",
+    conns_text: "İndirme kaldığı yerden yeni sayı ile devam eder (kısa bir an durur). Daha fazla bağlantı genellikle daha hızlıdır; sunucu daha az kabul edebilir.",
+    conns_few: "⚡ Yalnızca {n} bağlantı açık ve sunucu hepsini kabul etti: daha fazlası daha hızlı olabilir (Bağlantılar düğmesi).",
+    lc_hint_broken: "Bağlantı bozuk: başka bir bağlantı arayın.",
+    bad_link: "Bu bir bağlantı değil: {link}", name_not_link: "Bağlantıyı değil dosya adını yapıştırdınız. Telefonda sitenin indirme düğmesine basılı tutun ve \"Bağlantı metnini kopyala\" yerine \"Bağlantı adresini kopyala\"yı seçin. Sonra tekrar yapıştırın.", sha_one: "SHA-256 kontrolü tek seferde bir bağlantı içindir.",
+    st_queued: "sırada", st_running: "indiriliyor", st_paused: "duraklatıldı", st_done: "tamamlandı", st_failed: "başarısız",
+    of: "{done} / {size}", unknown_size: "{done} (boyut bilinmiyor)",
+    speed: "Hız", average: "Ortalama", left: "Kalan süre", conns: "Bağlantılar",
+    conns_val: "{asked} içinden {active} açık", conns_accepted: "sunucu {n} kabul etti", conns_refused: "{n} reddedildi", no_ranges: "1 (sunucu bölmeyi desteklemiyor)",
+    saved_in: "Klasör",
+    pause: "Duraklat", resume: "Devam et", cancel: "İptal", retry: "Tekrar dene",
+    new_link: "Yeni bağlantı", open_folder: "Klasörü aç",
+    confirm_cancel_t: "Bu indirme iptal edilsin mi?", confirm_cancel: "\"{name}\" durdurulur ve indirilen kısım ({done}) silinir. Bu işlem geri alınamaz.",
+    dl_dismiss: "Listeden kaldır", clear_finished: "Bitenleri temizle ({n})", clear_finished_t: "Biten indirmeler temizlensin mi?",
+    clear_finished_confirm: "{n} tamamlanan/başarısız indirmeyi bu listeden kaldırır. Dosyalar korunur ve aşağıdaki Geçmiş bölümünde kalır.",
+    clear_finished_yes: "Temizle",
+
+    yes_cancel: "İptal et ve sil", keep: "İndirmeye devam et", back: "Geri",
+    new_link_t: "\"{name}\" için yeni bağlantı", new_link_hint: "Aynı dosya için yeni bir doğrudan bağlantı yapıştırın. Dosya aynıysa kaldığı yerden devam eder.",
+    save: "Kaydet", ok: "Tamam",
+    support_btn: "Destek ol", support_foot: "Projeyi beğendiniz mi? Çalışmama destek olun", support_t: "Projeyi beğendiniz mi? Çalışmama destek olun",
+    support_text: "PS4 Download Manager ücretsizdir. Her destek projenin sürmesine yardımcı olur.", support_scan: "Telefon kamerasını kodlardan birine tutun.",
+    support_livepix: "Pix, Brezilya'dan", support_kofi: "Kart veya PayPal, her ülkeden", support_open: "{name} aç", support_close: "Kapat",
+    up: "Yukarı", new_folder: "Yeni klasör", rename: "Yeniden adlandır", copy: "Kopyala",
+    delete: "Sil", select_all: "Tümünü seç", select_none: "Temizle", download_here: "İndirmeleri buraya kaydet", back_to: "{name} konumuna dön", picked: "{n} seçili",
+    empty_folder: "Bu klasör boş.", free_of: "{used} / {total}", free_unknown: "boş alan bilinmiyor", no_roots: "Disk bulunamadı.",
+    storage_line: "{total} içinden {free} boş",
+    folder_name: "Klasör adı", new_name: "Yeni ad",
+    move_to: "Hangi klasöre taşınsın?", copy_to: "Hangi klasöre kopyalansın?", move_here: "Buraya taşı", copy_here: "Buraya kopyala", same_folder: "Zaten bu klasördeler.",
+    confirm_delete_t: "Kalıcı olarak silinsin mi?", confirm_delete: "Bu öğeler kalıcı olarak silinecektir. Bu işlem geri alınamaz:",
+    confirm_trash_t: "Çöp kutusuna taşınsın mı?", confirm_trash: "Bu öğeler aynı diskteki çöp kutusuna taşınır ve 7 gün sonra kalıcı olarak silinir (Seçenekler'den kapatılabilir):",
+    and_more: "ve {n} tane daha", yes_delete: "Sil",
+    job_copy: "Kopyalanıyor", job_move: "Taşınıyor", job_delete: "Siliniyor",
+    job_left: "{time} kaldı", job_done: "Tamamlandı.", job_failed: "Başarısız: {error}", job_cancelled: "İptal edildi.",
+    pick_title: "Klasör seçin", pick_this: "Bu klasörü kullan", folder_set: "İndirmeler {path} konumuna kaydedilecek",
+    exit: "Payload'ı durdur", confirm_exit_t: "PS4 Download Manager durdurulsun mu?", confirm_exit: "Devam eden indirmeler kaydedilir ve bir sonraki açılışta sürer.",
+    yes_exit: "Durdur", stopped: "Payload durduruldu. Kullanmak için ELF'yi tekrar gönderin.", offline: "PS4'ten yanıt yok.", dm_head: "⚠️ Arka plan servisi çalışmıyor: uygulama kapanınca indirmeler durur.",
+    dm_no_ip: "Uygulama açıldığında PS4'ün ağ adresi yoktu. Ağa bağlayıp uygulamayı yeniden açın.",
+    dm_no_goldhen: "GoldHEN payload sunucusu (port 9090) yanıt vermedi. GoldHEN'in etkin olduğundan ve ayarlarında payload sunucusunun (BinLoader/PayLoader) açık olduğundan emin olup uygulamayı yeniden açın.",
+    dm_send_failed: "Servis GoldHEN'e gönderilirken yarıda kaldı. Uygulamayı yeniden açın.",
+    dm_not_started: "GoldHEN servisi aldı ama başlatamadı (günlüğe hiçbir şey yazmadı). İncelememiz için lütfen günlüğü GitHub'daki Issue #6'ya gönderin.",
+    dm_stopped: "Servis başladı ancak durdu. Son günlük satırı aşağıdadır. Lütfen günlüğü GitHub'daki Issue #6'ya gönderin.",
+    dm_late: "Servis uygulamadan sonra başladı. İndirmelerin aktarılması için uygulamayı yeniden açın.",
+    dm_no_elf: "Bu sürümün içinde arka plan servisi yok.",
+    bg_text: "⏸️ PS4 uygulaması arka planda veya kapalı, bu nedenle sayfa güncellenmeyi durdurdu. İndirme, çıkarma ve kurulum kendiliğinden devam eder. İlerlemeyi görmek için uygulamayı PS4'te açın.",
+    phone_title: "Bağlantıyı telefonunuzdan yapıştırın", phone_1: "Telefon kamerasını koda tutun.", phone_2: "Açılan sayfaya bağlantıyı yapıştırın.",
+    phone_3: "İndir'e basın. Gerisini PS4 halleder.", phone_or: "veya şu adrese gidin:", phone_on: "✓ Telefon bağlandı. Bağlantıyı oradan yapıştırın.", by_hand: "Kumandayla yaz",
+    history: "İndirme geçmişi", no_history: "Tamamlanan ve iptal edilen indirmeler burada görünür.",
+    h_done: "PS4'te", h_missing: "bulunamadı", h_deleted: "silindi", h_cancelled: "iptal edildi",
+    move: "Taşı", delete_file: "Dosyayı sil", forget: "Geçmişten kaldır",
+    h_clear: "Geçmişi temizle ({n})", h_clear_t: "İndirme geçmişi temizlensin mi?", ex_clear_t: "Çıkarma geçmişi temizlensin mi?",
+    h_clear_text: "Listeden {n} kaydı kaldırır. PS4'teki dosyalar yerinde kalır.", h_clear_yes: "Temizle",
+    extract: "Çıkar", extract_t: "\"{name}\" çıkarılsın mı?", extract_to: "Çıkarılacak klasörü seçin.",
+    subfolder: "Her şeyi yeni bir alt klasöre koy: {name}", exists: "Bu klasörde \"{name}\" zaten var. Hiçbir şey çıkarılmadı. Başka bir klasör seçin veya yeni alt klasör kullanın.",
+    delete_after: "Her şey çıkarılıp doğrulandıktan sonra arşivi sil", password_t: "\"{name}\" şifresi", extract_daemon: "Çıkarma arka plan servisine devredildi: uygulama kapansa da devam eder ve ilerleme burada görünür.",
+    install: "Kur", install_t: "\"{name}\" kurulsun mu?", install_confirm: "Arka plan servisi bu paketi konsola kuracaktır. Sonuç için PS4 ekranına bakın.", install_sent: "\"{name}\" kurulumu servise gönderildi…", installing: "\"{name}\" kuruluyor… %{pct}", install_done: "\"{name}\" kuruldu.", install_failed: "\"{name}\" kurulumu başarısız oldu ({code}).", install_size: "Oyun boyutu: {size}", install_free: "Boş alan: {free}", install_nofit: "⚠ Diske sığmayabilir.", install_clear: "Temizle", install_already: "\"{name}\": PS4 reddetti, büyük ihtimalle zaten kurulu. Güncelleme veya DLC ise ana oyunun kurulu olduğunu kontrol edin.", install_dlc_missing: "\"{name}\": DLC kurulamadı. Önce oyunu, ardından DLC'yi tekrar kurun.", install_many_t: "{n} paket kurulsun mu?", install_many_text: "Bu sırayla birer birer kurulurlar. Konsolu kullanmaya devam edebilirsiniz.", install_many_sent: "{n} kurulum servise gönderildi: sırayla kurulacaklar.", install_queued: " ({n} tane daha bekliyor)",
+    password_hint: "Yalnızca bu çıkarma için kullanılır. Kaydedilmez.", wrong_password: "Yanlış şifre. Tekrar deneyin.",
+    job_extract: "Çıkarılıyor", one_link: "Her seferinde bir bağlantı yapıştırın.",
+    curl_bad: "Bu cURL komutu okunamadı. Tekrar kopyalayın: Copy as cURL (cmd) veya Copy as cURL (bash).",
+    curl_post: "Bu komut bir form gönderiyor (POST). Doğrudan indirme isteğinin komutunu kopyalayın.",
+    limit: "Hız sınırı", no_limit: "Sınır yok", fav_add: "Sık kullanılanlara ekle", fav_remove: "Sık kullanılanlardan kaldır",
+    page_error: "Bu bağlantı dosyayı değil bir web sayfasını açıyor. TorBox (bu siteyi destekliyorsa) veya PC tarayıcı eklentisini kullanın ya da sayfayı açıp indirme düğmesinin bağlantısını Yeni bağlantı ile yapıştırın.",
+    ex_history: "Çıkarma geçmişi", no_ex: "Çıkarılan arşivler burada görünür.",
+    ex_done: "çıkarıldı", ex_failed: "başarısız", ex_cancelled: "iptal edildi", ex_missing: "klasör bulunamadı", ex_deleted: "silindi",
+    akira_downloads: "Bu AkiraBox bağlantısında dosya yok: site dosyayı sayfayı açan tarayıcıda tutar. Bunun yerine paylaşılan bağlantıyı kopyalayın (basılı tutun veya sağ tıklayın, \"Bağlantıyı kopyala\"): akirabox.to/AbCd1234/file gibi görünür.",
+    tb_auto: "TorBox bu siteden dosya alabilir: sizin için işaretlendi. Bağlantıyı burada denemek için işareti kaldırın.", tb_instead: "TorBox ile indir",
+    pass_need: "\uD83D\uDD12 Bu dosya şifreli. İndirmek için şifreyi girin.", pass_wrong: "\uD83D\uDD12 Şifre yanlış. Kontrol edip tekrar deneyin.",
+    pass_btn: "Şifre gir", pass_t: "Dosya şifresi", pass_hint: "Sitenin bu dosya için istediği şifre (genellikle bağlantıyla birlikte verilir).", pass_go: "Şifreyle dene",
+    tb_use: "TorBox kullan", tb_hint: "Yukarıya bir magnet bağlantısı yapıştırın veya altındaki TorBox kullan kutusunu işaretleyin; TorBox dosyayı PS4 için indirir. TorBox API anahtarınız gerekir: torbox.app, Settings, API key.",
+    login_title: "Kod gerekli", login_hint: "PS4 ekranının üst kısmında görünen kodu girin.", login_btn: "Giriş", login_bad: "Yanlış kod.", pw_label: "Kod",
+    opt_title: "Seçenekler", opt_tb_fallback: "Otomatik olarak TorBox'a geç",
+    opt_tb_fallback_hint: "Bir bağlantı web sayfası açarsa (captcha, bekleme, engel) veya kalan boyut çokken hız 1 MB/s altına düşerse, TorBox siteyi destekliyorsa indirme TorBox'a aktarılır.",
+    opt_parallel: "Aynı anda indirme sayısı", opt_sched: "İndirmeleri başlat", opt_sched_any: "her zaman", opt_sched_only: "yalnızca şu saatler arası:", opt_sched_and: "ve",
+    opt_trash_on: "Silme işlemi öğeleri aynı diskteki çöp kutusuna taşır. 7 gün sonra kalıcı olarak silinir ve o zamana kadar yer kaplar.", opt_trash_off: "Silme işlemi öğeleri kalıcı olarak siler.",
+    trash_turn_on: "Çöp kutusunu kullan", trash_turn_off: "Kalıcı olarak sil",
+    log_info_hint: "Bu PS4 (her zaman buradadır ve \"Günlüğü kopyala\" ile eklenir):", copy_log: "Günlüğü kopyala", copied: "Kopyalandı", report: "Rapor gönder", report_t: "Geliştiriciye rapor gönder", report_q: "Ne oldu? (isteğe bağlı, ama çok yardımcı olur)", report_hint: "Bu PS4'ün bilgilerini ve uygulama/arka plan servisi günlüklerini temizlenmiş halde gönderir: bağlantılarda yalnızca site ve dosya adı kalır, kod veya şifre gönderilmez. Yalnızca geliştirici görür.", report_send: "Gönder", report_sending: "Rapor gönderiliyor…", report_ok_t: "Rapor gönderildi", report_ok: "{n} numaralı rapor gönderildi. Teşekkürler!", report_fail_t: "Rapor gönderilemedi", report_fail: "Gönderilemedi ({error}). Bu cihazın internetini kontrol edin veya \"Günlüğü kopyala\" ile başka yoldan gönderin.", sha_label: "SHA-256 (isteğe bağlı)", sha_invalid: "SHA-256 değeri 64 karakter (0-9, a-f) olmalıdır.", sha_checking: "SHA-256 kontrol ediliyor…", sha_ok: "SHA-256 eşleşiyor.", sha_bad: "SHA-256 farklı: dosya bozuk olabilir.",
+    auto_label: "Bittiğinde: çıkar ve kur", auto_pw: "Arşiv şifresi (varsa)", auto_del: "Çıkardıktan sonra arşivi sil",
+    auto_hint: ".pkg dosyası doğrudan kurulur. Arşiv yanındaki yeni klasöre çıkarılır (tüm parçaları bitince) ve içindeki PKG'ler sırayla kurulur: oyun, güncelleme, DLC.",
+    auto_marked: "Bittiğinde: çıkar ve kur.",
+    up_title: "Bu cihazdan dosya gönder", up_hint: "Bu PC veya telefondan dosya seçin. Dosyalar ağ üzerinden yukarıda Kaydet alanında seçili klasöre gönderilir. Büyük dosyalar gönderilebilir; bitene kadar bu sayfayı açık tutun.", up_btn: "Gönder", up_none: "En az bir dosya seçin.", up_sent: "gönderildi", up_moving: "gönderildi; PS4 şimdi diske taşıyor", up_fail: "başarısız", up_cancel: "İptal", up_wait: "bekliyor", up_to: "hedef:",
+    guard_title: "Güvenlik", guard_on: "Sayfa, TV'de gösterilen kodu ister.", guard_off: "Sayfa ağınızdaki herkese açık.",
+    guard_turn_off: "Kod istemeyi kapat", guard_turn_on: "Kod iste",
+    verify_on: "HTTPS sertifikaları doğrulanır: geçersiz sertifikalı siteler reddedilir.", verify_off: "HTTPS sertifikaları yalnızca kontrol edilir (günlüğe bakınız): geçersiz olsa da indirme sürer.",
+    verify_turn_on: "Geçersiz sertifikalı siteleri reddet", verify_turn_off: "Reddetme (sadece uyar)",
+    tb_key: "TorBox API anahtarı", tb_save: "Anahtarı kaydet", tb_saved: "TorBox anahtarı kaydedildi. Magnet bağlantıları ve TorBox kullan işaretli diğer bağlantılar TorBox üzerinden indirilir.", tb_remove_key: "Anahtarı kaldır",
+    tb_key_ok: "Anahtar kabul edildi.", tb_need_key: "Magnet bağlantısı için TorBox anahtarı gerekir. TorBox kutusuna kaydedin.",
+    tb_magnet: "Magnet bağlantısı", tb_file_hint: "Veya bu cihazdan bir .torrent dosyası seçin.", tb_file_bad: "Geçerli bir .torrent dosyası değil.",
+    tb_sent_failed: "TorBox bu bağlantıyı kabul etmedi: {error}. Yukarıdaki bağlantı testi çalıştı diyorsa TorBox işaretini kaldırıp tekrar İndir'e dokunun.",
+    tb_st_adding: "TorBox'a gönderiliyor", tb_st_waiting: "TorBox'ta", tb_st_choose: "Seç", tb_st_failed: "Başarısız",
+    tb_in: "TorBox'ta", tb_choose: "Hangi dosyaları istiyorsunuz?", tb_take: "İşaretli dosyaları indir", tb_none: "En az bir dosya işaretleyin.",
+    tb_retrying: "TorBox yanıt vermedi. Tekrar deneniyor. ({error})", tb_remove: "Kaldır",
+    tb_bad_key: "TorBox bu anahtarı kabul etmedi.", tb_not_key: "Bu bir TorBox anahtarı değil. torbox.app, Settings, API key bölümündedir.",
+    tb_gone: "Bu torrent artık TorBox hesabınızda değil.",
+    upd_fallback: "Güncelleme başarısız olursa pkg dosyasını GoldHEN → Debug Settings → Package Installer ile kurun.", upd_new: "Sürüm {v} çıktı", upd_have: "Mevcut sürüm: {v}. Boyut: {size}.", upd_get: "Güncellemeyi indir", upd_later: "Sonra",
+    upd_dl: "Sürüm {v} indiriliyor…", upd_ready: "Sürüm {v} indirildi ve doğrulandı", upd_ready_text: "Kur'a dokunduğunuzda uygulama kapanır ve arka plan servisi eski sürümü yenisiyle değiştirir. İndirmeleriniz, ayarlarınız ve geçmişiniz korunur. \"PS4DM güncellendi\" bildirimini bekleyip (yaklaşık bir dakika) uygulamayı yeniden açın.",
+    upd_install: "Şimdi kur", upd_installing: "Sürüm {v} kuruluyor. Uygulama kapanıyor — PS4 bildirimini bekleyip yeniden açın.",
+    upd_error: "Güncelleme: {error}", upd_retry: "Tekrar dene", upd_check: "Güncelleme kontrol et", upd_latest: "En güncel sürümü kullanıyorsunuz ({v}).", upd_off: "Bu sürüm güncelleme kontrolü yapmaz.", upd_checking: "Kontrol ediliyor…",
+    upd_confirm_t: "Sürüm {v} şimdi kurulsun mu?", upd_nosha: "Bu sürümde SHA-256 yayınlanmamış: dosya karşılaştırılamadı.",
+    lang_name: "Türkçe",
+  },
 };
 
 const SVG_ICONS = {
@@ -963,7 +1086,7 @@ function store(key, value) {
   try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; }
   return null;
 }
-let lang = store("ps4dm.lang") || ((navigator.language || "").toLowerCase().indexOf("pt") === 0 ? "pt" : "en");
+let lang = store("ps4dm.lang") || ((navigator.language || "").toLowerCase().indexOf("pt") === 0 ? "pt" : (navigator.language || "").toLowerCase().indexOf("tr") === 0 ? "tr" : "en");
 let langFromUser = !!store("ps4dm.lang");
 function t(key, vars) {
   let s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
@@ -973,7 +1096,7 @@ function t(key, vars) {
 const $ = function (id) { return document.getElementById(id); };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 function applyLang() {
-  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : lang === "tr" ? "tr" : "en";
   $("lang").value = lang;
   document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.getAttribute("data-t")); });
   renderDownloads(); renderHistory(); renderExtractions(); renderFs(); settingsShown = ""; renderSettings();
@@ -993,7 +1116,7 @@ function fmtBytes(n) {
 function fmtGB(n) { /* decimal GB (÷1e9), the unit the PS4 storage screen uses -- verified on hardware
                       09/12: raw free 99.43e9 bytes shown by the console as 99.08 GB, not the 92.6 GiB a
                       ÷2^30 would give. */
-  return (n / 1e9).toLocaleString(lang === "pt" ? "pt-BR" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " GB";
+  return (n / 1e9).toLocaleString(lang === "pt" ? "pt-BR" : lang === "tr" ? "tr-TR" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " GB";
 }
 /* and in megabits, the unit internet plans are sold in (0.16.21) */
 function fmtSpeed(n) { return n > 0 ? fmtBytes(n) + "/s · " + (n * 8 / 1e6).toFixed(n * 8 < 1e7 ? 1 : 0) + " Mbps" : "–"; }
@@ -1037,8 +1160,8 @@ function showLogin(wrong) {
   document.body.appendChild(box); input.focus();
 }
 /* 0.16.52 (Kelvin): every error in the page's language. The app writes its errors in English; /api/errtr gives the
- * table ([en, pt], longest first) that turns them into Portuguese piece by piece -- or the few written in Portuguese
- * back into English. */
+ * table ([en, pt, tr], longest first) that turns them into Portuguese or Turkish piece by piece -- or the few
+ * written in Portuguese back into English. */
 let errTable = null;
 async function loadErrTable() {
   try { const r = await fetch("/api/errtr"); if (r.ok) errTable = await r.json(); } catch (e) { /* the English stays */ }
@@ -1046,9 +1169,9 @@ async function loadErrTable() {
 function trErr(msg) {
   let out = String(msg == null ? "" : msg);
   if (!errTable || !out) return out;
-  const pt = lang === "pt";
+  const pt = lang === "pt", tr = lang === "tr";
   for (const row of errTable) {
-    const from = pt ? row[0] : row[1], to = pt ? row[1] : row[0];
+    const from = (pt || tr) ? row[0] : row[1], to = pt ? row[1] : tr ? (row[2] || row[0]) : row[0];
     if (from && out.indexOf(from) >= 0) out = out.split(from).join(to);
   }
   return out;

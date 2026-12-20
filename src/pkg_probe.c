@@ -734,9 +734,10 @@ struct selfupdate_job {
     int pid;
 };
 
-static int su_pt(void)
+static const char *su_tr(const char *en, const char *pt, const char *tr)
 {
-    return ui_lang_code()[0] == 'p';
+    const char *c = ui_lang_code();
+    return c[0] == 'p' ? pt : c[0] == 't' ? tr : en;
 }
 
 static void su_write(const char *state, const char *version, const char *error)
@@ -817,11 +818,13 @@ static void su_fail(const struct selfupdate_job *j, const char *why, int uninsta
     log_line("selfupdate: FAILED: %s", why);
     su_write("failed", j->version, why);
     if (uninstalled)
-        notify_ps5(su_pt() ? "A atualização do PS4DM falhou. Instale %s pelo Package Installer do GoldHEN."
-                           : "The PS4DM update failed. Install %s with GoldHEN's Package Installer.", j->path);
+        notify_ps5(su_tr("The PS4DM update failed. Install %s with GoldHEN's Package Installer.",
+                         "A atualização do PS4DM falhou. Instale %s pelo Package Installer do GoldHEN.",
+                         "PS4DM güncellemesi başarısız oldu. %s dosyasını GoldHEN Package Installer ile kurun."), j->path);
     else
-        notify_ps5(su_pt() ? "A atualização do PS4DM não foi feita: %s. O app antigo continua instalado."
-                           : "The PS4DM update was not done: %s. The old app is still installed.", why);
+        notify_ps5(su_tr("The PS4DM update was not done: %s. The old app is still installed.",
+                         "A atualização do PS4DM não foi feita: %s. O app antigo continua instalado.",
+                         "PS4DM güncellemesi yapılamadı: %s. Eski uygulama kurulu kalmaya devam ediyor."), why);
 }
 
 static void *selfupdate_thread(void *arg)
@@ -837,7 +840,9 @@ static void *selfupdate_thread(void *arg)
         else usleep(500 * 1000);
     }
     if (!gone) {
-        su_fail(j, su_pt() ? "o app não fechou em 60 s" : "the app did not close in 60 s", 0);
+        su_fail(j, su_tr("the app did not close in 60 s",
+                         "o app não fechou em 60 s",
+                         "uygulama 60 saniye içinde kapanmadı"), 0);
         goto out;
     }
     sleep(2); /* let the system finish closing it */
@@ -847,17 +852,22 @@ static void *selfupdate_thread(void *arg)
     char got[65] = "", tid[16] = "";
     int rs = su_sha256(j->path, got);
     if (rs < 0) {
-        su_fail(j, su_pt() ? "não deu para ler o arquivo da atualização; reinicie o PS4 e atualize de novo"
-                           : "the update file could not be read; restart the PS4 and update again", 0);
+        su_fail(j, su_tr("the update file could not be read; restart the PS4 and update again",
+                         "não deu para ler o arquivo da atualização; reinicie o PS4 e atualize de novo",
+                         "güncelleme dosyası okunamadı; PS4'ü yeniden başlatıp tekrar güncelleyin"), 0);
         goto out;
     }
     if (strcmp(got, j->sha)) {
-        su_fail(j, su_pt() ? "o arquivo da atualização não confere" : "the update file does not match", 0);
+        su_fail(j, su_tr("the update file does not match",
+                         "o arquivo da atualização não confere",
+                         "güncelleme dosyası eşleşmiyor"), 0);
         goto out;
     }
     if (!su_pkg_title(j->path, tid, sizeof(tid)) || strcmp(tid, j->title)) {
         char why[96];
-        snprintf(why, sizeof(why), su_pt() ? "o pacote é de outro app (%s)" : "the package is another app's (%s)", tid[0] ? tid : "?");
+        snprintf(why, sizeof(why), su_tr("the package is another app's (%s)",
+                                         "o pacote é de outro app (%s)",
+                                         "paket başka bir uygulamaya ait (%s)"), tid[0] ? tid : "?");
         su_fail(j, why, 0);
         goto out;
     }
@@ -867,11 +877,15 @@ static void *selfupdate_thread(void *arg)
      * the uninstall, and the app was gone) */
     void *hb = dlopen(BGFT_SPRX, RTLD_LAZY);
     if (!hb || !dlsym(hb, "sceBgftServiceIntInit") || !dlsym(hb, "sceBgftServiceIntDownloadRegisterTaskByStorageEx")) {
-        su_fail(j, su_pt() ? "o sistema não deu a função de instalar" : "the system did not give the install call", 0);
+        su_fail(j, su_tr("the system did not give the install call",
+                         "o sistema não deu a função de instalar",
+                         "sistem kurulum çağrısını vermedi"), 0);
         goto out;
     }
     if (!bgft_heap_reserve()) {
-        su_fail(j, su_pt() ? "sem memória para instalar; reinicie o PS4 e atualize de novo" : "no memory to install; restart the PS4 and update again", 0);
+        su_fail(j, su_tr("no memory to install; restart the PS4 and update again",
+                         "sem memória para instalar; reinicie o PS4 e atualize de novo",
+                         "kurulum için bellek yetersiz; PS4'ü yeniden başlatıp tekrar güncelleyin"), 0);
         goto out;
     }
     log_line("selfupdate: the install is ready (BGFT and its heap): uninstalling the old version");
@@ -881,7 +895,9 @@ static void *selfupdate_thread(void *arg)
     fn_init_t p_init = h ? (fn_init_t)dlsym(h, "sceAppInstUtilInitialize") : NULL;
     fn_uninstall_t p_un = h ? (fn_uninstall_t)dlsym(h, "sceAppInstUtilAppUnInstall") : NULL;
     if (!p_init || !p_un) {
-        su_fail(j, su_pt() ? "o sistema não deu a função de desinstalar" : "the system did not give the uninstall call", 0);
+        su_fail(j, su_tr("the system did not give the uninstall call",
+                         "o sistema não deu a função de desinstalar",
+                         "sistem kaldırma çağrısını vermedi"), 0);
         goto out;
     }
     uint64_t authid0 = kernel_get_ucred_authid(-1);
@@ -900,7 +916,9 @@ static void *selfupdate_thread(void *arg)
         kernel_set_ucred_authid(-1, authid0);
         g_install_busy = 0;
         char why[96];
-        snprintf(why, sizeof(why), su_pt() ? "o PS4 não desinstalou a versão antiga (0x%x)" : "the PS4 did not uninstall the old version (0x%x)",
+        snprintf(why, sizeof(why), su_tr("the PS4 did not uninstall the old version (0x%x)",
+                                         "o PS4 não desinstalou a versão antiga (0x%x)",
+                                         "PS4 eski sürümü kaldıramadı (0x%x)"),
                  (unsigned)rc_u);
         su_fail(j, why, 0);
         goto out;
@@ -915,14 +933,18 @@ static void *selfupdate_thread(void *arg)
     for (int i = 0; i < 60 && stat(app_pkg, &st) != 0; i++) sleep(2); /* the system may still be copying */
     if (rc_b != 0 || stat(app_pkg, &st) != 0) {
         char why[96];
-        snprintf(why, sizeof(why), su_pt() ? "o PS4 recusou instalar a versão nova (0x%x)" : "the PS4 refused to install the new version (0x%x)",
+        snprintf(why, sizeof(why), su_tr("the PS4 refused to install the new version (0x%x)",
+                                         "o PS4 recusou instalar a versão nova (0x%x)",
+                                         "PS4 yeni sürümü kurmayı reddetti (0x%x)"),
                  (unsigned)rc_b);
         su_fail(j, why, 1);
         goto out;
     }
     log_line("selfupdate: done -- %s %s installed (%s, %lld bytes)", j->title, j->version, app_pkg, (long long)st.st_size);
     su_write("done", j->version, "");
-    notify_ps5(su_pt() ? "PS4DM atualizado para %s. Abra o app de novo." : "PS4DM updated to %s. Open the app again.", j->version);
+    notify_ps5(su_tr("PS4DM updated to %s. Open the app again.",
+                     "PS4DM atualizado para %s. Abra o app de novo.",
+                     "PS4DM %s sürümüne güncellendi. Uygulamayı yeniden açın."), j->version);
 out:
     free(j);
     /* installs asked during the update waited in the queue: start them now (0.16.50) */
@@ -966,7 +988,7 @@ int pkg_selfupdate_apply_json(const char *json)
     pthread_mutex_lock(&g_iq_lock);
     if (g_pkg_installing) {
         pthread_mutex_unlock(&g_iq_lock);
-        su_fail(j, su_pt() ? "outra instalação está rodando" : "another install is running", 0);
+        su_fail(j, su_tr("another install is running", "outra instalação está rodando", "başka bir kurulum devam ediyor"), 0);
         free(j);
         return 1;
     }

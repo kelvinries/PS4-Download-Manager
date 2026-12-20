@@ -19,7 +19,7 @@ typedef struct {
 } ui_dl_t;
 
 typedef struct {
-    int lang_pt;
+    int lang; /* 0 en, 1 pt, 2 tr */
     char version[16];
     char ip[48];
     int have_ip, port;

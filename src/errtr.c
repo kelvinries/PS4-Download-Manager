@@ -363,15 +363,16 @@ static void replace_all(char *buf, size_t n, const char *from, const char *to)
     }
 }
 
-void err_tr(const char *in, char *out, size_t n, int pt)
+void err_tr(const char *in, char *out, size_t n, int lang)
 {
     if (!out || !n) return;
     snprintf(out, n, "%s", in ? in : "");
     sort_once();
-    /* to Portuguese: the English pieces, longest first. To English: the Portuguese ones the update code wrote. */
+    /* to Portuguese (1): the English pieces, longest first. To English (0) or Turkish (2): turn any
+     * Portuguese piece back into English (until Turkish error strings are added). */
     for (size_t k = 0; k < TN; k++) {
         int i = g_order[k];
-        if (pt) replace_all(out, n, T[i].en, T[i].pt);
+        if (lang == 1) replace_all(out, n, T[i].en, T[i].pt);
         else replace_all(out, n, T[i].pt, T[i].en);
     }
 }

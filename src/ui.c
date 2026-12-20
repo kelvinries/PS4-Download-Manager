@@ -178,7 +178,7 @@ static void fmt_time(long long s, char *o, size_t n, int pt)
 
 /* ---- strings */
 typedef struct {
-    const char *pt, *en;
+    const char *pt, *en, *tr;
 } str_t;
 
 enum { S_TITLE, S_OPEN, S_SCAN, S_STEP1, S_STEP2, S_STEP3, S_NET, S_ONLINE, S_OFFLINE, S_NOIP, S_ACTIVE, S_SPEED, S_DOWNLOADS, S_NONE, S_NONE2,
@@ -186,72 +186,72 @@ enum { S_TITLE, S_OPEN, S_SCAN, S_STEP1, S_STEP2, S_STEP3, S_NET, S_ONLINE, S_OF
        S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT, S_U_SCROLL, S_U_FALLBACK,
        S_DM_NO_IP, S_DM_NO_GOLDHEN, S_DM_SEND, S_DM_NOT_STARTED, S_DM_STOPPED, S_DM_LATE, S_DM_NO_ELF };
 static const str_t T[] = {
-    [S_TITLE] = { "PS4 Download Manager", "PS4 Download Manager" },
-    [S_OPEN] = { "ABRA NO CELULAR OU NO PC", "OPEN ON YOUR PHONE OR PC" },
-    [S_SCAN] = { "Aponte a câmera para o QR code", "Point the camera at the QR code" },
+    [S_TITLE] = { "PS4 Download Manager", "PS4 Download Manager", "PS4 Download Manager" },
+    [S_OPEN] = { "ABRA NO CELULAR OU NO PC", "OPEN ON YOUR PHONE OR PC", "TELEFON VEYA PC'DE AÇIN" },
+    [S_SCAN] = { "Aponte a câmera para o QR code", "Point the camera at the QR code", "Kamerayı QR koda tutun" },
     /* 0.16.54: when the background service is not running (it replaces the QR line) */
-    [S_DM_NO_IP] = { "Sem serviço de fundo: o PS4 estava sem rede", "No background service: the PS4 had no network" },
-    [S_DM_NO_GOLDHEN] = { "Sem serviço de fundo: o GoldHEN (porta 9090) não respondeu", "No background service: GoldHEN (port 9090) did not answer" },
-    [S_DM_SEND] = { "Sem serviço de fundo: o envio ao GoldHEN falhou", "No background service: sending it to GoldHEN failed" },
-    [S_DM_NOT_STARTED] = { "Sem serviço de fundo: ele não iniciou. Veja na página", "No background service: it did not start. See the page" },
-    [S_DM_STOPPED] = { "Sem serviço de fundo: ele parou. Veja na página", "No background service: it stopped. See the page" },
-    [S_DM_LATE] = { "O serviço de fundo abriu depois: abra o app de novo", "The background service started late: reopen the app" },
-    [S_DM_NO_ELF] = { "Sem serviço de fundo nesta versão", "No background service in this build" },
-    [S_STEP1] = { "1  Fique na mesma rede", "1  Join the same network" },
-    [S_STEP2] = { "2  Abra o endereço acima", "2  Open the address above" },
-    [S_STEP3] = { "3  Cole o link e baixe", "3  Paste a link, tap Get" },
-    [S_NET] = { "REDE", "NETWORK" },
-    [S_ONLINE] = { "Online", "Online" },
-    [S_OFFLINE] = { "Sem rede", "No network" },
-    [S_NOIP] = { "Conecte o PS4 à rede para abrir a página", "Connect the PS4 to a network to open the page" },
-    [S_ACTIVE] = { "Downloads ativos", "Active downloads" },
-    [S_SPEED] = { "Velocidade total", "Total speed" },
-    [S_DOWNLOADS] = { "DOWNLOADS", "DOWNLOADS" },
-    [S_NONE] = { "Nenhum download ainda", "No downloads yet" },
-    [S_NONE2] = { "Cole um link na página para começar", "Paste a link on the page to start" },
-    [S_QUEUED] = { "na fila", "queued" },
-    [S_PAUSED] = { "pausado", "paused" },
-    [S_FAILED] = { "falhou", "failed" },
-    [S_DONE] = { "concluído", "done" },
-    [S_FOOT] = { "Aperte o botão PS para voltar ao menu: o app continua trabalhando em segundo plano.", "Press the PS button to go back to the menu: the app keeps working in the background." },
-    [S_UP] = { "Ligado há", "Up for" },
-    [S_EXTRACT] = { "Extraindo", "Extracting" },
-    [S_COPY] = { "Copiando", "Copying" },
-    [S_MOVE] = { "Movendo", "Moving" },
-    [S_DELETE] = { "Apagando", "Deleting" },
-    [S_JOBDONE] = { "Concluído", "Finished" },
-    [S_JOBFAIL] = { "Falhou", "Failed" },
-    [S_JOBCANCEL] = { "Cancelado", "Cancelled" },
-    [S_ADDR] = { "Endereço", "Address" },
-    [S_PORT] = { "Porta", "Port" },
-    [S_STATUS] = { "Estado", "Status" },
-    [S_MORE] = { "e mais %d", "and %d more" },
-    [S_PIN] = { "Código da página", "Page code" },
-    [S_LOCKED] = { "Página aberta a todos", "Page open to everyone" },
-    [S_DISK] = { "Disco", "Disk" },
-    [S_FREE] = { "livres", "free" },
-    [S_USED] = { "usado", "used" },
-    [S_TB_PREP] = { "Preparando", "Preparing" }, /* the TorBox stage, without the name (Kelvin, 0.16.39) */
-    [S_TB_ADD] = { "Preparando…", "Preparing…" },
+    [S_DM_NO_IP] = { "Sem serviço de fundo: o PS4 estava sem rede", "No background service: the PS4 had no network", "Arka plan servisi yok: PS4 ağa bağlı değildi" },
+    [S_DM_NO_GOLDHEN] = { "Sem serviço de fundo: o GoldHEN (porta 9090) não respondeu", "No background service: GoldHEN (port 9090) did not answer", "Arka plan servisi yok: GoldHEN (port 9090) yanıt vermedi" },
+    [S_DM_SEND] = { "Sem serviço de fundo: o envio ao GoldHEN falhou", "No background service: sending it to GoldHEN failed", "Arka plan servisi yok: GoldHEN'e gönderim başarısız" },
+    [S_DM_NOT_STARTED] = { "Sem serviço de fundo: ele não iniciou. Veja na página", "No background service: it did not start. See the page", "Arka plan servisi yok: başlatılamadı. Sayfaya bakın" },
+    [S_DM_STOPPED] = { "Sem serviço de fundo: ele parou. Veja na página", "No background service: it stopped. See the page", "Arka plan servisi yok: durdu. Sayfaya bakın" },
+    [S_DM_LATE] = { "O serviço de fundo abriu depois: abra o app de novo", "The background service started late: reopen the app", "Arka plan servisi geç başladı: uygulamayı yeniden açın" },
+    [S_DM_NO_ELF] = { "Sem serviço de fundo nesta versão", "No background service in this build", "Bu sürümde arka plan servisi yok" },
+    [S_STEP1] = { "1  Fique na mesma rede", "1  Join the same network", "1  Aynı ağa bağlanın" },
+    [S_STEP2] = { "2  Abra o endereço acima", "2  Open the address above", "2  Yukarıdaki adresi açın" },
+    [S_STEP3] = { "3  Cole o link e baixe", "3  Paste a link, tap Get", "3  Bağlantıyı yapıştırıp indirin" },
+    [S_NET] = { "REDE", "NETWORK", "AĞ" },
+    [S_ONLINE] = { "Online", "Online", "Çevrimiçi" },
+    [S_OFFLINE] = { "Sem rede", "No network", "Ağ yok" },
+    [S_NOIP] = { "Conecte o PS4 à rede para abrir a página", "Connect the PS4 to a network to open the page", "Sayfayı açmak için PS4'ü ağa bağlayın" },
+    [S_ACTIVE] = { "Downloads ativos", "Active downloads", "Etkin indirmeler" },
+    [S_SPEED] = { "Velocidade total", "Total speed", "Toplam hız" },
+    [S_DOWNLOADS] = { "DOWNLOADS", "DOWNLOADS", "İNDİRMELER" },
+    [S_NONE] = { "Nenhum download ainda", "No downloads yet", "Henüz indirme yok" },
+    [S_NONE2] = { "Cole um link na página para começar", "Paste a link on the page to start", "Başlamak için sayfaya bağlantı yapıştırın" },
+    [S_QUEUED] = { "na fila", "queued", "sırada" },
+    [S_PAUSED] = { "pausado", "paused", "duraklatıldı" },
+    [S_FAILED] = { "falhou", "failed", "başarısız" },
+    [S_DONE] = { "concluído", "done", "tamamlandı" },
+    [S_FOOT] = { "Aperte o botão PS para voltar ao menu: o app continua trabalhando em segundo plano.", "Press the PS button to go back to the menu: the app keeps working in the background.", "Menüye dönmek için PS düğmesine basın: uygulama arka planda çalışmaya devam eder." },
+    [S_UP] = { "Ligado há", "Up for", "Çalışma süresi" },
+    [S_EXTRACT] = { "Extraindo", "Extracting", "Çıkarılıyor" },
+    [S_COPY] = { "Copiando", "Copying", "Kopyalanıyor" },
+    [S_MOVE] = { "Movendo", "Moving", "Taşınıyor" },
+    [S_DELETE] = { "Apagando", "Deleting", "Siliniyor" },
+    [S_JOBDONE] = { "Concluído", "Finished", "Tamamlandı" },
+    [S_JOBFAIL] = { "Falhou", "Failed", "Başarısız" },
+    [S_JOBCANCEL] = { "Cancelado", "Cancelled", "İptal edildi" },
+    [S_ADDR] = { "Endereço", "Address", "Adres" },
+    [S_PORT] = { "Porta", "Port", "Port" },
+    [S_STATUS] = { "Estado", "Status", "Durum" },
+    [S_MORE] = { "e mais %d", "and %d more", "ve %d tane daha" },
+    [S_PIN] = { "Código da página", "Page code", "Sayfa kodu" },
+    [S_LOCKED] = { "Página aberta a todos", "Page open to everyone", "Sayfa herkese açık" },
+    [S_DISK] = { "Disco", "Disk", "Disk" },
+    [S_FREE] = { "livres", "free", "boş" },
+    [S_USED] = { "usado", "used", "kullanılan" },
+    [S_TB_PREP] = { "Preparando", "Preparing", "Hazırlanıyor" }, /* the TorBox stage, without the name (Kelvin, 0.16.39) */
+    [S_TB_ADD] = { "Preparando…", "Preparing…", "Hazırlanıyor…" },
     /* the update card (0.16.50) */
-    [S_U_NEW] = { "Versão %s disponível", "Version %s is out" },
-    [S_U_HAVE] = { "Você tem a %s. Seus downloads e configurações continuam.", "You have %s. Your downloads and settings stay." },
-    [S_U_DL] = { "Baixando a versão %s", "Downloading version %s" },
-    [S_U_READY] = { "Versão %s baixada", "Version %s downloaded" },
-    [S_U_READY2] = { "Conferida. Ao instalar, o app fecha e volta atualizado.", "Checked. To install, the app closes and comes back updated." },
-    [S_U_INST] = { "Instalando a versão %s…", "Installing version %s…" },
-    [S_U_INST2] = { "Espere o aviso \"PS4DM atualizado\" e abra o app de novo.", "Wait for \"PS4DM updated\" and open the app again." },
-    [S_U_ERR] = { "Atualização: %s", "Update: %s" },
-    [S_U_GET] = { "Baixar a atualização", "Download the update" },
-    [S_U_LATER] = { "Depois", "Later" },
-    [S_U_FALLBACK] = { "Se falhar, instale pelo GoldHEN → Debug Settings → Package Installer.", "If it fails, install it with GoldHEN → Debug Settings → Package Installer." },
-    [S_U_SCROLL] = { "↑ ↓ ou analógico direito: rolar", "↑ ↓ or right stick: scroll" },
-    [S_U_INSTALL] = { "Instalar agora", "Install now" },
-    [S_U_RETRY] = { "Tentar de novo", "Try again" },
-    [S_U_NOPAD] = { "Para atualizar, abra a página no celular ou no PC.", "To update, open the page on your phone or PC." },
-    [S_U_WAIT] = { "Pode continuar usando o app enquanto baixa.", "You can keep using the app while it downloads." },
+    [S_U_NEW] = { "Versão %s disponível", "Version %s is out", "Sürüm %s mevcut" },
+    [S_U_HAVE] = { "Você tem a %s. Seus downloads e configurações continuam.", "You have %s. Your downloads and settings stay.", "Mevcut sürüm: %s. İndirmeleriniz ve ayarlarınız korunur." },
+    [S_U_DL] = { "Baixando a versão %s", "Downloading version %s", "Sürüm %s indiriliyor" },
+    [S_U_READY] = { "Versão %s baixada", "Version %s downloaded", "Sürüm %s indirildi" },
+    [S_U_READY2] = { "Conferida. Ao instalar, o app fecha e volta atualizado.", "Checked. To install, the app closes and comes back updated.", "Doğrulandı. Kurulurken uygulama kapanır ve güncel açılır." },
+    [S_U_INST] = { "Instalando a versão %s…", "Installing version %s…", "Sürüm %s kuruluyor…" },
+    [S_U_INST2] = { "Espere o aviso \"PS4DM atualizado\" e abra o app de novo.", "Wait for \"PS4DM updated\" and open the app again.", "\"PS4DM güncellendi\" bildirimini bekleyip yeniden açın." },
+    [S_U_ERR] = { "Atualização: %s", "Update: %s", "Güncelleme: %s" },
+    [S_U_GET] = { "Baixar a atualização", "Download the update", "Güncellemeyi indir" },
+    [S_U_LATER] = { "Depois", "Later", "Sonra" },
+    [S_U_FALLBACK] = { "Se falhar, instale pelo GoldHEN → Debug Settings → Package Installer.", "If it fails, install it with GoldHEN → Debug Settings → Package Installer.", "Başarısız olursa GoldHEN → Debug Settings → Package Installer ile kurun." },
+    [S_U_SCROLL] = { "↑ ↓ ou analógico direito: rolar", "↑ ↓ or right stick: scroll", "↑ ↓ veya sağ çubuk: kaydır" },
+    [S_U_INSTALL] = { "Instalar agora", "Install now", "Şimdi kur" },
+    [S_U_RETRY] = { "Tentar de novo", "Try again", "Tekrar dene" },
+    [S_U_NOPAD] = { "Para atualizar, abra a página no celular ou no PC.", "To update, open the page on your phone or PC.", "Güncellemek için sayfayı telefon veya PC'de açın." },
+    [S_U_WAIT] = { "Pode continuar usando o app enquanto baixa.", "You can keep using the app while it downloads.", "İndirme sürerken uygulamayı kullanmaya devam edebilirsiniz." },
 };
-#define TX(s, id) ((s)->lang_pt ? T[id].pt : T[id].en)
+#define TX(s, id) ((s)->lang == 1 ? T[id].pt : (s)->lang == 2 ? T[id].tr : T[id].en)
 
 /* ---- pieces */
 static void draw_icon(cv_t *c, int x, int y, int sz)
@@ -677,7 +677,7 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
         /* 0.16.14: how the console is connected, and to which Wi-Fi -- on the card's title line, so the card
          * keeps its size */
         if (s->link == 1 && s->ssid[0]) snprintf(buf, sizeof(buf), "Wi-Fi  ·  %.32s", s->ssid);
-        else snprintf(buf, sizeof(buf), "%s", s->link == 1 ? "Wi-Fi" : s->lang_pt ? "Cabo" : "Cable");
+        else snprintf(buf, sizeof(buf), "%s", s->link == 1 ? "Wi-Fi" : s->lang == 1 ? "Cabo" : s->lang == 2 ? "Kablo" : "Cable");
         text_right(c, LX + LW - 36, 704, buf, 1, C_ACC);
     }
     int ry = 748;
@@ -689,7 +689,7 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
         double frac = (double)(s->disk_total - s->disk_free) / (double)s->disk_total;
         /* like the console's own storage screen: used/total, one decimal */
         snprintf(buf, sizeof(buf), "%.1f GB / %.1f GB", (double)(s->disk_total - s->disk_free) / 1e9, (double)s->disk_total / 1e9); /* decimal GB, as the PS4 storage screen and the page */
-        if (s->lang_pt) for (char *q = buf; *q; q++) if (*q == '.') *q = ',';
+        if (s->lang == 1 || s->lang == 2) for (char *q = buf; *q; q++) if (*q == '.') *q = ',';
         text(c, LX + 36, ry, TX(s, S_DISK), 1, C_DIM, 0);
         text_right(c, LX + LW - 36, ry, buf, 1, frac > 0.9 ? C_AMBER : C_TEXT);
     } else {
@@ -763,8 +763,9 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
             fmt_bytes(d->speed, sp, sizeof(sp));
             if (d->size > 0 && d->eta >= 0) {
                 char left[40];
-                fmt_time(d->eta, left, sizeof(left), s->lang_pt);
-                if (s->lang_pt) snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s  ·  faltam %s", frac * 100, sp, left);
+                fmt_time(d->eta, left, sizeof(left), s->lang == 1);
+                if (s->lang == 1) snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s  ·  faltam %s", frac * 100, sp, left);
+                else if (s->lang == 2) snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s  ·  %s kaldı", frac * 100, sp, left);
                 else snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s  ·  %s left", frac * 100, sp, left);
             } else if (d->size > 0) snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s", frac * 100, sp);
             else snprintf(buf, sizeof(buf), "%s/s", sp);
@@ -774,8 +775,8 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
             int k = snprintf(buf, sizeof(buf), "%s  ·  %.1f%%", st, frac * 100);
             /* no size here: with "Preparando" and an hour-long time left the line was cut (0.16.39) */
             if (d->eta >= 0 && k < (int)sizeof(buf)) {
-                fmt_time(d->eta, left, sizeof(left), s->lang_pt);
-                snprintf(buf + k, sizeof(buf) - (size_t)k, s->lang_pt ? "  ·  faltam %s" : "  ·  %s left", left);
+                fmt_time(d->eta, left, sizeof(left), s->lang == 1);
+                snprintf(buf + k, sizeof(buf) - (size_t)k, s->lang == 1 ? "  ·  faltam %s" : s->lang == 2 ? "  ·  %s kaldı" : "  ·  %s left", left);
             }
         } else if (d->state == 6) {
             snprintf(buf, sizeof(buf), "%s", st);
@@ -813,9 +814,9 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
             snprintf(buf, sizeof(buf), "%.1f%%  ·  %s / %s", frac * 100, a, b);
             if (s->job_state == 0 && s->job_eta >= 0) {
                 char lt[32];
-                fmt_time(s->job_eta, lt, sizeof(lt), s->lang_pt);
+                fmt_time(s->job_eta, lt, sizeof(lt), s->lang == 1);
                 size_t k = strlen(buf);
-                snprintf(buf + k, sizeof(buf) - k, "  ·  %s %s", lt, s->lang_pt ? "restantes" : "left");
+                snprintf(buf + k, sizeof(buf) - k, "  ·  %s %s", lt, s->lang == 1 ? "restantes" : s->lang == 2 ? "kaldı" : "left");
             }
         } else {
             snprintf(buf, sizeof(buf), "%.1f%%", frac * 100);
@@ -825,7 +826,7 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
 
     /* footer */
     text(c, 80, 982, TX(s, S_FOOT), 1, C_DIM, UI_W - 160 - 380);
-    fmt_time(s->uptime_s, a, sizeof(a), s->lang_pt);
+    fmt_time(s->uptime_s, a, sizeof(a), s->lang == 1);
     snprintf(buf, sizeof(buf), "%s %s", TX(s, S_UP), a);
     text_right(c, UI_W - 80, 982, buf, 1, C_DIM);
 }

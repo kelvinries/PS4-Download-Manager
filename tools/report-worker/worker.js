@@ -69,12 +69,16 @@ export default {
 
     const info = clean(r.info).slice(0, 4000);
     const note = clean(r.note).slice(0, 2000);
+    /* 0.16.56: optional contact (X @ or e-mail) for an answer; shown in code so "@name" pings nobody on GitHub */
+    const contact = String(r.contact || "").replace(/[\u0000-\u001f`<>|\[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
     const fw = (info.match(/Firmware:\s*([\d.]+)/i) || [])[1] || "";
     const model = (info.match(/console:\s*(PS4 Pro|PS4)/i) || [])[1] || "";
-    const title = "Relatório " + oneLine(r.version, 20) + (r.test ? " (teste)" : "") + (fw ? " · " + oneLine(fw, 10) : "") + (model ? " · " + model : "") +
+    const title = (contact ? "📩 " : "") + "Relatório " + oneLine(r.version, 20) + (r.test ? " (teste)" : "") + (fw ? " · " + oneLine(fw, 10) : "") + (model ? " · " + model : "") +
       (note ? " · " + oneLine(note, 60) : "");
     const body = [
       "**O que aconteceu:** " + (note || "_(não escreveu)_"),
+      "",
+      "**Contato para resposta:** " + (contact ? "`" + contact + "`" : "_(anônimo)_"),
       "",
       "**Versão:** " + oneLine(r.version, 30) + (r.test ? " (PS4DM Teste)" : "") + " · **Idioma da página:** " + oneLine(r.lang, 10),
       "",

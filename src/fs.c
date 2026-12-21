@@ -239,6 +239,7 @@ static int space_of(const char *path, long long *freeb, long long *total)
     pthread_mutex_lock(&g_space_lock);
     for (int i = 0; i < nlogged; i++) if (strcmp(logged[i], path) == 0) seen = 1;
     if (!seen && nlogged < MAX_ROOTS) snprintf(logged[nlogged++], FS_PATH_MAX, "%s", path);
+    else seen = 1; /* 0.16.56: the table is full: stop logging (it logged every call after that, report 13) */
     pthread_mutex_unlock(&g_space_lock);
     if (!seen) {
         if (ok) {

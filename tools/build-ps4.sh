@@ -89,6 +89,15 @@ if [ -f "$HERE/assets/icon0.png" ] && [ -d "$PROJ/sce_sys" ]; then
     [ -f "$PROJ/sce_sys/icon0.png.orig" ] || cp "$PROJ/sce_sys/icon0.png" "$PROJ/sce_sys/icon0.png.orig" 2>/dev/null
     cp "$HERE/assets/icon0.png" "$PROJ/sce_sys/icon0.png" && echo "tile icon: assets/icon0.png"
 fi
+# 0.16.56: the picture the PS4 shows while the app opens (sce_sys/pic1.png, 1920x1080), in English. The system
+# shows it before the app runs and ignores per-language pic1_XX.png (tried on the console, 20/12), so there is one.
+# The app takes it away once its own screen is on (screen_hide_splash). The list is rebuilt each time.
+sed -i 's# sce_sys/pic1[^ ]*\.png##g' "$PROJ/Makefile"
+rm -f "$PROJ"/sce_sys/pic1*.png
+if [ -f "$HERE/assets/pic1.png" ] && cp "$HERE/assets/pic1.png" "$PROJ/sce_sys/pic1.png"; then
+    sed -i "s#sce_sys/icon0.png \$(LIBMODULES)#sce_sys/icon0.png sce_sys/pic1.png \$(LIBMODULES)#" "$PROJ/Makefile"
+fi
+grep -q "sce_sys/pic1.png" "$PROJ/Makefile" && echo "launch picture: on (sce_sys/pic1.png)" || echo "launch picture: OFF"
 FLAGS="-std=gnu11 -O2 -DPS4DM_ORBIS -DPS4DM_APP -DPS4DM_NEED_LIBC_SHIMS -DPS4DM_OWN_TLS -DSSL_POOL=4194304 -DHTTP_POOL=4194304"
 # 0.16.44: closing the app (Sair, or for an update) asks the system with sceSystemServiceLoadExec("exit"). Just returning
 # from main left the app's screen blue until the PS4 noticed (16/12, PS4DM Teste 0.0.1 -> 0.0.2).

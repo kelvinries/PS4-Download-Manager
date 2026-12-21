@@ -20,6 +20,25 @@
 #include <string.h>
 #include <unistd.h>
 
+#if defined(PS4DM_ORBIS) && defined(PS4DM_SYSSVC)
+int32_t sceSystemServiceHideSplashScreen(void);
+#endif
+
+/* 0.16.56: the app has a launch picture (sce_sys/pic1*.png). The system keeps it over the app until the app says
+ * so -- without this, the 0.0.77 test stayed on the picture instead of the app's screen (Kelvin, 20/12). Called once
+ * the app's first picture is on the TV (so the black gap the picture covers is not shown), and by main as a fallback. */
+void screen_hide_splash(const char *why)
+{
+    static int done;
+    if (__atomic_exchange_n(&done, 1, __ATOMIC_SEQ_CST)) return;
+#if defined(PS4DM_ORBIS) && defined(PS4DM_SYSSVC)
+    int r = sceSystemServiceHideSplashScreen();
+    log_line("screen: launch picture taken away %s (0x%x)", why, (unsigned)r);
+#else
+    (void)why;
+#endif
+}
+
 static volatile int g_run;
 static pthread_t g_th;
 static int g_started, g_port;
@@ -328,6 +347,7 @@ static void *screen_thread(void *arg)
     stage("showing the first picture (flip)");
     r = sceVideoOutSubmitFlip(h, cur, 1, 0);
     log_line("screen: first picture sent (0x%x)", (unsigned)r);
+    screen_hide_splash("(the app's screen is on)");
     long long t_first = now_ms(), t_beat = t_first;
     long frames = 1;
     long long t_collect = 0;

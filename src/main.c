@@ -352,6 +352,7 @@ int main(void)
         if (now - last > GAP_MS) log_line("main: the loop stood still for %lld ms (rest mode?)", now - last);
         last = now;
         screen_watch();
+        if (now - clk0 > 12000) screen_hide_splash("(12 s after the start: the screen did not take over)");
         if (!clk_told && time(NULL) - wall0 >= 60) {
             /* the two should match: before 0.16.34 the app's clock was its CPU time and lagged far behind */
             log_line("main: clock check: %lld s by the app's clock, %lld s by the wall clock", (now - clk0) / 1000, (long long)(time(NULL) - wall0));

@@ -4,10 +4,10 @@
 #define PSDM_NAME    "PS4 Download Manager"
 /* Test builds pass their own label and number (make VERSION=... BUILD_NUM=...) */
 #ifndef PSDM_VERSION
-#define PSDM_VERSION "0.16.55"
+#define PSDM_VERSION "0.16.56"
 #endif
 #ifndef PSDM_BUILD
-#define PSDM_BUILD   229
+#define PSDM_BUILD   230
 #endif
 
 /* The update notice (0.16.43, src/update.h): the GitHub repository ("owner/repo") whose releases carry new versions.

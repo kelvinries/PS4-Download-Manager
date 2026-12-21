@@ -241,7 +241,19 @@ static int ends_pkg(const char *name)
 
 /* One `{...}` object for a pkg: path, a human name, title id, version, category, size, free space on
  * its drive. `fallback` is the name to show when the pkg has no readable param.sfo (its file name). */
-static void emit_pkg_obj(jb_t *b, const char *path, const char *fallback)
+/* Free space of the drive a file is on, asked about its folder: the console's sandbox refuses statfs on a file
+ * path (EPERM; user report 13, 20/12: 109 "statfs failed" lines, one per pkg). */
+static long long folder_free(const char *path)
+{
+    char dir[FS_PATH_MAX];
+    snprintf(dir, sizeof(dir), "%s", path);
+    char *sl = strrchr(dir, '/');
+    if (sl && sl != dir) *sl = 0;
+    else snprintf(dir, sizeof(dir), "/");
+    return fs_free_bytes(dir);
+}
+
+static void emit_pkg_obj(jb_t *b, const char *path, const char *fallback, long long free_b)
 {
     char title[128], tid[24], ver[24], cat[16];
     long long sz = 0;
@@ -264,7 +276,7 @@ static void emit_pkg_obj(jb_t *b, const char *path, const char *fallback)
     if (title[0]) pkg_icon_cached(path, sz, icon, sizeof(icon));
     jb_printf(b, ",\"icon\":");
     jb_str(b, icon);
-    jb_printf(b, ",\"size\":%lld,\"free\":%lld}", sz, fs_free_bytes(path));
+    jb_printf(b, ",\"size\":%lld,\"free\":%lld}", sz, free_b);
 }
 
 /* Metadata for a single pkg the user picked by hand ("choose another file"). */
@@ -278,7 +290,7 @@ void pkg_meta_json(const char *path, jb_t *b)
     const char *base = strrchr(path, '/');
     base = base ? base + 1 : path;
     jb_printf(b, "{\"pkg\":");
-    emit_pkg_obj(b, path, base);
+    emit_pkg_obj(b, path, base, folder_free(path));
     jb_printf(b, "}");
 }
 
@@ -296,11 +308,24 @@ void pkg_list_json(jb_t *b)
         int depth;
     };
     struct qitem *q = malloc(sizeof(*q) * PKG_QCAP);
+    /* 0.16.56: folders already queued, by device and inode. A link back to a folder already seen is not walked
+     * again: user report 13 (20/12) listed every pkg twice, once more through WinePS4's
+     * prefix/dosdevices/z: (a link to the whole file system). An inode of 0 (unknown) is never matched. */
+    struct seen_dir { dev_t dev; ino_t ino; };
+    struct seen_dir *seen = calloc(PKG_QCAP, sizeof(*seen));
+    int nseen = 0;
     int count = 0, first = 1, dirs = 0;
     long ops = 0;
     if (q) {
         int head = 0, tail = 0;
         for (int i = 0; i < nr && tail < PKG_QCAP; i++) {
+            struct stat rst;
+            if (seen && stat(roots[i], &rst) == 0 && rst.st_ino != 0 && nseen < PKG_QCAP) {
+                int dup = 0;
+                for (int k = 0; k < nseen && !dup; k++) dup = seen[k].ino == rst.st_ino && seen[k].dev == rst.st_dev;
+                if (dup) continue;
+                seen[nseen].dev = rst.st_dev; seen[nseen].ino = rst.st_ino; nseen++;
+            }
             q[tail].path = strdup(roots[i]);
             q[tail].depth = 0;
             if (q[tail].path) tail++;
@@ -311,6 +336,7 @@ void pkg_list_json(jb_t *b)
             head++;
             dirs++;
             DIR *dp = opendir(dir);
+            long long dir_free = -2; /* asked once per folder, when it has a pkg */
             if (dp) {
                 struct dirent *e;
                 while ((e = readdir(dp)) != NULL && count < PKG_MAX && ops < PKG_MAX_OPS) {
@@ -325,6 +351,13 @@ void pkg_list_json(jb_t *b)
                      * symlink loop. fs_list_json uses stat for the same reason. */
                     if (stat(p, &st) != 0) continue;
                     if (S_ISDIR(st.st_mode)) {
+                        if (!strcmp(e->d_name, "dosdevices")) continue; /* Wine's drive letters: links to drives */
+                        if (seen && st.st_ino != 0) {
+                            int dup = 0;
+                            for (int k = 0; k < nseen && !dup; k++) dup = seen[k].ino == st.st_ino && seen[k].dev == st.st_dev;
+                            if (dup) continue;
+                            if (nseen < PKG_QCAP) { seen[nseen].dev = st.st_dev; seen[nseen].ino = st.st_ino; nseen++; }
+                        }
                         if (depth + 1 <= PKG_MAX_DEPTH && tail < PKG_QCAP) {
                             q[tail].path = strdup(p);
                             q[tail].depth = depth + 1;
@@ -332,7 +365,8 @@ void pkg_list_json(jb_t *b)
                         }
                     } else if (S_ISREG(st.st_mode) && ends_pkg(e->d_name)) {
                         if (!first) jb_printf(b, ",");
-                        emit_pkg_obj(b, p, e->d_name);
+                        if (dir_free == -2) dir_free = fs_free_bytes(dir);
+                        emit_pkg_obj(b, p, e->d_name, dir_free);
                         first = 0;
                         count++;
                     }
@@ -344,6 +378,7 @@ void pkg_list_json(jb_t *b)
         while (head < tail) free(q[head++].path); /* free whatever is still queued */
         free(q);
     }
+    free(seen);
     log_line("pkg: scan done -- %d roots, %d folders, %ld entries, %d pkg(s) found", nr, dirs, ops, count);
     jb_printf(b, "],\"capped\":%s}", count >= PKG_MAX ? "true" : "false");
 }

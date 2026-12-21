@@ -2476,8 +2476,7 @@ static void passive_speeds_locked(void)
     }
 }
 
-/* The running daemon's build, from its heartbeat ("<time> <build>"); 0 for a daemon older than 0.16.23,
- * which wrote only the time. */
+/* The running daemon's build, from its heartbeat ("<time> <build>"); -1 when it cannot be read. */
 static int heartbeat_build(const char *state_dir)
 {
     char path[FS_PATH_MAX + 32];
@@ -2488,7 +2487,11 @@ static int heartbeat_build(const char *state_dir)
     int build = 0;
     int n = sscanf(s, "%lld %d", &t, &build);
     free(s);
-    return n == 2 ? build : 0;
+    /* 0.16.56: a heartbeat read while the daemon rewrites it (every 250 ms) can come half written. That read as
+     * "build 0", and the app took the daemon for an old one to replace (user log, 19/12: "the daemon running is
+     * older (build 0, this app has 229)"). Anything but "<time> <build>" is now "unknown", like no file. (Daemons
+     * before 0.16.23 wrote only the time; none is left in use.) */
+    return n == 2 ? build : -1;
 }
 
 static int state_file_running(const char *name)

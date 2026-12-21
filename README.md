@@ -243,7 +243,7 @@ Depois, instale o `.pkg` ou extraia o compactado pela aba **Arquivos** ou pela a
 - **Tela na TV** com QR code, downloads (tamanho, velocidade e "faltam X min"), extração e rede
   (cabo ou Wi-Fi, com o nome da rede).
 - **Proteção da página** com o código de 4 dígitos da TV (dá para desligar).
-- Página em **português e inglês**.
+- Página, TV e avisos em **português, inglês e turco** (turco por [korayaclan](https://github.com/korayaclan)). Quer o app no seu idioma? Veja a [Issue #10](https://github.com/kelvinries/PS4-Download-Manager/issues/10).
 
 ## Limites conhecidos
 - **Captcha não é contornado** (é de propósito). Use o TorBox, a extensão do PC ou o link final.
@@ -335,7 +335,8 @@ Na página, abra a aba **Log** e toque em **Enviar relatório** (0.16.55 em dian
 aconteceu e toque em **Enviar**. Vão a versão, a firmware, o modelo, o espaço livre e os logs, **já limpos** (dos
 links ficam só o site e o nome do arquivo; IPs de fora da rede de casa, senhas, cookies e chaves são apagados).
 O relatório vai, pelo PS4, a um serviço do desenvolvedor no Cloudflare e fica numa issue de um repositório
-**privado** no GitHub: só o desenvolvedor vê, e nada é enviado sem você tocar em **Enviar**.
+**privado** no GitHub: só o desenvolvedor vê, e nada é enviado sem você tocar em **Enviar**. Quer resposta?
+Deixe seu @ do X ou e-mail no campo opcional de contato (0.16.56 em diante); em branco, fica anônimo.
 [Detalhes no Guia, seção 21](docs/GUIA.md#21-como-pedir-ajuda-mandar-o-log).
 
 Prefere mandar você mesmo? **Copiar log** copia tudo (sem limpar). Os arquivos também ficam no PS4, em

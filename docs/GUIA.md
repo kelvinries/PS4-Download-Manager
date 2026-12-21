@@ -125,8 +125,8 @@ sozinho, sem PC.
 3. Pronto: a página mostra **Novo download**, a lista de **Downloads** e as abas
    **Downloads**, **Arquivos**, **Log** e **Instalar PKG**.
 
-> **Idioma:** a página e a TV seguem o idioma do PS4 (português, ou inglês nos outros idiomas). Para trocar, use a
-> chavinha **PT/EN** da página: a TV muda junto em poucos segundos.
+> **Idioma:** a página e a TV seguem o idioma do PS4 (português, turco, ou inglês nos outros idiomas). Para trocar,
+> use o seletor de idioma da página (**PT/EN/TR**): a TV muda junto em poucos segundos.
 >
 > **Saiu do app no PS4?** A página mostra uma faixa laranja avisando que o app está em segundo plano. Os downloads,
 > a extração e a instalação continuam; abra o app de novo para ver o progresso.
@@ -563,10 +563,17 @@ inicia, e o app pode fechar com erro.
 
 1. Na página do app (no PC ou no celular), abra a aba **Log**.
 2. Toque em **Enviar relatório**.
-3. Escreva numa frase o que aconteceu (opcional, mas ajuda muito) e toque em **Enviar**.
+3. Escreva numa frase o que aconteceu (opcional, mas ajuda muito).
+4. **Quer resposta?** (0.16.56 em diante) Deixe seu **@ do X** ou seu **e-mail** no campo de contato. É opcional:
+   em branco, o relatório continua anônimo. O navegador lembra o contato para a próxima vez (para tirar, apague o
+   campo).
+5. Toque em **Enviar**.
 
 Aparece **"Relatório número N enviado"**. Não precisa de conta no GitHub, nem copiar ou colar nada. Se quiser
 avisar no X ou no WhatsApp, diga só o número do relatório.
+
+> O relatório vai para um lugar privado: **sem o contato, não dá para te responder**, porque você não vê a issue.
+> Deixe o contato se quiser saber o que foi descoberto.
 
 **O que vai no relatório:** a versão do app, a firmware, o modelo (Pro ou Fat/Slim), o espaço livre dos discos e
 os logs do app e do serviço de fundo. Antes de sair do PS4, eles são **limpos**:

@@ -9,4 +9,7 @@ void screen_stop(void);
 /* Main loop, every tick: logs when the TV picture is stuck in one step (0.16.34). */
 void screen_watch(void);
 
+/* Takes the system's launch picture away (once; later calls do nothing). */
+void screen_hide_splash(const char *why);
+
 #endif

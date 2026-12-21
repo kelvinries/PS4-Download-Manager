@@ -604,3 +604,6 @@ PS4 Download Manager criado por **Kelvin Ries** (2026). No X: [@KelvinRies_](htt
 
 Baseado no [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager)
 de [jpemendonca](https://github.com/jpemendonca), sob a licença GPL-3.0, e continua sob a GPL-3.0.
+
+**Colaboradores:** tradução para o turco por [korayaclan](https://github.com/korayaclan)
+([@kryaclan](https://x.com/kryaclan) no X), o primeiro colaborador da comunidade (0.16.56). Muito obrigado!

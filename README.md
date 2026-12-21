@@ -4,7 +4,7 @@ Gerenciador de downloads para **PS4 com GoldHEN**. Você abre uma página no cel
 link e o próprio console baixa o arquivo, com várias conexões ao mesmo tempo. Ele também extrai
 arquivos compactados e instala os PKGs de dentro, sozinho.
 
-Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.54** (veja `src/version.h`).
+Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.57** (veja `src/version.h`).
 
 - **Baixar o app (sempre a versão mais nova):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [página da última versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
@@ -384,5 +384,12 @@ cd ~/PS4-Download-Manager && sh tools/build-ps4.sh                              
 Derivado do [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) de jpemendonca
 (GPL-3.0), modificado e adaptado para PS4 por Kelvin Ries em 2026. Este projeto continua sob a
 **GPL-3.0** (veja `LICENSE`).
+
+### Colaboradores
+- 🇹🇷 **Tradução para o turco:** [korayaclan](https://github.com/korayaclan) ([@kryaclan](https://x.com/kryaclan) no X),
+  o **primeiro colaborador da comunidade** do projeto (0.16.56, [#9](https://github.com/kelvinries/PS4-Download-Manager/pull/9)
+  e [#11](https://github.com/kelvinries/PS4-Download-Manager/pull/11)). Muito obrigado!
+
+Quer colaborar com uma tradução? Veja a [Issue #10](https://github.com/kelvinries/PS4-Download-Manager/issues/10).
 
 Use o app para baixar arquivos que você tem o direito de baixar.

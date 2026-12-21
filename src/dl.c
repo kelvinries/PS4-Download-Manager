@@ -2511,10 +2511,18 @@ static int state_file_running(const char *name)
  * job or an install would be cut. Returns 1 when it sent it. */
 static int maybe_update_daemon(void)
 {
-    static int told;
+    static int told, tried_from = -1;
     if (g_is_daemon || !g_passive) return 0;
     int build = heartbeat_build(g_state_dir);
     if (build < 0 || build >= PSDM_BUILD) return 0;
+    /* 0.16.57: once only per build seen. 0.16.56 shipped an embedded daemon still saying build 229 (not rebuilt), so
+     * the app sent it every minute and GoldHEN showed its payload notice each time (Kelvin, 20/12). If the one just
+     * sent answers with the same old build, the embedded copy is that build: stop and say so. */
+    if (tried_from == build) {
+        if (told != 2) log_line("dl: the daemon in this app also says build %d (not %d): not sending it again", build, PSDM_BUILD);
+        told = 2;
+        return 0;
+    }
     int busy = 0;
     pthread_mutex_lock(&g_lock);
     for (int i = 0; i < MAX_DL && !busy; i++)
@@ -2528,6 +2536,7 @@ static int maybe_update_daemon(void)
     }
     log_line("dl: the daemon running is older (build %d): replacing it with the one in this app (build %d)", build, PSDM_BUILD);
     told = 0;
+    tried_from = build;
     return dl_self_load_daemon(g_state_dir, NULL, 0);
 }
 

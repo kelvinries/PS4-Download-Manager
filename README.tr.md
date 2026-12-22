@@ -46,7 +46,7 @@ gösterilir.
 
 **Bilgisayar ekstraları:**
 - **Tarayıcı eklentisi:** bilgisayarda açtığınız sitelerdeki indirme bağlantılarını PS4'e gönderir.
-  [PS4DM-extensao-1.1.1.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/download/v0.16.54/PS4DM-extensao-1.1.1.zip) ([kurulum: Kılavuz, bölüm 16](docs/GUIA.md#16-extensão-para-o-navegador-do-pc)).
+  [PS4DM-extensao.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM-extensao.zip) ([kurulum: Kılavuz, bölüm 16](docs/GUIA.md#16-extensão-para-o-navegador-do-pc)).
 - **FTP olmadan bilgisayardan PS4'e dosya gönderme** (doğrudan web sayfasından)
   ([Kılavuz, bölüm 15](docs/GUIA.md#15-enviar-arquivos-do-pc-ou-celular)).
 

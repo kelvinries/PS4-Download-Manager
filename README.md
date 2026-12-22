@@ -1,6 +1,6 @@
 # PS4 Download Manager
 
-> 🇹🇷 **[Türkçe (README.tr.md)](README.tr.md)** · 🇧🇷 Português
+> 🌍 🇧🇷 **Português** (original) · 🇹🇷 [Türkçe](README.tr.md)
 
 Gerenciador de downloads para **PS4 com GoldHEN**. Você abre uma página no celular ou no PC, cola um
 link e o próprio console baixa o arquivo, com várias conexões ao mesmo tempo. Ele também extrai

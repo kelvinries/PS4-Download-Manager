@@ -370,7 +370,7 @@ Depois, é só instalar ou extrair pela aba **Arquivos** ou pela aba **Instalar 
 
 Para sites difíceis, você passa pelo site no PC e a extensão entrega o link final ao PS4.
 
-1. Baixe o **[PS4DM-extensao-1.1.1.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/download/v0.16.54/PS4DM-extensao-1.1.1.zip)** (também está na
+1. Baixe o **[PS4DM-extensao.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM-extensao.zip)** (também está na
    [página da versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)) e **descompacte**: vai
    aparecer a pasta `PS4DM-extensao`. Guarde-a num lugar fixo (não apague depois: o navegador usa essa pasta).
 2. Abra a página de extensões do seu navegador e ligue o **Modo do desenvolvedor**:
@@ -491,6 +491,8 @@ Se aparecer **"A atualização do PS4DM falhou. Instale ... pelo Package Install
 ---
 
 ## 19. Problemas comuns
+
+> Todas as mensagens de erro e os códigos (403, 404, 0x…) explicados: **[docs/ERROS.md](ERROS.md)**.
 
 | O que aparece | O que fazer |
 |---|---|

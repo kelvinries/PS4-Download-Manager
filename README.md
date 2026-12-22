@@ -44,7 +44,7 @@ dígitos**.
 
 **Extras do PC:**
 - **Extensão do navegador:** manda para o PS4 os links dos sites que você abre no PC. Baixe o
-  [PS4DM-extensao-1.1.1.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/download/v0.16.54/PS4DM-extensao-1.1.1.zip) ([como instalar: Guia, seção 16](docs/GUIA.md#16-extensão-para-o-navegador-do-pc)).
+  [PS4DM-extensao.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM-extensao.zip) ([como instalar: Guia, seção 16](docs/GUIA.md#16-extensão-para-o-navegador-do-pc)).
 - **Enviar arquivos do PC para o PS4** pela própria página, sem FTP
   ([Guia, seção 15](docs/GUIA.md#15-enviar-arquivos-do-pc-ou-celular)).
 
@@ -331,6 +331,9 @@ Sim, depois de cada vez que o PS4 é ligado ou reiniciado, e **antes** de abrir 
 inicia, e o app pode fechar com erro.
 
 ## Problemas? Envie um relatório
+Apareceu uma mensagem de erro ou um número (como **403** ou **404**)? Veja primeiro
+**[Mensagens de erro: o que querem dizer e o que fazer](docs/ERROS.md)**.
+
 Na página, abra a aba **Log** e toque em **Enviar relatório** (0.16.55 em diante): escreva numa frase o que
 aconteceu e toque em **Enviar**. Vão a versão, a firmware, o modelo, o espaço livre e os logs, **já limpos** (dos
 links ficam só o site e o nome do arquivo; IPs de fora da rede de casa, senhas, cookies e chaves são apagados).

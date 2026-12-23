@@ -109,13 +109,16 @@ static int free_for(const char *dir, long long need)
     return 0;
 }
 
-/* Extracting without a new folder: nothing in the target may have the name of what is at path's top.
+/* Extracting without a new folder: a folder at path's top may not have the name of something in the target.
+ * Said when the folder's first entry comes, before it is unpacked. A loose file (0.0.104) is no reason to stop:
+ * move_out() gives it a free name -- a 1 KB "nfo.txt" left from another archive threw 19 GB away at the very end.
  * last keeps the one looked at, as entries come in order. */
-static int top_is_free(const char *tmp, const char *path, char *last)
+static int top_is_free(const char *tmp, const char *path, int dir, char *last)
 {
     char top[256], there[OUT_MAX], msg[192];
     struct stat st;
     const char *p = path + strlen(tmp) + 1;
+    if (!dir && !strchr(p, '/')) return 1;
     snprintf(top, sizeof(top), "%.*s", (int)strcspn(p, "/"), p);
     if (!strcmp(top, last)) return 1;
     strcpy(last, top);
@@ -126,10 +129,21 @@ static int top_is_free(const char *tmp, const char *path, char *last)
     return 0;
 }
 
-/* Moves what is in tmp to the target: all of it, or nothing */
+/* A package at the top that got another name on the way out: the history and auto.c look for the new one */
+static void pkg_renamed(const char *was, const char *now)
+{
+    for (int i = 0; i < g_npkg; i++)
+        if (!strcmp(g_pkg[i], was)) {
+            snprintf(g_pkg[i], EXHIST_NAME, "%s", now);
+            return;
+        }
+}
+
+/* Moves what is in tmp to the target: all of it, or nothing. Nothing there is replaced: a file whose name is
+ * taken becomes "name (1).ext", a folder whose name is taken stops it. */
 static __attribute__((noinline)) int move_out(const char *tmp)
 {
-    char (*name)[256] = NULL, from[OUT_MAX], to[OUT_MAX];
+    char (*name)[256] = NULL, (*put)[256] = NULL, from[OUT_MAX], to[OUT_MAX];
     int n = 0, moved = 0, ok = 1;
     struct stat st;
     struct dirent *e;
@@ -141,28 +155,39 @@ static __attribute__((noinline)) int move_out(const char *tmp)
         if (!ok) break;
         name = p;
         snprintf(name[n++], sizeof(*name), "%.255s", e->d_name);
+        snprintf(from, sizeof(from), "%s/%s", tmp, e->d_name);
         snprintf(to, sizeof(to), "%s/%s", g_req.to, e->d_name);
-        if (lstat(to, &st) == 0) {
+        if (lstat(to, &st) == 0 && (lstat(from, &st) != 0 || !S_ISREG(st.st_mode))) {
             fs_job_error("exists", e->d_name);
             ok = 0;
         }
     }
     if (d) closedir(d);
     else ok = 0;
+    if (ok && n && !(put = malloc(sizeof(*put) * (size_t)n))) ok = 0;
     for (; ok && moved < n; moved++) {
         snprintf(from, sizeof(from), "%s/%s", tmp, name[moved]);
-        snprintf(to, sizeof(to), "%s/%s", g_req.to, name[moved]);
-        if (rename(from, to) != 0) {
+        fs_free_name(g_req.to, name[moved], to, sizeof(to));
+        const char *got = to + strlen(g_req.to) + 1;
+        /* still taken after every number, or too long with one: rename() would replace, so stop */
+        if (lstat(to, &st) == 0 || strlen(got) >= sizeof(*put) || rename(from, to) != 0) {
             ok = 0;
             break;
         }
+        snprintf(put[moved], sizeof(*put), "%s", got);
     }
     while (!ok && moved-- > 0) {
         snprintf(from, sizeof(from), "%s/%s", tmp, name[moved]);
-        snprintf(to, sizeof(to), "%s/%s", g_req.to, name[moved]);
+        snprintf(to, sizeof(to), "%s/%s", g_req.to, put[moved]);
         rename(to, from);
     }
+    for (int i = 0; ok && i < n; i++)
+        if (strcmp(name[i], put[i])) {
+            log_line("extract: %s was already there: saved as %s", name[i], put[i]);
+            pkg_renamed(name[i], put[i]);
+        }
     free(name);
+    free(put);
     if (!ok) fs_job_error("write", "the files were extracted but could not be moved into the folder");
     fs_remove_tree(tmp);
     return ok;
@@ -273,7 +298,7 @@ static __attribute__((noinline)) int run(arcx_t *z, const char *tmp)
             return 0;
         }
         if (where < 0) continue;
-        if (!g_req.subfolder && !top_is_free(tmp, path, top)) return 0;
+        if (!g_req.subfolder && !top_is_free(tmp, path, e.dir, top)) return 0;
         if (e.dir) {
             if (!make_dirs(tmp, path, 1)) {
                 fs_job_error("write", "cannot create a folder on the drive");
@@ -421,6 +446,16 @@ out:
     arcx_close(z);
     wipe_password();
     return ok;
+}
+
+int extract_last_made_folder(void)
+{
+    return g_req.subfolder;
+}
+
+const char *extract_last_pkg(int i)
+{
+    return i >= 0 && i < g_npkg ? g_pkg[i] : NULL;
 }
 
 static void (*g_done_hook)(int ok, const char *archive, const char *out);

@@ -21,7 +21,7 @@ $(warning OpenSSL not found: this build will have no HTTPS. Run: sudo apt instal
 LIBS   := -lpthread
 endif
 
-CORE := src/util.c src/log.c src/json.c src/ui_text.c src/errtr.c src/http.c src/probe.c src/dns.c src/compat.c src/zipx.c src/crypt.c src/x509.c src/tls.c src/qr.c src/ui.c src/inflate.c src/lzma.c src/vfile.c src/readahead.c src/arc_tar.c src/arc_7z.c src/arc_rar.c src/arcx.c src/extract.c src/fs.c src/history.c src/exhistory.c src/settings.c src/resolve.c src/torbox.c src/dl.c src/pkg.c src/auto.c src/stubs.c
+CORE := src/util.c src/log.c src/json.c src/ui_text.c src/errtr.c src/http.c src/probe.c src/dns.c src/compat.c src/zipx.c src/crypt.c src/x509.c src/tls.c src/qr.c src/ui.c src/inflate.c src/lzma.c src/vfile.c src/readahead.c src/arc_tar.c src/arc_7z.c src/arc_rar.c src/arcx.c src/extract.c src/fs.c src/history.c src/exhistory.c src/settings.c src/resolve.c src/torbox.c src/dl.c src/pkg.c src/pkgdel.c src/auto.c src/stubs.c
 APP  := $(CORE) src/screen.c src/tvpad.c src/update.c src/web.c src/main.c
 
 .PHONY: all test test-x509 test-auth test-torrent test-https test-zip test-arc clean
@@ -63,6 +63,8 @@ test: $(GEN)/web_index.h $(GEN)/certs_pem.h
 	./$(BUILD)/test_auto
 	$(CC) $(CFLAGS) src/util.c src/log.c src/json.c src/fs.c src/settings.c src/history.c src/exhistory.c tests/test_settings.c $(LIBS) -o $(BUILD)/test_settings
 	./$(BUILD)/test_settings
+	$(CC) $(CFLAGS) src/util.c src/log.c src/json.c src/fs.c src/pkgdel.c tests/test_pkgdel.c $(LIBS) -o $(BUILD)/test_pkgdel
+	./$(BUILD)/test_pkgdel
 	$(CC) $(CFLAGS) src/crypt.c tests/test_gcm.c -o $(BUILD)/test_gcm
 	./$(BUILD)/test_gcm
 	python3 tools/check_i18n.py

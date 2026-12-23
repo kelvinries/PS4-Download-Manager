@@ -38,7 +38,7 @@ SRCS := main.c \
     $(SRC)/tls.c $(SRC)/x509.c $(SRC)/dns.c $(SRC)/compat.c \
     $(SRC)/extract.c $(SRC)/exhistory.c $(SRC)/arcx.c $(SRC)/arc_rar.c $(SRC)/arc_7z.c \
     $(SRC)/arc_tar.c $(SRC)/zipx.c $(SRC)/inflate.c $(SRC)/lzma.c $(SRC)/vfile.c $(SRC)/readahead.c \
-    $(SRC)/pkg_probe.c $(SRC)/auto.c $(SRC)/pkg.c
+    $(SRC)/pkg_probe.c $(SRC)/auto.c $(SRC)/pkg.c $(SRC)/pkgdel.c
 
 CFLAGS := -Wall -std=gnu11 -O2 -DPS4DM_ORBIS -DPS4DM_DAEMON -DPS4DM_NEED_GETENTROPY_SHIM -DPS4DM_OWN_TLS -DSSL_POOL=4194304 -DHTTP_POOL=4194304 \
     -I$(SRC) -I$(GEN)

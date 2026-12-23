@@ -3,7 +3,7 @@
 Guia passo a passo, do zero ao primeiro download, e depois cada recurso do app. Os nomes de botões
 estão **em negrito**, exatamente como aparecem na página em português.
 
-> Versão do app neste guia: **0.16.54**.
+> Versão do app neste guia: **0.16.58**.
 
 ---
 
@@ -59,7 +59,7 @@ aberto: ela fica dentro do app, então com ele fechado não abre. Abra o app de 
 - [ ] **PS4 com GoldHEN.** Testado e funcionando na 9.00, no PS4 Pro 13.04, no PS4 Slim 14.02 e no PS4 Pro 14.04.
       Outras versões com GoldHEN devem funcionar, mas ainda não foram confirmadas.
 - [ ] **Celular ou PC na mesma rede Wi‑Fi/cabo** do PS4.
-- [ ] **O arquivo do app:** `PS4DM-0.16.54.pkg`.
+- [ ] **O arquivo do app:** `PS4DM-0.16.58.pkg`.
 - [ ] Um jeito de levar o pkg ao PS4: **pendrive** (formatado em exFAT ou FAT32) **ou** FTP pelo
       GoldHEN.
 - [ ] *(Opcional)* **Conta no TorBox**, um serviço pago que baixa por você de sites difíceis ou lentos.
@@ -85,11 +85,11 @@ sozinho, sem PC.
 ## 4. Instalar o app
 
 ### Pelo pendrive
-1. No PC, copie o `PS4DM-0.16.54.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
+1. No PC, copie o `PS4DM-0.16.58.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
 2. Ligue o pendrive no PS4.
 3. Abra **Configurações → Debug Settings → Game → Package Installer** (ou o instalador de pacotes do
    GoldHEN).
-4. Escolha o `PS4DM-0.16.54.pkg` e confirme.
+4. Escolha o `PS4DM-0.16.58.pkg` e confirme.
 5. Espere terminar. O ícone **PS4 Download Manager** aparece na tela inicial.
 
 ### Por FTP (sem pendrive)
@@ -104,7 +104,8 @@ sozinho, sem PC.
 
 1. **Ative o GoldHEN** antes de abrir o app.
 2. Abra o **PS4 Download Manager**.
-3. Na primeira abertura depois de ligar o console, o app **liga o serviço de fundo sozinho**. Isso leva
+3. O app abre com uma **animação de 3 segundos**, com som, no idioma do app (0.16.58 em diante). Na primeira abertura
+   depois de ligar o console, ele **liga o serviço de fundo sozinho**. Isso leva
    uns 3 segundos.
 4. A TV mostra:
    - um **QR code**;
@@ -264,7 +265,8 @@ tenta, nesta ordem:
 
 1. **Resolver sozinho:** em sites conhecidos (Mega, Google Drive, MediaFire, FileKeeper, 1fichier,
    Dropbox, GitHub, sites com "Free Download"/"Premium Download"), o app faz os cliques por você e baixa.
-2. **TorBox:** se você tem conta, a troca automática manda o download para o TorBox (seção 12).
+2. **TorBox (opcional):** quando o TorBox aceita aquele site, a caixa do link e o cartão do download **sugerem** usar o
+   TorBox. Com conta, é só marcar **Usar o TorBox** ou tocar em **Baixar pelo TorBox** no cartão (seção 12).
 3. **Você ajuda.** Quando nada disso resolve, o cartão diz *"Este link abre uma página, não o arquivo"*
    e há duas saídas:
 
@@ -293,12 +295,14 @@ rápido (15–19 MB/s nos nossos testes). Ele aceita centenas de sites, além de
 - **Magnet:** cole o link magnet na caixa e toque em **Baixar**. Magnet sempre passa pelo TorBox.
 - **Arquivo .torrent:** escolha o arquivo no card do TorBox.
 - **Qualquer link:** marque **Usar o TorBox** embaixo da caixa do link. Quando o TorBox aceita aquele
-  site, a caixa **já vem marcada** (*"O TorBox consegue baixar deste site: marcado para você"*).
+  site, aparece a dica *"💡 O TorBox aceita este site"*. A caixa **não é marcada sozinha** (0.16.58 em diante):
+  você escolhe.
 - **Vários arquivos num torrent:** aparece **Quais arquivos você quer?**; marque e toque em
   **Baixar os marcados**.
 
 ### Troca automática
-Em **Opções**, a chave **Trocar sozinho para o TorBox** vem ligada. Com ela, se um download:
+Em **Opções**, a chave **Trocar sozinho para o TorBox** vem **desligada** (0.16.58 em diante; quem tinha ligado
+antes precisa ligar de novo). Ligada, se um download:
 - abrir uma página (captcha, espera, bloqueio), **ou**
 - baixar a menos de **1 MB/s** por 90 segundos, com muito pela frente,
 
@@ -332,13 +336,13 @@ move os itens para uma pasta oculta no mesmo disco (`.ps4dm-trash`), e eles some
 
 1. Abra a aba **Instalar PKG**.
 2. O app procura os `.pkg` no PS4 e nos discos externos e mostra **o ícone do jogo**, o nome, o tipo
-   (**jogo**, **atualização**, **conteúdo**, **homebrew**), a versão e o tamanho.
+   (**jogo**, **atualização**, **DLC**, **homebrew**, com uma cor para cada), a versão e o tamanho.
 3. Toque em **Instalar** e confirme. Funciona com o PKG no armazenamento do PS4 (`/data/...`) e também no
    SSD/HD externo, direto de lá, sem cópia. O jogo é instalado no armazenamento do PS4; a página mostra o
-   espaço livre dele. O progresso aparece na página e na TV.
+   espaço livre dele. O progresso, com o tempo que falta, aparece na página e na TV.
 4. **Vários de uma vez (jogo + update + DLCs):** na aba **Arquivos**, entre na pasta, marque todos os `.pkg` e
-   toque em **Instalar**. Eles entram numa fila e instalam um depois do outro, do maior para o menor (o jogo antes
-   das DLCs). A página mostra "(mais N na fila)".
+   toque em **Instalar**. Eles entram numa fila e instalam um depois do outro, na ordem certa: primeiro o jogo,
+   depois os updates (do mais antigo para o mais novo), por último as DLCs. A página mostra "(mais N na fila)".
    - **Se o PS4 recusar:**
      - "provavelmente já está instalado": é isso mesmo, já estava lá;
      - "a DLC não entrou": instale o jogo antes e depois a DLC de novo;
@@ -347,7 +351,10 @@ move os itens para uma pasta oculta no mesmo disco (`.ps4dm-trash`), e eles some
 5. **Renomear pelo nome do jogo:** troca um nome como `[SPSX]-Nine.Parchments-CUSA05984-...pkg` por
    `Nine Parchments [CUSA05984] v1.00.pkg`, mais fácil de achar no Package Installer. Só aparece quando
    o nome do arquivo é diferente do nome do jogo.
-6. Depois de instalado, você pode usar **Excluir PKG** para liberar espaço. O jogo continua instalado.
+6. **Apagar o PKG depois de instalar** (0.16.58 em diante): ligue esta chave na janela **Instalar** para liberar o
+   espaço do arquivo. Ela sempre abre desligada. O app só apaga depois de conferir a cópia instalada (o tamanho e
+   vários trechos do arquivo); se algo não bater, ou se a instalação falhar, o PKG fica. Apaga **de vez**, sem lixeira.
+7. Se deixou a chave desligada, você pode usar **Excluir PKG** para liberar espaço. O jogo continua instalado.
 
 > **Não instale por aqui o pkg do próprio PS4 Download Manager.** Para atualizar o app, veja a seção 18.
 
@@ -506,7 +513,7 @@ Se aparecer **"A atualização do PS4DM falhou. Instale ... pelo Package Install
 | **🔒 Este arquivo tem senha.** | Seção 10. |
 | Falhou com "HTTP 403" | O site bloqueou o download direto. Tente pelo TorBox, pela extensão do PC ou colando o link final. |
 | Falhou com "HTTP 404" ou "410" | O link expirou ou o arquivo foi apagado. Pegue um link novo e use **Novo link**. |
-| Muito lento (menos de 1 MB/s) | Alguns sites limitam a velocidade grátis (MediaFire, 1fichier). Com TorBox, a troca automática resolve. |
+| Muito lento (menos de 1 MB/s) | Alguns sites limitam a velocidade grátis (MediaFire, 1fichier). Com TorBox, use **Baixar pelo TorBox** ou ligue a troca automática em Opções. |
 | **Senha errada. Tente de novo.** (na extração) | A senha do compactado é diferente da senha do site. Confira com quem publicou. |
 | Extraiu mas não instalou nada | Não havia PKG de PS4 dentro (por exemplo, versão de PC). |
 | *"…the files were extracted but the folder could not be renamed"* | Os arquivos estão completos numa pasta terminada em `.extracting`, dentro da pasta de destino da extração. Renomeie essa pasta pelo gerenciador (tire o `.extracting`). |

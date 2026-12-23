@@ -353,6 +353,7 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
             return;
         }
         if (!json_str(body, "url", url, sizeof(url)) || !json_str(body, "dir", dir, sizeof(dir))) {
+            log_line("web: download refused: the link or the folder is missing");
             respond_result(fd, 0, "url and dir are required");
             return;
         }
@@ -378,6 +379,10 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
             else if (r == 1 && real > 0) id = real;
         }
         if (!id) {
+            /* 0.16.58: the reason in the log too, not only on the page (or in the extension) that asked */
+            char where[300];
+            http_url_for_log(url, where, sizeof(where));
+            log_line("web: download refused (%s, to %s): %s", where, dir, err[0] ? err : "unknown error");
             jb_t b;
             jb_init(&b);
             jb_printf(&b, "{\"ok\":false,\"error\":");
@@ -599,7 +604,7 @@ static void api_fs(int fd, const char *method, const char *rest, const char *que
         } else if (strncmp(path, "/data/", 6) && strncmp(path, "/user/data/", 11) && !external_pkg_path(path)) {
             respond_result(fd, 0, "a PKG is installed from /data or from a USB/external drive (/mnt/usbN, /mnt/extN)");
         } else if (dl_is_passive()) {
-            if (!dl_relay_install(path, err, sizeof(err)))
+            if (!dl_relay_install(path, json_bool(body, "delete", 0), err, sizeof(err)))
                 respond_result(fd, 0, err);
             else {
                 jb_printf(&b, "{\"ok\":true,\"daemon\":true}");
@@ -997,6 +1002,15 @@ static int handle(int fd)
     if (settings_guard_on() && !strncmp(target, "/api/", 5)) {
         char given[200] = "";
         if (!password_given(head, given, sizeof(given)) || !settings_code_ok(given)) {
+            /* 0.16.58: said in the log (not the code itself), at most every 30 s: the PC extension keeps the code of
+             * an earlier start, and its add was refused without a trace (22/12, 00:43) */
+            static long long said_at;
+            long long now = now_ms();
+            if (strcmp(method, "GET") != 0 && now - said_at > 30000) {
+                said_at = now;
+                log_line("web: %s %s refused: %s TV code (it changes at each start of the app: the PC extension needs the new one)",
+                         method, target, given[0] ? "wrong" : "no");
+            }
             respond(fd, 401, "text/plain", NULL, "password needed", 15);
             memset(given, 0, sizeof(given));
             free(body);
@@ -1130,7 +1144,7 @@ static int handle(int fd)
         int ok = json_get(body, "limit") != NULL;
         if (ok) settings_set_limit(json_num(body, "limit", 0));
         if (json_get(body, "parallel") || json_get(body, "sched_on") || json_get(body, "sched_from") || json_get(body, "sched_to") ||
-            json_get(body, "tz") || json_get(body, "trash") || json_get(body, "tb_fallback") || json_get(body, "conns")) {
+            json_get(body, "tz") || json_get(body, "trash") || json_get(body, "tb_auto") || json_get(body, "conns")) {
             settings_apply(body);
             ok = 1;
         }

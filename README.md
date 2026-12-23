@@ -6,7 +6,7 @@ Gerenciador de downloads para **PS4 com GoldHEN**. Você abre uma página no cel
 link e o próprio console baixa o arquivo, com várias conexões ao mesmo tempo. Ele também extrai
 arquivos compactados e instala os PKGs de dentro, sozinho.
 
-Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.57** (veja `src/version.h`).
+Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.58** (veja `src/version.h`).
 
 - **Baixar o app (sempre a versão mais nova):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [página da última versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
@@ -201,8 +201,9 @@ manda o link para o PS4) ou cole o link final que o navegador mostrou.
 
 ### TorBox
 - Salve a chave da API (torbox.app → *Settings* → *API key*) no card do TorBox.
-- Embaixo do link aparece **Usar o TorBox**. Quando o TorBox aceita aquele site, a caixa já vem marcada.
-- **Troca automática** (em *Opções*, ligada por padrão): se um link abrir uma página, ou baixar a menos
+- Embaixo do link aparece **Usar o TorBox**. Quando o TorBox aceita aquele site, aparece uma dica (a caixa não é
+  marcada sozinha: você escolhe).
+- **Troca automática** (em *Opções*, desligada de fábrica desde a 0.16.58): se um link abrir uma página, ou baixar a menos
   de 1 MB/s com muito pela frente, o download vai sozinho para o TorBox, se ele aceitar o site. Sem
   chave salva, nada muda.
 

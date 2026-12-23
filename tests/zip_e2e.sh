@@ -75,6 +75,23 @@ mkdir "$H/direto"; api "{\"path\":\"$H/stored.zip\",\"to\":\"$H/direto\",\"subfo
 R=$(job); ok "${R%% *}" "done" "straight into a folder"
 api "{\"path\":\"$H/stored.zip\",\"to\":\"$H/direto\",\"subfolder\":false}" >/dev/null
 R=$(job); case "$R" in failed\ exists*) echo "  existing names not replaced: OK" ;; *) echo "  should refuse: FAIL ($R)"; FAIL=1 ;; esac
+# a loose file whose name is taken gets a free name, the old one stays; a taken folder stops it and leaves nothing
+mkdir "$H/solto"; echo antigo > "$H/solto/nfo.txt"; echo antigo > "$H/solto/jogo.pkg"
+python3 -I - "$H" <<'PY'
+import sys, zipfile
+h = sys.argv[1]
+with zipfile.ZipFile(h + "/solto.zip", "w") as z:
+    z.writestr("dentro/a.txt", "a"); z.writestr("nfo.txt", "novo"); z.writestr("nfo (1).txt", "um"); z.writestr("jogo.pkg", "pkgnovo")
+PY
+api "{\"path\":\"$H/solto.zip\",\"to\":\"$H/solto\",\"subfolder\":false}" >/dev/null
+R=$(job); ok "${R%% *}" "done" "loose names taken: goes on"
+ok "$(cat "$H/solto/nfo.txt" "$H/solto/jogo.pkg" | tr '\n' ' ')" "antigo antigo " "the old files are untouched"
+ok "$(cat "$H/solto/jogo (1).pkg")" "pkgnovo" "the new one is beside it"
+ok "$(cat "$H/solto"/nfo\ *.txt | tr -d '\n' | fold -w1 | sort | tr -d '\n')" "$(printf novoum | fold -w1 | sort | tr -d '\n')" "both new texts were kept"
+ok "$(ls "$H/solto" | wc -l | tr -d ' ')" "6" "nothing lost, nothing left over"
+api "{\"path\":\"$H/solto.zip\",\"to\":\"$H/solto\",\"subfolder\":false}" >/dev/null
+R=$(job); ok "$R" "failed exists dentro" "a taken folder still stops it"
+ok "$(ls "$H/solto" | wc -l | tr -d ' ')" "6" "and leaves nothing behind"
 # delete after
 cp "$T/fast.zip" "$H/apagar.zip"; api "{\"path\":\"$H/apagar.zip\",\"to\":\"$H\",\"subfolder\":true,\"delete\":true}" >/dev/null
 R=$(job); ok "${R%% *}" "done" "delete after"; [ -e "$H/apagar.zip" ] && { echo "  the zip was not deleted: FAIL"; FAIL=1; } || echo "  zip deleted: OK"

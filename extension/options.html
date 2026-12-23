@@ -5,7 +5,7 @@
 <title>PS4 Download Manager</title>
 <link rel="stylesheet" href="style.css">
 <div class="page">
-  <div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div><h1>PS4 Download Manager <span class="ver" id="ver"></span></h1></div>
+  <div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 512 512"><rect x="232" y="92" width="48" height="170" rx="12" fill="#fff"/><path d="M118 250h276L256 392z" fill="#fff"/><rect x="108" y="420" width="296" height="32" rx="16" fill="#fff"/></svg></div><h1>PS4 Download Manager <span class="ver" id="ver"></span></h1></div>
   <div class="card">
     <h2 id="t-conf"></h2>
     <p class="intro" id="intro"></p>
@@ -14,7 +14,23 @@
       <div><label id="l-code" for="code"></label><input id="code" inputmode="numeric" maxlength="8" placeholder="1234"><small id="h-code"></small></div>
       <div><label id="l-conns" for="conns"></label><input id="conns" type="number" min="0" max="32" placeholder="0"><small id="h-conns"></small></div>
     </div>
-    <label id="l-dir" for="dir"></label><input id="dir" placeholder="/data/Homebrew"><small id="h-dir"></small>
+    <label id="l-dir" for="dir"></label>
+    <div class="dirrow"><input id="dir" placeholder="/data/Homebrew"><button class="btn" id="pick" type="button"></button></div>
+    <small id="h-dir"></small>
+    <div class="picker" id="picker" hidden>
+      <div class="pk-head"><button class="btn sm" id="pk-up" type="button">&larr;</button><span class="pk-path" id="pk-path"></span></div>
+      <div class="pk-list" id="pk-list"></div>
+      <div class="pk-foot"><button class="btn primary sm" id="pk-use" type="button"></button><button class="btn sm" id="pk-close" type="button"></button></div>
+      <div class="status" id="pk-msg"></div>
+    </div>
+    <div class="after">
+      <h3 id="t-after"></h3>
+      <label class="check"><input type="checkbox" id="after"><span id="l-after"></span></label>
+      <div class="sub" id="after-sub" hidden>
+        <label class="check"><input type="checkbox" id="after-del"><span id="l-after-del"></span></label>
+        <label id="l-after-pw" for="after-pw" style="margin-top:12px"></label><input id="after-pw" type="password" autocomplete="off" spellcheck="false" maxlength="255"><small id="h-after-pw"></small>
+      </div>
+    </div>
     <div class="actions"><button class="btn primary" id="save"></button><div class="status" id="msg"></div></div>
   </div>
   <p class="foot">Kelvin Ries · <a href="https://github.com/kelvinries/PS4-Download-Manager" target="_blank" rel="noopener">GitHub</a></p>

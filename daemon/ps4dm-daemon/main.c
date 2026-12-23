@@ -153,6 +153,7 @@ int main(void)
     /* 0.15.80: "download, extract, install" -- never this app's own title id (installing over the running
      * app broke it, daemon/README.md item 11) */
     auto_init(pkg_install_apply_json, pkg_install_busy, "BREW00084");
+    auto_set_state_dir(STATE_DIR);
     dl_set_done_handler(auto_on_download);
     extract_set_done_hook(auto_on_extracted);
     pkg_install_init(STATE_DIR);

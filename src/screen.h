@@ -5,6 +5,9 @@
  * video library; without it, or after a start that did not finish, nothing is drawn. On a PC, set
  * PS4DM_SCREEN_DUMP to a file name to get the picture as a PPM, for looking at the layout. */
 void screen_start(const char *state_dir, int port);
+#ifdef PS4DM_INTRO
+void screen_intro_start(const char *state_dir); /* the intro plays while the app starts */
+#endif
 void screen_stop(void);
 /* Main loop, every tick: logs when the TV picture is stuck in one step (0.16.34). */
 void screen_watch(void);

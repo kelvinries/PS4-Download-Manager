@@ -30,6 +30,12 @@ typedef struct {
     int job_present, job_state; /* state: 0 running, 1 done, 2 failed, 3 cancelled */
     char job_op[16], job_cur[128];
     long long job_done, job_total, job_eta; /* job_eta: seconds left, -1 when not known */
+    /* 0.16.59: the PKG the PS4 is installing (the daemon's install.json): state 0 installing, 1 done, 2 failed; queued =
+     * how many more wait their turn */
+    int inst_present, inst_state, inst_pct, inst_queued;
+    unsigned inst_err;
+    long long inst_eta; /* seconds left, -1 not known */
+    char inst_name[128];
     long long uptime_s;
     char pin[8];   /* the page code on the TV; "" when the page is open to all */
     int protected_page;

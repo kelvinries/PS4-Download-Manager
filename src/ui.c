@@ -176,13 +176,24 @@ static void fmt_time(long long s, char *o, size_t n, int pt)
     else snprintf(o, n, pt ? "%lld s" : "%lld s", s);
 }
 
+/* 0.0.106: the install errors we know, in a few words after the code (the page says more) */
+static const char *inst_why(unsigned e, int lang)
+{
+    if (e == 0x80F00612u)
+        return lang == 1 ? "  ·  não combina com o jogo instalado" : lang == 2 ? "  ·  kurulu oyunla uyuşmuyor" : "  ·  does not match the installed game";
+    if (e == 0x80990015u || e == 0x80990088u)
+        return lang == 1 ? "  ·  já deve estar instalado" : lang == 2 ? "  ·  zaten kurulu olabilir" : "  ·  probably installed already";
+    if (e == 0xD1C0000Eu) return lang == 1 ? "  ·  a DLC precisa do jogo antes" : lang == 2 ? "  ·  önce oyunu kurun" : "  ·  the DLC needs the game first";
+    return "";
+}
+
 /* ---- strings */
 typedef struct {
     const char *pt, *en, *tr;
 } str_t;
 
 enum { S_TITLE, S_OPEN, S_SCAN, S_STEP1, S_STEP2, S_STEP3, S_NET, S_ONLINE, S_OFFLINE, S_NOIP, S_ACTIVE, S_SPEED, S_DOWNLOADS, S_NONE, S_NONE2,
-       S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_LOCKED, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD,
+       S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_INSTALLING, S_INSTALLED, S_INST_QUEUE, S_PW_WAIT, S_PW_HOW, S_PW_MORE, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_LOCKED, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD,
        S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT, S_U_SCROLL, S_U_FALLBACK,
        S_DM_NO_IP, S_DM_NO_GOLDHEN, S_DM_SEND, S_DM_NOT_STARTED, S_DM_STOPPED, S_DM_LATE, S_DM_NO_ELF };
 static const str_t T[] = {
@@ -222,6 +233,12 @@ static const str_t T[] = {
     [S_JOBDONE] = { "Concluído", "Finished", "Tamamlandı" },
     [S_JOBFAIL] = { "Falhou", "Failed", "Başarısız" },
     [S_JOBCANCEL] = { "Cancelado", "Cancelled", "İptal edildi" },
+    [S_INSTALLING] = { "Instalando", "Installing", "Kuruluyor" },
+    [S_INSTALLED] = { "Instalado", "Installed", "Kuruldu" },
+    [S_INST_QUEUE] = { "mais %d na fila", "%d more waiting", "sırada %d tane daha" },
+    [S_PW_WAIT] = { "Precisa de senha", "Needs its password", "Şifre gerekiyor" },
+    [S_PW_HOW] = { "Extraia em Arquivos com a senha: o resto instala sozinho", "Extract it in Files with its password: the rest installs by itself", "Dosyalar'da şifresiyle çıkarın: gerisi kendiliğinden kurulur" },
+    [S_PW_MORE] = { "mais %d esperando senha", "%d more waiting for a password", "şifre bekleyen %d tane daha" },
     [S_ADDR] = { "Endereço", "Address", "Adres" },
     [S_PORT] = { "Porta", "Port", "Port" },
     [S_STATUS] = { "Estado", "Status", "Durum" },
@@ -718,7 +735,7 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
         text_right(c, RX + RW - 36, TOP + 28, buf, 1, C_DIM);
     }
     int y = TOP + 86, rows = s->n_dl;
-    int room = s->job_present ? 4 : 5;
+    int room = 5 - (s->job_present ? 1 : 0) - (s->inst_present ? 1 : 0);
     if (rows > room) rows = room;
     if (s->n_dl == 0) {
         text(c, RX + 36, TOP + 250, TX(s, S_NONE), 2, C_TEXT, RW - 72);
@@ -796,6 +813,43 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
         snprintf(buf, sizeof(buf), TX(s, S_MORE), s->total_dl - rows);
         text(c, RX + 36, TOP + 86 + rows * 118 - 6, buf, 1, C_DIM, 0);
     }
+    if (s->inst_present && s->inst_state == 3) { /* 0.0.103: an archive waits for its password (no install running) */
+        int iy = TOP + 730 - 118 * (s->job_present ? 2 : 1);
+        rect(c, RX + 36, iy - 18, RW - 72, 2, C_EDGE);
+        snprintf(buf, sizeof(buf), "%s  %s", TX(s, S_PW_WAIT), s->inst_name);
+        text(c, RX + 36, iy, buf, 1, C_AMBER, RW - 72);
+        bar(c, RX + 36, iy + 46, RW - 72, 16, 1.0, C_AMBER, C_AMBER);
+        int k = snprintf(buf, sizeof(buf), "%s", TX(s, S_PW_HOW));
+        if (s->inst_queued > 0 && k > 0 && k < (int)sizeof(buf)) {
+            snprintf(buf + k, sizeof(buf) - (size_t)k, "  ·  ");
+            k = (int)strlen(buf);
+            snprintf(buf + k, sizeof(buf) - (size_t)k, TX(s, S_PW_MORE), s->inst_queued);
+        }
+        text(c, RX + 36, iy + 72, buf, 1, C_DIM, RW - 72);
+    } else if (s->inst_present) { /* 0.16.59: the PKG being installed, over the file job's line */
+        int iy = TOP + 730 - 118 * (s->job_present ? 2 : 1);
+        rect(c, RX + 36, iy - 18, RW - 72, 2, C_EDGE);
+        const char *op = s->inst_state == 1 ? TX(s, S_INSTALLED) : s->inst_state == 2 ? TX(s, S_JOBFAIL) : TX(s, S_INSTALLING);
+        uint32_t c1 = s->inst_state == 1 ? C_GREEN : s->inst_state == 2 ? C_RED : C_ACC;
+        uint32_t c2 = s->inst_state == 0 ? C_ACC2 : c1;
+        snprintf(buf, sizeof(buf), "%s  %s", op, s->inst_name);
+        text(c, RX + 36, iy, buf, 1, C_TEXT, RW - 72);
+        int pct = s->inst_state == 1 ? 100 : s->inst_pct;
+        bar(c, RX + 36, iy + 46, RW - 72, 16, pct / 100.0, c1, c2);
+        int k = s->inst_state == 2 ? snprintf(buf, sizeof(buf), "0x%08X%s", s->inst_err, inst_why(s->inst_err, s->lang)) : snprintf(buf, sizeof(buf), "%d%%", pct);
+        if (s->inst_state == 0 && s->inst_eta >= 0 && k > 0 && k < (int)sizeof(buf)) { /* 0.0.105: the time left */
+            char lt[32];
+            fmt_time(s->inst_eta, lt, sizeof(lt), s->lang == 1);
+            snprintf(buf + k, sizeof(buf) - (size_t)k, s->lang == 1 ? "  ·  faltam %s" : s->lang == 2 ? "  ·  %s kaldı" : "  ·  %s left", lt);
+            k = (int)strlen(buf);
+        }
+        if (s->inst_queued > 0 && k > 0 && k < (int)sizeof(buf)) {
+            snprintf(buf + k, sizeof(buf) - (size_t)k, "  ·  ");
+            k = (int)strlen(buf);
+            snprintf(buf + k, sizeof(buf) - (size_t)k, TX(s, S_INST_QUEUE), s->inst_queued);
+        }
+        text(c, RX + 36, iy + 72, buf, 1, s->inst_state == 2 ? C_RED : C_DIM, RW - 72);
+    }
     if (s->job_present) { /* a file job: extraction, copy, move, delete */
         int jy = TOP + 730 - 118;
         rect(c, RX + 36, jy - 18, RW - 72, 2, C_EDGE);
@@ -816,7 +870,7 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
                 char lt[32];
                 fmt_time(s->job_eta, lt, sizeof(lt), s->lang == 1);
                 size_t k = strlen(buf);
-                snprintf(buf + k, sizeof(buf) - k, "  ·  %s %s", lt, s->lang == 1 ? "restantes" : s->lang == 2 ? "kaldı" : "left");
+                snprintf(buf + k, sizeof(buf) - k, s->lang == 1 ? "  ·  faltam %s" : s->lang == 2 ? "  ·  %s kaldı" : "  ·  %s left", lt);
             }
         } else {
             snprintf(buf, sizeof(buf), "%.1f%%", frac * 100);

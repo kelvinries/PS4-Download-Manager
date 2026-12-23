@@ -111,6 +111,10 @@ int dl_relay_extract(const char *path, const char *to, const char *password, int
                      char *err, size_t errn);
 /* Passive: the job the daemon runs or just finished (its fsjob.json), for the TV -- same fields as
  * fs_job_view(). 0 when there is none, or it ended over a minute ago. (0.16.22) */
+/* 0.16.59: the PKG being installed (or finished in the last minute), for the TV; 0 when none */
+/* The archives waiting for their password (the daemon's needpw.json): how many, and the first one's file name */
+int dl_needpw_view(char *name, size_t namen);
+int dl_install_view(char *name, size_t namen, int *state, int *percent, int *queued, unsigned *err, long long *eta);
 int dl_daemon_job_view(char *op, size_t opn, int *state, char *cur, size_t curn, long long *done, long long *total,
                        long long *eta);
 
@@ -140,7 +144,8 @@ int dl_wait_add_answer(int wait_ms, int *real_id, char *err, size_t errn);
 char *dl_ask_daemon(const char *what, const char *path, int wait_ms);
 /* daemon side: fills out with the JSON for what/path; returns 0 when it cannot answer */
 void dl_set_ask_handler(int (*fn)(const char *what, const char *path, jb_t *out));
-int dl_relay_install(const char *path, char *err, size_t errn);
+/* del (0.0.109): the daemon deletes the PKG once the installed copy matches it (src/pkgdel.h) */
+int dl_relay_install(const char *path, int del, char *err, size_t errn);
 /* 0.16.43, the update notice: hands the install of a new version of this app to the daemon, as
  * {"cmd":"selfupdate",...}. The daemon waits for the app (pid) to close, checks the file's SHA-256 and title id,
  * uninstalls the old version and installs the new one. Returns 1, or 0 with err set. */
@@ -169,6 +174,13 @@ int dl_busy_path(const char *path);
 
 /* The same, counting paused downloads too: an archive whose other parts are paused waits for them */
 int dl_waiting_path(const char *path);
+/* 0.16.58: 1 while a download that is still going (running or queued) has needle in its name or link, case aside (or,
+ * for a .pkg, in the title id of its head): the smart install queue waits for a game that is still downloading.
+ * 0.16.59: 2 when the only such downloads are paused or failed (and still in the list; a DLC's own is not counted) */
+int dl_pending_name(const char *needle);
+/* 0.16.59: 1 while a download marked "extract and install" that is not a .pkg is still going: what it holds is not known
+ * until it is extracted, so an update or DLC waits for it too */
+int dl_pending_auto_archive(void);
 
 /* 1 when a download other than except has a file with this name and size. */
 int dl_has_file(const char *name, long long size, int except);
@@ -183,6 +195,7 @@ typedef struct {
     long long eta; /* seconds left, -1 unknown */
     char err[192];
 } dl_view_t;
+/* total: the downloads not finished yet (running, queued, paused, failed); the rows still list the finished ones last */
 int dl_screen_view(dl_view_t *out, int max, int *total, int *active, double *speed);
 
 #endif /* DL_H */

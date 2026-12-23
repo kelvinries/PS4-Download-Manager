@@ -20,6 +20,7 @@
 #include <dirent.h>
 #include <pthread.h>
 #include <stdio.h>
+#include <fcntl.h>
 #include <time.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,6 +59,15 @@ static int fake_extract(const char *json)
 {
     (void)json;
     return ++g_fake_calls >= 2;
+}
+
+static volatile int g_hold, g_hold_used;
+static int hold_extract(const char *json)
+{
+    (void)json;
+    if (g_hold) return 0;
+    g_hold_used++;
+    return 1;
 }
 
 static int wait_file(const char *path, int ms)
@@ -354,6 +364,39 @@ int main(void)
     check(g_fake_calls >= 2, "extract: a command the handler kept is tried again on a later tick");
     sleep_ms(400);
     check(inbox_count(inbox) == 0, "extract: once used up, the command is deleted");
+
+    /* ---- 0.0.107: two that wait for the same file job: said once each, and neither goes stale meanwhile ---- */
+    {
+        char json[200], lf[600];
+        snprintf(lf, sizeof(lf), "%s/waits.txt", root);
+        g_hold = 1;
+        dl_set_extract_handler(hold_extract);
+        fflush(stdout);
+        int keep = dup(1), fd = open(lf, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        dup2(fd, 1);
+        for (int k = 0; k < 2; k++) { /* 2 s from going stale */
+            char fn[32];
+            snprintf(fn, sizeof(fn), "7%c-extract.json", 'b' + k);
+            snprintf(json, sizeof(json), "{\"cmd\":\"extract\",\"path\":\"x%d\",\"to\":\"y\",\"ts\":%lld}", k, (long long)time(NULL) - 298);
+            drop(inbox, fn, json);
+        }
+        sleep_ms(4500);
+        fflush(stdout);
+        dup2(keep, 1);
+        close(keep);
+        close(fd);
+        int said = 0, left = inbox_count(inbox);
+        char line[600];
+        FILE *f = fopen(lf, "r");
+        while (f && fgets(line, sizeof(line), f)) said += strstr(line, "a relayed extraction waits") != NULL;
+        if (f) fclose(f);
+        check(said == 2, "extract: two waiting commands are logged once each");
+        check(left == 2, "extract: neither is dropped as stale while it waits");
+        g_hold = 0;
+        for (int t = 0; t < 40 && g_hold_used < 2; t++) sleep_ms(50);
+        check(g_hold_used == 2, "extract: both run once the job is over");
+        sleep_ms(400);
+    }
 
     /* ---- extract, end to end: a real zip handed over through inbox/, extracted by this "daemon" ---- */
     fs_set_busy_check(dl_busy_path);

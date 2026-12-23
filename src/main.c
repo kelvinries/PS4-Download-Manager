@@ -279,6 +279,9 @@ int main(void)
                  tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
         web_info_add(top);
     }
+#if defined(PS4DM_SCREEN) && defined(PS4DM_INTRO)
+    screen_intro_start(STATE_DIR); /* the intro plays during the start below, and stays until the app is ready */
+#endif
     system_info();
 
     char ip[INET_ADDRSTRLEN];

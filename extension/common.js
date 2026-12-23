@@ -1,5 +1,7 @@
 /* Shared by the background script, the popup and the options page */
-const DEFAULTS = { addr: "http://192.168.1.80:8130", code: "", dir: "/data/Homebrew", conns: 0, mode: "off" };
+const DEFAULTS = { addr: "http://192.168.1.80:8130", code: "", dir: "/data/Homebrew", conns: 0, mode: "off",
+  /* 1.2.0: what the PS4 does when the download ends, as the page's "When done: extract and install" */
+  after: false, after_del: false, after_pw: "" };
 const PT = /^pt/i.test(navigator.language || "");
 const TXT = {
   sent: PT ? "Enviado ao PS4" : "Sent to the PS4",
@@ -68,6 +70,7 @@ async function sendToPs4(url, referer) {
   const cfg = await getCfg();
   const body = { url, dir: cfg.dir || DEFAULTS.dir, agent: navigator.userAgent };
   if (cfg.conns > 0) body.connections = cfg.conns;
+  if (cfg.after) { body.after = true; body.after_del = !!cfg.after_del; if (cfg.after_pw) body.after_pw = cfg.after_pw; }
   if (referer) body.referer = referer;
   const ck = await cookieHeader(url);
   if (ck && ck.length < 4000 && !/[\r\n]/.test(ck)) body.cookie = ck;

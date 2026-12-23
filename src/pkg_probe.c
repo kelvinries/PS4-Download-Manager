@@ -7,8 +7,11 @@
  * attempted on PS4. See daemon/README.md item 11 for the full investigation and the error codes to
  * expect (0x80990050, 0x80990085 fragmentation, etc.). */
 #include "pkg_probe.h"
+#include "auto.h"
 #include <fcntl.h>
 #include "bigmem.h"
+#include "json.h"
+#include "pkgdel.h"
 
 #include "log.h"
 #include "util.h"
@@ -119,7 +122,53 @@ static volatile int g_pkg_installing; /* one install at a time */
 #define INSTALL_QUEUE 64
 static pthread_mutex_t g_iq_lock = PTHREAD_MUTEX_INITIALIZER;
 static char g_iq[INSTALL_QUEUE][PKG_PATH_MAX];
+static auto_qkey_t g_iq_key[INSTALL_QUEUE]; /* 0.16.58: what each one is, for the smart order */
+static char g_iq_del[INSTALL_QUEUE]; /* 0.0.109: delete the PKG once installed (the page's switch) */
 static int g_iq_n;
+static int g_del_cur;             /* the running install: delete its PKG when the installed copy matches */
+static int g_del_n, g_del_kept_n; /* of this row of installs: PKGs deleted, and kept because the copy was not confirmed */
+/* 0.16.58: a row of PKGs picked together reaches us one request at a time; the first waits this long, so the others are
+ * in the queue and the game goes before its update and DLCs even when a DLC was asked first */
+#define INSTALL_GATHER_S 2
+
+/* Puts path in its place (auto_queue_place: per game, the game, its updates from the oldest, its DLCs). With g_iq_lock. */
+static int iq_add_locked(const char *path, int del)
+{
+    for (int i = 0; i < g_iq_n; i++)
+        if (!strcmp(g_iq[i], path)) {
+            g_iq_del[i] = (char)del; /* the last answer counts */
+            return 0;
+        }
+    if (g_iq_n >= INSTALL_QUEUE) return -1;
+    auto_qkey_t k;
+    auto_qkey_of(path, &k);
+    int at = auto_queue_place(g_iq_key, g_iq_n, &k);
+    memmove(g_iq[at + 1], g_iq[at], sizeof(g_iq[0]) * (size_t)(g_iq_n - at));
+    memmove(&g_iq_key[at + 1], &g_iq_key[at], sizeof(g_iq_key[0]) * (size_t)(g_iq_n - at));
+    memmove(&g_iq_del[at + 1], &g_iq_del[at], sizeof(g_iq_del[0]) * (size_t)(g_iq_n - at));
+    snprintf(g_iq[at], sizeof(g_iq[0]), "%s", path);
+    g_iq_del[at] = (char)del;
+    g_iq_key[at] = k;
+    g_iq_n++;
+    if (at < g_iq_n - 1)
+        log_line("pkg_probe: %s (%s, %s) goes ahead of %d in the queue: the game first, then updates, then DLCs", path,
+                 k.tid[0] ? k.tid : "?", k.rank == 0 ? "game" : k.rank == 1 ? "update" : k.rank == 2 ? "DLC" : "other",
+                 g_iq_n - 1 - at);
+    return 1;
+}
+
+/* Takes the first one off the queue into out (and its "delete after" into g_del_cur); 0 when it is empty. With g_iq_lock. */
+static int iq_pop_locked(char *out, size_t n)
+{
+    if (!g_iq_n) return 0;
+    snprintf(out, n, "%s", g_iq[0]);
+    g_del_cur = g_iq_del[0];
+    memmove(&g_iq_del[0], &g_iq_del[1], sizeof(g_iq_del[0]) * (size_t)(g_iq_n - 1));
+    memmove(g_iq[0], g_iq[1], sizeof(g_iq[0]) * (size_t)(g_iq_n - 1));
+    memmove(&g_iq_key[0], &g_iq_key[1], sizeof(g_iq_key[0]) * (size_t)(g_iq_n - 1));
+    g_iq_n--;
+    return 1;
+}
 
 void pkg_install_init(const char *state_dir)
 {
@@ -127,8 +176,9 @@ void pkg_install_init(const char *state_dir)
 }
 
 /* Atomic-ish: write to a temp file then rename over install.json, so the app never reads a half file.
- * state is "installing" | "done" | "error"; err_code is the SCE code when state is "error". */
-static void install_json_write(const char *name, const char *state, int percent, unsigned err_code)
+ * state is "installing" | "done" | "error"; err_code is the SCE code when state is "error". eta (0.0.105): the
+ * seconds left of this PKG, -1 when not known. */
+static void install_json_write_eta(const char *name, const char *state, int percent, unsigned err_code, long long eta)
 {
     if (!g_pkg_state_dir[0]) return;
     char tmp[256], fin[256];
@@ -142,10 +192,15 @@ static void install_json_write(const char *name, const char *state, int percent,
         if ((unsigned char)*p >= 0x20) fputc(*p, f);
     }
     /* queued: how many more installs wait their turn (0.16.51), so the page follows a whole row of PKGs */
-    fprintf(f, "\",\"state\":\"%s\",\"percent\":%d,\"error\":%u,\"queued\":%d,\"ts\":%lld}\n", state, percent,
-            err_code, g_iq_n, (long long)time(NULL));
+    fprintf(f, "\",\"state\":\"%s\",\"percent\":%d,\"error\":%u,\"queued\":%d,\"eta\":%lld,\"deleted\":%d,\"kept\":%d,\"ts\":%lld}\n", state,
+            percent, err_code, g_iq_n, eta, g_del_n, g_del_kept_n, (long long)time(NULL));
     fclose(f);
     rename(tmp, fin);
+}
+
+static void install_json_write(const char *name, const char *state, int percent, unsigned err_code)
+{
+    install_json_write_eta(name, state, percent, err_code, -1);
 }
 
 /* 0.16.51: a DLC that BGFT calls finished can still have been thrown away by the PS4 without an error (17/12: 12 Bleach
@@ -182,8 +237,26 @@ static int dlc_landed(const char *pkg)
 #define PS4DM_DLC_MISSING 0xD1C0000Eu
 static void install_done(const char *pkg, const char *name)
 {
-    if (dlc_landed(pkg) == 0) install_json_write(name, "error", 100, PS4DM_DLC_MISSING);
-    else install_json_write(name, "done", 100, 0);
+    if (dlc_landed(pkg) == 0) {
+        install_json_write(name, "error", 100, PS4DM_DLC_MISSING);
+        return;
+    }
+    if (g_del_cur) { /* before "done" is written, so the page's last reading already says it */
+        char why[PKG_PATH_MAX + 128];
+        pthread_mutex_lock(&g_iq_lock);
+        int again = 0; /* asked again meanwhile: that install still needs the file, and decides */
+        for (int i = 0; i < g_iq_n; i++) again |= !strcmp(g_iq[i], pkg);
+        pthread_mutex_unlock(&g_iq_lock);
+        if (again) log_line("pkg_probe: %s stays for now: it waits to be installed again", pkg);
+        else if (pkgdel_after_install("", pkg, 20, why, sizeof(why))) {
+            g_del_n++;
+            log_line("pkg_probe: %s deleted, as asked: the installed copy matches it (%s)", pkg, why);
+        } else {
+            g_del_kept_n++;
+            log_line("pkg_probe: %s was to be deleted after installing, but is KEPT: %s", pkg, why);
+        }
+    }
+    install_json_write(name, "done", 100, 0);
 }
 
 static void step(const char *s)
@@ -297,8 +370,13 @@ int bgft_heap_reserve(void)
     return g_bgft_heap != NULL;
 }
 
+/* 0.0.106: the error the PS4 gave the last install after taking the task (0: none). bgft_install_local's return only
+ * says whether the task was taken, and the log called a refused update "finished, rc=0x0". One install at a time. */
+static unsigned g_task_err;
+
 static int bgft_install_local(const char *pkg_in)
 {
+    g_task_err = 0;
     step("dlopen libSceBgft");
     void *hb = dlopen(BGFT_SPRX, RTLD_LAZY);
     if (!hb) {
@@ -404,6 +482,8 @@ static int bgft_install_local(const char *pkg_in)
         uint64_t last_tr = 0;
         int last_percent = 0;
         int finished = 0;
+        static ratewin_t rate; /* one install at a time; static: about 1 KB */
+        memset(&rate, 0, sizeof(rate));
         /* 0.16.50: how long to watch grows with the pkg (at least 3 min, about 10 MB/s, at most 1 h). Watching only
          * 3 min, a 39 GB game was over long before the install was. */
         long long polls = 90 + (long long)(sz / (20ULL * 1024 * 1024));
@@ -438,6 +518,7 @@ static int bgft_install_local(const char *pkg_in)
             }
             if (pr.errorResult != 0) {
                 log_line("pkg_probe: BGFT task error 0x%x -- install failed", pr.errorResult);
+                g_task_err = (unsigned)pr.errorResult;
                 install_json_write(name, "error", percent, (unsigned)pr.errorResult);
                 finished = 1;
                 break;
@@ -460,7 +541,16 @@ static int bgft_install_local(const char *pkg_in)
                 finished = 1;
                 break;
             }
-            install_json_write(name, "installing", percent < 1 ? 1 : percent, 0);
+            /* the time left, from the copy's speed over the last 30 s; none in the last 1 %, where the PS4 finishes
+             * without copying */
+            long long eta = -1, t_now = now_ms();
+            if (pr.transferred > 0) {
+                ratewin_add(&rate, t_now, (long long)pr.transferred, 30000);
+                double bps = ratewin_rate(&rate, t_now, (long long)pr.transferred);
+                if (bps > 0 && sz > pr.transferred && percent < 99) eta = (long long)((double)(sz - pr.transferred) / bps);
+                if (eta > 359999) eta = -1; /* standing still: not a time worth showing */
+            }
+            install_json_write_eta(name, "installing", percent < 1 ? 1 : percent, 0, eta);
         }
         if (!finished)
             log_line("pkg_probe: still installing after the watch window -- the system service carries on; "
@@ -470,6 +560,7 @@ static int bgft_install_local(const char *pkg_in)
         install_json_write(name, "installing", 1, 0);
     }
 
+    if (g_task_err) return 0; /* said above: nothing goes on in the system service */
     log_line("pkg_probe: BGFT task registered%s -- the install now runs in the system service and keeps "
              "going even if this daemon is taken over; watch the PS4 UI", p_start ? " and started" : "");
     return 0;
@@ -617,23 +708,42 @@ struct install_job {
 static void *install_thread(void *arg)
 {
     struct install_job *j = arg;
+    if (!j->path[0]) { /* started by a new request: let the rest of its row come in, then the first in order goes */
+        sleep(INSTALL_GATHER_S);
+        pthread_mutex_lock(&g_iq_lock);
+        int got = iq_pop_locked(j->path, sizeof(j->path));
+        if (!got) g_pkg_installing = 0;
+        pthread_mutex_unlock(&g_iq_lock);
+        if (!got) {
+            free(j);
+            return NULL;
+        }
+    }
     for (;;) {
         uint64_t authid0 = kernel_get_ucred_authid(-1);
         log_line("pkg_probe: install request: %s (authid 0x%llx -> ShellCore for the BGFT calls)", j->path,
                  (unsigned long long)authid0);
+        auto_qkey_t k; /* read before: the PKG may be deleted by the end */
+        int known = auto_qkey_of(j->path, &k);
         kernel_set_ucred_authid(-1, SCE_AUTHID_SHELLCORE);
         int rc = bgft_install_local(j->path);
+        g_del_cur = 0;
         kernel_set_ucred_authid(-1, authid0);
-        log_line("pkg_probe: install of %s finished, bgft rc=0x%x", j->path, rc);
+        if (rc != 0 || g_task_err)
+            log_line("pkg_probe: install of %s FAILED, error 0x%x%s", j->path, rc ? (unsigned)rc : g_task_err,
+                     g_task_err == 0x80f00612u ? " (the update does not match the installed game)" : "");
+        else log_line("pkg_probe: install of %s finished", j->path);
+        if (rc == 0 && !g_task_err) { /* 0.16.59: a game installed here no longer waits on a failed download of it (no lock held) */
+            if (known && k.rank == 0) auto_note_game_installed(k.tid);
+        }
         pthread_mutex_lock(&g_iq_lock);
         if (g_iq_n == 0) {
+            g_del_n = g_del_kept_n = 0;
             g_pkg_installing = 0;
             pthread_mutex_unlock(&g_iq_lock);
             break;
         }
-        snprintf(j->path, sizeof(j->path), "%s", g_iq[0]);
-        memmove(g_iq[0], g_iq[1], sizeof(g_iq[0]) * (size_t)(g_iq_n - 1));
-        g_iq_n--;
+        iq_pop_locked(j->path, sizeof(j->path));
         int left = g_iq_n;
         pthread_mutex_unlock(&g_iq_lock);
         log_line("pkg_probe: next install from the queue (%d more waiting)", left);
@@ -653,24 +763,23 @@ int pkg_install_apply_json(const char *json)
         return 1;
     }
     pthread_mutex_lock(&g_iq_lock);
+    int added = iq_add_locked(path, json_bool(json, "delete", 0)), n = g_iq_n;
     if (g_pkg_installing) {
-        int dup = 0;
-        for (int i = 0; i < g_iq_n; i++)
-            if (!strcmp(g_iq[i], path)) dup = 1;
-        if (!dup && g_iq_n < INSTALL_QUEUE) snprintf(g_iq[g_iq_n++], sizeof(g_iq[0]), "%s", path);
-        int n = g_iq_n;
         pthread_mutex_unlock(&g_iq_lock);
-        if (dup) log_line("pkg_probe: %s is already waiting to be installed", path);
-        else if (n >= INSTALL_QUEUE) log_line("pkg_probe: the install queue is full -- the request for %s is dropped", path);
+        if (added == 0) log_line("pkg_probe: %s is already waiting to be installed", path);
+        else if (added < 0) log_line("pkg_probe: the install queue is full -- the request for %s is dropped", path);
         else log_line("pkg_probe: an install is running -- %s waits in the queue (%d waiting)", path, n);
         return 1;
     }
-    struct install_job *j = calloc(1, sizeof(*j));
+    if (added <= 0) { /* nothing runs, so a duplicate cannot be; a full queue then is not possible either */
+        pthread_mutex_unlock(&g_iq_lock);
+        return 1;
+    }
+    struct install_job *j = calloc(1, sizeof(*j)); /* path "": the thread gathers the row first */
     if (!j) {
         pthread_mutex_unlock(&g_iq_lock);
         return 1;
     }
-    snprintf(j->path, sizeof(j->path), "%s", path);
     g_pkg_installing = 1;
     pthread_mutex_unlock(&g_iq_lock);
     pthread_t th;
@@ -950,11 +1059,7 @@ out:
     /* installs asked during the update waited in the queue: start them now (0.16.50) */
     pthread_mutex_lock(&g_iq_lock);
     struct install_job *next = g_iq_n ? calloc(1, sizeof(*next)) : NULL;
-    if (next) {
-        snprintf(next->path, sizeof(next->path), "%s", g_iq[0]);
-        memmove(g_iq[0], g_iq[1], sizeof(g_iq[0]) * (size_t)(g_iq_n - 1));
-        g_iq_n--;
-    }
+    if (next) iq_pop_locked(next->path, sizeof(next->path));
     pthread_t th;
     if (next && pthread_create(&th, NULL, install_thread, next) == 0) pthread_detach(th);
     else {

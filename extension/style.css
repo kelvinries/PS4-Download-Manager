@@ -22,10 +22,10 @@ body {
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo {
   width: 36px; height: 36px; border-radius: 10px; flex: none;
-  background: linear-gradient(135deg, #0070f3 0%, #38bdf8 100%);
-  display: grid; place-items: center; box-shadow: 0 4px 18px rgba(0, 112, 243, .45);
+  background: linear-gradient(135deg, #4cc3ff 0%, #8a6cff 100%); /* the TV tile */
+  display: grid; place-items: center; box-shadow: 0 4px 18px rgba(106, 140, 255, .45);
 }
-.logo svg { width: 20px; height: 20px; color: #fff; }
+.logo svg { width: 26px; height: 26px; }
 .brand h1 { font-size: 1.05em; font-weight: 600; letter-spacing: -.01em; margin: 0; display: flex; align-items: baseline; gap: 8px; }
 .ver { color: var(--ink-dim); font-size: .72em; font-weight: 400; }
 .card {
@@ -82,3 +82,26 @@ a:hover { text-decoration: underline; }
 .popup .links { margin-top: 12px; font-size: .88em; }
 .popup .btn { flex-direction: column; gap: 1px; }
 .popup .btn small { margin: 0; color: inherit; opacity: .75; font-weight: 400; }
+
+/* 1.2.0: the "when done" switches */
+.after { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
+.after h3 { font-size: .9em; font-weight: 600; margin: 0 0 8px; }
+label.check { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; cursor: pointer; font-weight: 400; }
+label.check input { width: 18px; height: 18px; margin: 0; accent-color: #6a8cff; flex: none; }
+.after .sub[hidden] { display: none; }
+
+/* 1.2.0: choosing the folder on the PS4 */
+.dirrow { display: flex; gap: 8px; }
+.dirrow input { flex: 1; min-width: 0; }
+.dirrow .btn { flex: none; white-space: nowrap; }
+.btn.sm { padding: 6px 12px; font-size: .85em; }
+.picker { margin-top: 10px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 10px; background: rgba(255,255,255,.03); }
+.picker[hidden] { display: none; }
+.pk-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pk-path { font-family: ui-monospace, Consolas, monospace; font-size: .85em; color: var(--ink-dim); overflow-wrap: anywhere; }
+.pk-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.pk-item { text-align: left; font: inherit; color: var(--ink); background: transparent; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+.pk-item:hover, .pk-item:focus-visible { background: rgba(255,255,255,.07); }
+.pk-item small { margin: 0; }
+.pk-empty { color: var(--ink-mute); font-size: .85em; padding: 8px 10px; }
+.pk-foot { display: flex; gap: 8px; margin-top: 10px; }

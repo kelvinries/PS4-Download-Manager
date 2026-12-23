@@ -13,6 +13,8 @@ typedef enum {
     UI_EXTRACT_FAILED,  /* %s file name */
     UI_PKG_DONE,     /* %s game or file name */
     UI_PKG_FAILED,   /* %s game or file name */
+    UI_NEED_PW,
+    UI_WAIT_GAME,    /* %s file name -- 0.16.59: an update/DLC waits for its game's paused or failed download */      /* %s file name -- 0.16.59: an automatic extraction needs its password */
     UI_STOPPED,
     UI_CRASH,        /* %d signal */
     UI_COUNT

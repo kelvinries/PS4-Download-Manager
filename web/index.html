@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PS4 Download Manager</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234cc3ff'/%3E%3Cstop offset='1' stop-color='%238a6cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='96' fill='url%28%23g%29'/%3E%3Crect x='232' y='92' width='48' height='170' rx='12' fill='%23fff'/%3E%3Cpath d='M118 250h276L256 392z' fill='%23fff'/%3E%3Crect x='108' y='420' width='296' height='32' rx='16' fill='%23fff'/%3E%3C/svg%3E">
 <style>
 :root {
   --bg-deep: #060a14;
@@ -63,11 +64,11 @@ header {
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .logo {
   width: 36px; height: 36px; border-radius: 10px; flex: none;
-  background: linear-gradient(135deg, #0070f3 0%, #38bdf8 100%);
+  background: linear-gradient(135deg, #4cc3ff 0%, #8a6cff 100%); /* the same as the TV tile (assets/icon0.png) */
   display: grid; place-items: center;
-  box-shadow: 0 4px 18px rgba(0, 112, 243, .45);
+  box-shadow: 0 4px 18px rgba(106, 140, 255, .45);
 }
-.logo svg { width: 20px; height: 20px; color: #fff; }
+.logo svg { width: 26px; height: 26px; }
 .title-wrap { min-width: 0; }
 header h1 {
   font-size: 1.05em; font-weight: 600; letter-spacing: -.01em; margin: 0;
@@ -347,6 +348,12 @@ input[type=checkbox].box { width: 20px; height: 20px; margin: 0; flex: none; cur
 .item .ic.has-img { width: 36px; height: 36px; margin: -6px 0; }
 .item .ic.has-img img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; }
 .item .nm { flex: 1; min-width: 0; word-break: break-all; font-weight: 500; }
+.item .fs-tag { flex-shrink: 0; margin-left: 0; }
+.fs-tag.k-gd { background: rgba(76, 195, 255, .16); color: #7fd4ff; }
+.fs-tag.k-gp { background: rgba(138, 108, 255, .18); color: #b6a4ff; }
+.fs-tag.k-ac { background: rgba(70, 210, 140, .16); color: #7fe0b0; }
+.fs-tag.k-ps2 { background: rgba(45, 212, 191, .16); color: #6ee7d8; }
+.fs-tag.k-hb { background: rgba(251, 191, 36, .16); color: #fcd34d; }
 .item .sz, .item .dt { color: var(--ink-dim); font-size: .84em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .item .go { color: var(--ink-mute); flex: none; font-size: 1.2em; }
 
@@ -385,6 +392,10 @@ pre.log {
 .modal h3 { margin: 0 0 12px; font-size: 1.12em; color: #fff; }
 .modal p { margin: 0 0 10px; color: var(--ink-dim); }
 .modal ul { margin: 8px 0 12px; padding-left: 20px; word-break: break-all; color: #fca5a5; }
+/* 0.16.58 (#14): in the install dialog, green when the game fits, red only when it may not */
+.modal li.fits { color: #6ee7b7; }
+.modal li.nofit { color: #fca5a5; }
+.modal li.plain { color: var(--ink-dim); }
 .modal .actions { justify-content: flex-end; }
 .picker { max-height: 40vh; overflow: auto; }
 
@@ -465,7 +476,7 @@ footer .support-foot { color: #f9a8d4; }
   .support-btn [data-t] { display: none; }
   .brand { gap: 8px; }
   .logo { width: 30px; height: 30px; border-radius: 9px; }
-  .logo svg { width: 17px; height: 17px; }
+  .logo svg { width: 22px; height: 22px; }
   header h1 { font-size: .92em; gap: 5px; }
   .lang-sel { padding: 5px 10px; font-size: .8em; }
   main { padding: 14px 12px 40px; }
@@ -492,6 +503,8 @@ footer .support-foot { color: #f9a8d4; }
 #upd-card .notes code { background: var(--surface-soft); padding: 0 4px; border-radius: 4px; }
 .banner.dm { background: #3a0f0f; color: #ffb3b3; text-align: left; }
 .banner.dm small { opacity: .75; font-family: monospace; }
+.pw-wait { background: #3a2a05; color: #ffd98a; border: 1px solid #6b5212; border-radius: 12px; padding: 12px 16px; margin: 0 0 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.pw-wait span { flex: 1 1 260px; word-break: break-word; }
 .banner { background: #3a2a05; color: #ffd98a; padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: .92em; }
 </style>
 </head>
@@ -500,7 +513,7 @@ footer .support-foot { color: #f9a8d4; }
   <div class="head-inner">
     <div class="brand">
       <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <svg viewBox="0 0 512 512"><rect x="232" y="92" width="48" height="170" rx="12" fill="#fff"/><path d="M118 250h276L256 392z" fill="#fff"/><rect x="108" y="420" width="296" height="32" rx="16" fill="#fff"/></svg>
       </div>
       <div class="title-wrap">
         <h1>PS4 Download Manager<span class="ver" id="ver"></span></h1>
@@ -534,6 +547,11 @@ footer .support-foot { color: #f9a8d4; }
 <div class="banner dm" id="dm-banner" hidden role="alert"><span><b id="dm-head"></b> <span id="dm-text"></span> <small id="dm-detail"></small></span></div>
 <main>
   <div class="card" id="upd-card" hidden></div>
+  <div class="card" id="inst" hidden>
+    <div id="inst-text" style="word-break:break-word"></div>
+    <div class="bar" id="inst-bar"><div></div></div>
+    <div class="hint" id="inst-sub"></div>
+  </div>
   <div class="card" id="job" hidden>
     <div class="row"><div class="grow" id="job-text"></div><button class="btn small danger" id="job-cancel" data-t="cancel"></button></div>
     <div class="bar" id="job-bar"><div></div></div>
@@ -705,7 +723,7 @@ footer .support-foot { color: #f9a8d4; }
 const I18N = {
   en: {
     tab_downloads: "Downloads", tab_files: "Files", tab_log: "Log", tab_pkg: "Install PKG",
-    pkg_installs: "Installs", pkg_no_installs: "Nothing installed from here yet.", pkg_found: "PKGs on the PS4 and drives", pkg_rescan: "Scan again", pkg_scanning: "Scanning the drives…", pkg_none: "No .pkg files found on the drives.", pkg_capped: "Showing the first results only — narrow down by moving pkgs into fewer folders.", pkg_delete_hint: "To save space you can delete the PKG of an already-installed game. The game stays installed.", pkg_space: "Needs {need} · {free} free", pkg_type_game: "game", pkg_type_homebrew: "homebrew", pkg_type_patch: "update", pkg_type_dlc: "add-on", pkg_type_other: "package", pkg_delete: "Delete PKG", pkg_rename: "Rename to the game name", pkg_rename_t: "Rename to \"{name}\"?", pkg_rename_text: "Only the file name changes; the game and the PKG stay the same.", pkg_delete_t: "Delete \"{name}\"?", pkg_delete_confirm: "This deletes the .pkg file. An already-installed game is not removed.", pkg_pick: "Choose another file", pkg_pick_title: "Choose a .pkg file", pkg_pick_text: "Browse the drives and tap a .pkg file to add it to the list.", pkg_pick_bad: "That file could not be read as a PKG.", pkg_usb_note: "On an external drive: the PS4 installs it straight from here, with no copy.", pkg_usb_refused: "If it is an update, install the base game first. If the PS4 still refuses, use GoldHEN → Debug Settings → Package Installer.",
+    pkg_installs: "Installs", pkg_no_installs: "Nothing installed from here yet.", pkg_found: "PKGs on the PS4 and drives", pkg_rescan: "Scan again", pkg_scanning: "Scanning the drives…", pkg_none: "No .pkg files found on the drives.", pkg_capped: "Showing the first results only — narrow down by moving pkgs into fewer folders.", pkg_delete_hint: "To save space you can delete the PKG of an already-installed game. The game stays installed.", pkg_space: "Needs {need} · {free} free", pkg_type_game: "game", pkg_type_ps2: "game (PS2)", pkg_type_homebrew: "homebrew", pkg_type_patch: "update", pkg_type_dlc: "DLC", pkg_type_other: "package", pkg_delete: "Delete PKG", pkg_rename: "Rename to the game name", pkg_rename_t: "Rename to \"{name}\"?", pkg_rename_text: "Only the file name changes; the game and the PKG stay the same.", pkg_delete_t: "Delete \"{name}\"?", pkg_delete_confirm: "This deletes the .pkg file. An already-installed game is not removed.", pkg_pick: "Choose another file", pkg_pick_title: "Choose a .pkg file", pkg_pick_text: "Browse the drives and tap a .pkg file to add it to the list.", pkg_pick_bad: "That file could not be read as a PKG.", pkg_usb_note: "On an external drive: the PS4 installs it straight from here, with no copy.", pkg_usb_refused: "If it is an update, install the base game first. If the PS4 still refuses, use GoldHEN → Debug Settings → Package Installer.",
     new_download: "New download", link: "Paste your link here",
     folder: "Save to", choose: "Choose", connections: "Connections",
     download: "Download", downloads: "Downloads", no_downloads: "No downloads yet. Paste a link above.",
@@ -715,17 +733,18 @@ const I18N = {
     lc_checking: "🔍 Testing the link…",
     lc_ok: "✅ Link working: {file}. Ready to download.",
     lc_ok_page: "✅ This link opens a page, but the app gets to the file by itself: {file}.",
-    lc_page: "📄 This link opens a web page, and the app did not find the file in it. Use TorBox, the PC browser extension, or paste the final link.",
+    lc_page: "📄 This link opens a web page, and the app did not find the file in it. Use the PC browser extension, or paste the final link.",
     lc_broken: "❌ The link is broken: the site says the file no longer exists (error {status}). Look for another link.",
-    lc_blocked: "🚫 The site refused access (error 403). Try through TorBox or the PC browser extension.",
-    lc_limit: "⏳ The site is limiting downloads right now (error {status}). Try later, or through TorBox.",
+    lc_blocked: "🚫 The site refused access (error 403). Try the PC browser extension, or paste the final link right after copying it.",
+    lc_limit: "⏳ The site is limiting downloads right now (error {status}). Try later.", lc_busy: "⏳ The site's server is busy or down for a moment (error {status}). Try again in a few minutes.",
     lc_server: "⚠️ The site has a problem right now (error {status}). Try later.",
     lc_noanswer: "⚠️ The site did not answer. Check the link and the PS4's internet. ({error})",
     lc_pass: "🔒 The file has a password: the app asks for it when you download.",
     lc_oneshot: "ℹ️ This link works only once: testing it would use it up. You can download it directly.",
     lc_fail: "⚠️ The link could not be tested: {error}",
     lc_site: "⚠️ The site did not give the file: {error}",
-    lc_direct: "🔗 Direct link: {link} (it expires; the app looks it up again at each start)",
+    lc_direct: "🔗 Direct link: {link} (the download uses it right away; it expires)",
+    lc_tb_has: " 💡 TorBox takes this site: tick Use TorBox and tap Download.", lc_tb_no: " 💡 This site also works through TorBox (an optional paid service).", tb_card_no: "💡 This site also works through TorBox (an optional paid service).",
     conns_btn: "Connections: {n}", conns_t: "Change the connections", conns_yes: "Change",
     conns_text: "The download goes on from where it is, with the new number (it stops for a moment). More connections are usually faster; the server may take fewer.",
     conns_few: "⚡ Only {n} connection(s), and the server took them all: more may be faster (Connections button).",
@@ -781,7 +800,7 @@ const I18N = {
     extract: "Extract", extract_t: "Extract \"{name}\"", extract_to: "Choose the folder to extract into.",
     subfolder: "Put everything in a new subfolder: {name}", exists: "\"{name}\" already exists in this folder. Nothing was extracted. Choose another folder or use a new subfolder.",
     delete_after: "Delete the archive when everything was extracted and checked", password_t: "Password of \"{name}\"", extract_daemon: "Extraction handed to the daemon: it keeps going even with the app closed, and its progress shows here.",
-    install: "Install", install_t: "Install \"{name}\"?", install_confirm: "The daemon will install this package on the console. Watch the PS4 screen for the result.", install_sent: "Install of \"{name}\" handed to the daemon…", installing: "Installing \"{name}\"… {pct}%", install_done: "\"{name}\" installed.", install_failed: "Install of \"{name}\" failed ({code}).", install_size: "Game size: {size}", install_free: "Free space: {free}", install_nofit: "⚠ It may not fit on the drive.", install_clear: "Clear", install_already: "\"{name}\": the PS4 refused it, most likely because it is already installed. If it is an update or a DLC, check that the game is installed.", install_dlc_missing: "\"{name}\": the DLC did not go in. Install the game first, then the DLC again.", install_many_t: "Install {n} packages?", install_many_text: "They install one after the other, in this order. You can keep using the console.", install_many_sent: "{n} installs handed to the daemon: they go one after the other.", install_queued: " ({n} more waiting)",
+    del_pkg: "Delete the PKG after installing", del_pkgs: "Delete the PKGs after installing", del_pkg_hint: "Deleted for good, to free up space, and only after checking the installed copy.", pkg_deleted: " PKGs deleted: {n}.", pkg_kept: " PKGs kept, because the installed copy could not be confirmed: {n}.", install: "Install", install_t: "Install \"{name}\"?", install_confirm: "The daemon will install this package on the console. Watch the PS4 screen for the result.", install_sent: "Install of \"{name}\" handed to the daemon…", installing: "Installing \"{name}\"… {pct}%", install_done: "\"{name}\" installed.", install_failed: "Install of \"{name}\" failed ({code}).", install_size: "Game size: {size}", install_free: "Free space: {free}", install_nofit: "⚠ It may not fit on the drive.", install_clear: "Clear", install_already: "\"{name}\": the PS4 refused it, most likely because it is already installed. If it is an update or a DLC, check that the game is installed.", install_mismatch: "\"{name}\": the PS4 refused it because it does not match the installed game. The CUSA code must be the same, and the game and its update should come from the same source. (0x80f00612)", install_dlc_missing: "\"{name}\": the DLC did not go in. Install the game first, then the DLC again.", install_many_t: "Install {n} packages?", install_many_text: "They install one after the other, in this order: each game first, then its updates, then its DLCs. You can keep using the console.", install_many_sent: "{n} installs handed to the daemon: they go one after the other.", install_queued: " ({n} more waiting)", pw_wait: "🔒 \"{name}\" needs its password. Extract it in Files with the password: its PKGs, updates and DLCs then install by themselves.", pw_open: "Open in Files", inst_now: "Installing \"{name}\"", inst_more: "{n} more waiting to install",
     password_hint: "It is only used for this extraction. It is not saved.", wrong_password: "Wrong password. Try again.",
     job_extract: "Extracting", one_link: "Paste one link at a time.",
     curl_bad: "This cURL command could not be read. Copy it again: Copy as cURL (cmd) or Copy as cURL (bash).",
@@ -791,13 +810,13 @@ const I18N = {
     ex_history: "Extraction history", no_ex: "Extracted archives show up here.",
     ex_done: "extracted", ex_failed: "failed", ex_cancelled: "cancelled", ex_missing: "folder not found", ex_deleted: "deleted",
     akira_downloads: "This AkiraBox link has no file in it: the site keeps it in the browser that opened the page. Copy the shared link instead (long-press or right-click it, \"Copy link\"): it looks like akirabox.to/AbCd1234/file.",
-    tb_auto: "TorBox can get the file from this site: ticked for you. Untick it to try the link here.", tb_instead: "Download through TorBox",
+    tb_auto: "💡 TorBox takes this site. If the link fails here, tick Use TorBox.", tb_instead: "Download through TorBox",
     pass_need: "\uD83D\uDD12 This file has a password. Type it to download.", pass_wrong: "\uD83D\uDD12 The password is wrong. Check it and try again.",
     pass_btn: "Type the password", pass_t: "File password", pass_hint: "The password the site asks for this file (it often comes with the link).", pass_go: "Try with the password",
     tb_use: "Use TorBox", tb_hint: "Paste a magnet link in the box above, or tick Use TorBox under it, and TorBox downloads it for the PS4. It needs your TorBox API key: torbox.app, Settings, API key.",
     login_title: "Code needed", login_hint: "Type the code shown at the top of the PS4 screen.", login_btn: "Enter", login_bad: "Wrong code.", pw_label: "Code",
     opt_title: "Options", opt_tb_fallback: "Switch to TorBox by itself",
-    opt_tb_fallback_hint: "When a link opens a web page (captcha, wait, blocked) or downloads under 1 MB/s with a lot left, the download goes to TorBox, if TorBox takes that site.",
+    opt_tb_fallback_hint: "Off unless you turn it on. When a link opens a web page (captcha, wait, blocked) or downloads under 1 MB/s with a lot left, the download goes to TorBox, if TorBox takes that site.",
     opt_parallel: "Downloads at the same time", opt_sched: "Start downloads", opt_sched_any: "at any time", opt_sched_only: "only between", opt_sched_and: "and",
     opt_trash_on: "Deleting moves items to a trash folder on the same drive. They are removed for good after 7 days, and take space until then.", opt_trash_off: "Deleting removes items for good.",
     trash_turn_on: "Use the trash", trash_turn_off: "Delete for good",
@@ -828,7 +847,7 @@ const I18N = {
   },
   pt: {
     tab_downloads: "Downloads", tab_files: "Arquivos", tab_log: "Log", tab_pkg: "Instalar PKG",
-    pkg_installs: "Instalações", pkg_no_installs: "Nada foi instalado por aqui ainda.", pkg_found: "PKGs no PS4 e nos HDs", pkg_rescan: "Procurar de novo", pkg_scanning: "Procurando nos HDs…", pkg_none: "Nenhum arquivo .pkg encontrado nos HDs.", pkg_capped: "Mostrando só os primeiros resultados — junte os pkgs em menos pastas pra ver todos.", pkg_delete_hint: "Para economizar espaço, você pode excluir o PKG de um jogo já instalado. O jogo continua instalado.", pkg_space: "Precisa de {need} · {free} livres", pkg_type_game: "jogo", pkg_type_homebrew: "homebrew", pkg_type_patch: "atualização", pkg_type_dlc: "conteúdo", pkg_type_other: "pacote", pkg_delete: "Excluir PKG", pkg_rename: "Renomear pelo nome do jogo", pkg_rename_t: "Renomear para \"{name}\"?", pkg_rename_text: "Só o nome do arquivo muda; o jogo e o PKG continuam iguais.", pkg_delete_t: "Excluir \"{name}\"?", pkg_delete_confirm: "Isso apaga o arquivo .pkg. Um jogo já instalado não é removido.", pkg_pick: "Escolher outro arquivo", pkg_pick_title: "Escolher um arquivo .pkg", pkg_pick_text: "Navegue pelos HDs e toque num arquivo .pkg para adicioná-lo à lista.", pkg_pick_bad: "Não foi possível ler esse arquivo como PKG.", pkg_usb_note: "No HD externo: o PS4 instala direto daqui, sem cópia.", pkg_usb_refused: "Se for um update, instale antes o jogo base. Se o PS4 ainda recusar, use o GoldHEN → Configurações de depuração → Package Installer.",
+    pkg_installs: "Instalações", pkg_no_installs: "Nada foi instalado por aqui ainda.", pkg_found: "PKGs no PS4 e nos HDs", pkg_rescan: "Procurar de novo", pkg_scanning: "Procurando nos HDs…", pkg_none: "Nenhum arquivo .pkg encontrado nos HDs.", pkg_capped: "Mostrando só os primeiros resultados — junte os pkgs em menos pastas pra ver todos.", pkg_delete_hint: "Para economizar espaço, você pode excluir o PKG de um jogo já instalado. O jogo continua instalado.", pkg_space: "Precisa de {need} · {free} livres", pkg_type_game: "jogo", pkg_type_ps2: "jogo (PS2)", pkg_type_homebrew: "homebrew", pkg_type_patch: "atualização", pkg_type_dlc: "DLC", pkg_type_other: "pacote", pkg_delete: "Excluir PKG", pkg_rename: "Renomear pelo nome do jogo", pkg_rename_t: "Renomear para \"{name}\"?", pkg_rename_text: "Só o nome do arquivo muda; o jogo e o PKG continuam iguais.", pkg_delete_t: "Excluir \"{name}\"?", pkg_delete_confirm: "Isso apaga o arquivo .pkg. Um jogo já instalado não é removido.", pkg_pick: "Escolher outro arquivo", pkg_pick_title: "Escolher um arquivo .pkg", pkg_pick_text: "Navegue pelos HDs e toque num arquivo .pkg para adicioná-lo à lista.", pkg_pick_bad: "Não foi possível ler esse arquivo como PKG.", pkg_usb_note: "No HD externo: o PS4 instala direto daqui, sem cópia.", pkg_usb_refused: "Se for um update, instale antes o jogo base. Se o PS4 ainda recusar, use o GoldHEN → Configurações de depuração → Package Installer.",
     new_download: "Novo download", link: "Cole seu link aqui",
     folder: "Salvar em", choose: "Escolher", connections: "Conexões",
     download: "Baixar", downloads: "Downloads", no_downloads: "Nenhum download ainda. Cole um link acima.",
@@ -838,17 +857,18 @@ const I18N = {
     lc_checking: "🔍 Testando o link…",
     lc_ok: "✅ Link funcionando: {file}. Pode baixar.",
     lc_ok_page: "✅ Este link abre uma página, mas o app chega ao arquivo sozinho: {file}.",
-    lc_page: "📄 Este link abre uma página, e o app não achou o arquivo nela. Use o TorBox, a extensão do navegador do PC ou cole o link final.",
+    lc_page: "📄 Este link abre uma página, e o app não achou o arquivo nela. Use a extensão do navegador do PC ou cole o link final.",
     lc_broken: "❌ O link está quebrado: o site diz que o arquivo não existe mais (erro {status}). Procure outro link.",
-    lc_blocked: "🚫 O site recusou o acesso (erro 403). Tente pelo TorBox ou pela extensão do navegador do PC.",
-    lc_limit: "⏳ O site está limitando os downloads agora (erro {status}). Tente mais tarde ou pelo TorBox.",
+    lc_blocked: "🚫 O site recusou o acesso (erro 403). Tente pela extensão do navegador do PC, ou cole o link final logo depois de copiar.",
+    lc_limit: "⏳ O site está limitando os downloads agora (erro {status}). Tente mais tarde.", lc_busy: "⏳ O servidor do site está ocupado ou fora do ar por um momento (erro {status}). Tente de novo em alguns minutos.",
     lc_server: "⚠️ O site está com problema agora (erro {status}). Tente mais tarde.",
     lc_noanswer: "⚠️ O site não respondeu. Confira o link e a internet do PS4. ({error})",
     lc_pass: "🔒 O arquivo tem senha: o app pede a senha quando você baixar.",
     lc_oneshot: "ℹ️ Este link só vale uma vez: testar o gastaria. Pode baixar direto.",
     lc_fail: "⚠️ Não deu para testar o link: {error}",
     lc_site: "⚠️ O site não entregou o arquivo: {error}",
-    lc_direct: "🔗 Link direto: {link} (ele expira; o app procura de novo a cada início)",
+    lc_direct: "🔗 Link direto: {link} (o download usa ele na hora; ele expira)",
+    lc_tb_has: " 💡 O TorBox aceita este site: marque Usar TorBox e toque em Baixar.", lc_tb_no: " 💡 Este site também funciona pelo TorBox (serviço pago, opcional).", tb_card_no: "💡 Este site também funciona pelo TorBox (serviço pago, opcional).",
     conns_btn: "Conexões: {n}", conns_t: "Mudar as conexões", conns_yes: "Mudar",
     conns_text: "O download continua de onde está, com o novo número (ele para por um instante). Mais conexões costumam ser mais rápidas; o servidor pode aceitar menos.",
     conns_few: "⚡ Só {n} conexão(ões), e o servidor aceitou todas: com mais pode ficar mais rápido (botão Conexões).",
@@ -904,7 +924,7 @@ const I18N = {
     extract: "Extrair", extract_t: "Extrair \"{name}\"", extract_to: "Escolha a pasta para onde extrair.",
     subfolder: "Colocar tudo numa subpasta nova: {name}", exists: "\"{name}\" já existe nesta pasta. Nada foi extraído. Escolha outra pasta ou use uma subpasta nova.",
     delete_after: "Apagar o compactado quando tudo for extraído e conferido", password_t: "Senha de \"{name}\"", extract_daemon: "Extração entregue ao daemon: ela continua mesmo com o app fechado, e o progresso aparece aqui.",
-    install: "Instalar", install_t: "Instalar \"{name}\"?", install_confirm: "O daemon vai instalar este pacote no console. Acompanhe o resultado na tela do PS4.", install_sent: "Instalação de \"{name}\" entregue ao daemon…", installing: "Instalando \"{name}\"… {pct}%", install_done: "\"{name}\" instalado.", install_failed: "Falha ao instalar \"{name}\" ({code}).", install_size: "Tamanho do jogo: {size}", install_free: "Espaço livre: {free}", install_nofit: "⚠ Pode não caber no disco.", install_clear: "Limpar", install_already: "\"{name}\": o PS4 recusou, provavelmente porque já está instalado. Se for um update ou DLC, confira se o jogo está instalado.", install_dlc_missing: "\"{name}\": a DLC não entrou. Instale o jogo antes e depois a DLC de novo.", install_many_t: "Instalar {n} pacotes?", install_many_text: "Eles instalam um depois do outro, nesta ordem. Você pode continuar usando o console.", install_many_sent: "{n} instalações entregues ao daemon: elas vão uma depois da outra.", install_queued: " (mais {n} na fila)",
+    del_pkg: "Apagar o PKG depois de instalar", del_pkgs: "Apagar os PKGs depois de instalar", del_pkg_hint: "Apaga de vez, para liberar espaço, e só depois de conferir a cópia instalada.", pkg_deleted: " PKGs apagados: {n}.", pkg_kept: " PKGs mantidos, porque não deu para confirmar a cópia instalada: {n}.", install: "Instalar", install_t: "Instalar \"{name}\"?", install_confirm: "O daemon vai instalar este pacote no console. Acompanhe o resultado na tela do PS4.", install_sent: "Instalação de \"{name}\" entregue ao daemon…", installing: "Instalando \"{name}\"… {pct}%", install_done: "\"{name}\" instalado.", install_failed: "Falha ao instalar \"{name}\" ({code}).", install_size: "Tamanho do jogo: {size}", install_free: "Espaço livre: {free}", install_nofit: "⚠ Pode não caber no disco.", install_clear: "Limpar", install_already: "\"{name}\": o PS4 recusou, provavelmente porque já está instalado. Se for um update ou DLC, confira se o jogo está instalado.", install_mismatch: "\"{name}\": o PS4 recusou porque ele não combina com o jogo instalado. O código CUSA precisa ser o mesmo, e o jogo e o update devem ser da mesma fonte. (0x80f00612)", install_dlc_missing: "\"{name}\": a DLC não entrou. Instale o jogo antes e depois a DLC de novo.", install_many_t: "Instalar {n} pacotes?", install_many_text: "Eles instalam um depois do outro, nesta ordem: primeiro o jogo, depois os updates, por último as DLCs. Você pode continuar usando o console.", install_many_sent: "{n} instalações entregues ao daemon: elas vão uma depois da outra.", install_queued: " (mais {n} na fila)", pw_wait: "🔒 \"{name}\" precisa de senha. Extraia em Arquivos com a senha: depois os PKGs, updates e DLCs dele instalam sozinhos.", pw_open: "Abrir em Arquivos", inst_now: "Instalando \"{name}\"", inst_more: "mais {n} na fila de instalação",
     password_hint: "É usada só nesta extração. Não fica salva.", wrong_password: "Senha errada. Tente de novo.",
     job_extract: "Extraindo", one_link: "Cole um link por vez.",
     curl_bad: "Não deu para ler este comando cURL. Copie de novo: Copiar como cURL (cmd) ou Copiar como cURL (bash).",
@@ -914,13 +934,13 @@ const I18N = {
     ex_history: "Histórico de extração", no_ex: "Os arquivos extraídos aparecem aqui.",
     ex_done: "extraído", ex_failed: "falhou", ex_cancelled: "cancelado", ex_missing: "pasta não encontrada", ex_deleted: "excluído",
     akira_downloads: "Este link do AkiraBox não tem o arquivo: o site guarda isso no navegador que abriu a página. Copie o link compartilhado (segure ou clique com o botão direito nele, \"Copiar link\"): ele é do tipo akirabox.to/AbCd1234/file.",
-    tb_auto: "O TorBox consegue baixar deste site: marcado para você. Desmarque para tentar o link por aqui.", tb_instead: "Baixar pelo TorBox",
+    tb_auto: "💡 O TorBox aceita este site. Se o link falhar por aqui, marque Usar TorBox.", tb_instead: "Baixar pelo TorBox",
     pass_need: "\uD83D\uDD12 Este arquivo tem senha. Digite a senha para baixar.", pass_wrong: "\uD83D\uDD12 A senha está errada. Confira e tente de novo.",
     pass_btn: "Digitar a senha", pass_t: "Senha do arquivo", pass_hint: "A senha que o site pede para este arquivo (costuma vir junto do link).", pass_go: "Tentar com a senha",
     tb_use: "Usar o TorBox", tb_hint: "Cole um link magnet na caixa acima, ou marque Usar o TorBox embaixo dela, e o TorBox baixa para o PS4. Precisa da sua chave da API do TorBox: torbox.app, Settings, API key.",
     login_title: "Código necessário", login_hint: "Digite o código mostrado no alto da tela do PS4.", login_btn: "Entrar", login_bad: "Código errado.", pw_label: "Código",
     opt_title: "Opções", opt_tb_fallback: "Trocar sozinho para o TorBox",
-    opt_tb_fallback_hint: "Quando um link abre uma página (captcha, espera, bloqueio) ou baixa a menos de 1 MB/s com muito pela frente, o download vai para o TorBox, se o TorBox aceitar aquele site.",
+    opt_tb_fallback_hint: "Desligado, a não ser que você ligue. Quando um link abre uma página (captcha, espera, bloqueio) ou baixa a menos de 1 MB/s com muito pela frente, o download vai para o TorBox, se o TorBox aceitar aquele site.",
     opt_parallel: "Downloads ao mesmo tempo", opt_sched: "Começar downloads", opt_sched_any: "a qualquer hora", opt_sched_only: "só entre", opt_sched_and: "e",
     opt_trash_on: "Apagar move para uma lixeira no mesmo disco. Os itens somem de vez depois de 7 dias e ocupam espaço até lá.", opt_trash_off: "Apagar remove os itens de vez.",
     trash_turn_on: "Usar a lixeira", trash_turn_off: "Apagar de vez",
@@ -951,7 +971,7 @@ const I18N = {
   },
   tr: {
     tab_downloads: "İndirmeler", tab_files: "Dosyalar", tab_log: "Günlük", tab_pkg: "PKG Kur",
-    pkg_installs: "Kurulumlar", pkg_no_installs: "Buradan henüz bir şey kurulmadı.", pkg_found: "PS4 ve disklerdeki PKG'ler", pkg_rescan: "Tekrar tara", pkg_scanning: "Diskler taranıyor…", pkg_none: "Disklerde .pkg dosyası bulunamadı.", pkg_capped: "Yalnızca ilk sonuçlar gösteriliyor — tümünü görmek için pkg dosyalarını daha az klasöre taşıyın.", pkg_delete_hint: "Yer açmak için kurulu bir oyunun PKG dosyasını silebilirsiniz. Oyun kurulu kalır.", pkg_space: "{need} gerekli · {free} boş", pkg_type_game: "oyun", pkg_type_homebrew: "homebrew", pkg_type_patch: "güncelleme", pkg_type_dlc: "ek içerik", pkg_type_other: "paket", pkg_delete: "PKG'yi sil", pkg_rename: "Oyun adına göre yeniden adlandır", pkg_rename_t: "\"{name}\" olarak yeniden adlandırılsın mı?", pkg_rename_text: "Yalnızca dosya adı değişir; oyun ve PKG aynı kalır.", pkg_delete_t: "\"{name}\" silinsin mi?", pkg_delete_confirm: "Bu işlem .pkg dosyasını siler. Kurulu bir oyun kaldırılmaz.", pkg_pick: "Başka dosya seç", pkg_pick_title: "Bir .pkg dosyası seçin", pkg_pick_text: "Disklere göz atın ve listeye eklemek için bir .pkg dosyasına dokunun.", pkg_pick_bad: "Bu dosya PKG olarak okunamadı.", pkg_usb_note: "Harici diskte: PS4 kopyalamadan doğrudan buradan kurar.", pkg_usb_refused: "Bir güncelleme ise önce ana oyunu kurun. PS4 yine reddederse GoldHEN → Debug Settings → Package Installer kullanın.",
+    pkg_installs: "Kurulumlar", pkg_no_installs: "Buradan henüz bir şey kurulmadı.", pkg_found: "PS4 ve disklerdeki PKG'ler", pkg_rescan: "Tekrar tara", pkg_scanning: "Diskler taranıyor…", pkg_none: "Disklerde .pkg dosyası bulunamadı.", pkg_capped: "Yalnızca ilk sonuçlar gösteriliyor — tümünü görmek için pkg dosyalarını daha az klasöre taşıyın.", pkg_delete_hint: "Yer açmak için kurulu bir oyunun PKG dosyasını silebilirsiniz. Oyun kurulu kalır.", pkg_space: "{need} gerekli · {free} boş", pkg_type_game: "oyun", pkg_type_ps2: "oyun (PS2)", pkg_type_homebrew: "homebrew", pkg_type_patch: "güncelleme", pkg_type_dlc: "DLC", pkg_type_other: "paket", pkg_delete: "PKG'yi sil", pkg_rename: "Oyun adına göre yeniden adlandır", pkg_rename_t: "\"{name}\" olarak yeniden adlandırılsın mı?", pkg_rename_text: "Yalnızca dosya adı değişir; oyun ve PKG aynı kalır.", pkg_delete_t: "\"{name}\" silinsin mi?", pkg_delete_confirm: "Bu işlem .pkg dosyasını siler. Kurulu bir oyun kaldırılmaz.", pkg_pick: "Başka dosya seç", pkg_pick_title: "Bir .pkg dosyası seçin", pkg_pick_text: "Disklere göz atın ve listeye eklemek için bir .pkg dosyasına dokunun.", pkg_pick_bad: "Bu dosya PKG olarak okunamadı.", pkg_usb_note: "Harici diskte: PS4 kopyalamadan doğrudan buradan kurar.", pkg_usb_refused: "Bir güncelleme ise önce ana oyunu kurun. PS4 yine reddederse GoldHEN → Debug Settings → Package Installer kullanın.",
     new_download: "Yeni indirme", link: "Bağlantınızı buraya yapıştırın",
     folder: "Kaydet", choose: "Seç", connections: "Bağlantı sayısı",
     download: "İndir", downloads: "İndirmeler", no_downloads: "Henüz indirme yok. Yukarıya bir bağlantı yapıştırın.",
@@ -961,17 +981,18 @@ const I18N = {
     lc_checking: "🔍 Bağlantı test ediliyor…",
     lc_ok: "✅ Bağlantı çalışıyor: {file}. İndirmeye hazır.",
     lc_ok_page: "✅ Bu bağlantı bir sayfa açıyor, ancak uygulama dosyaya kendisi ulaşır: {file}.",
-    lc_page: "📄 Bu bağlantı bir web sayfası açıyor ve uygulama içinde dosya bulamadı. TorBox, PC tarayıcı eklentisi kullanın veya doğrudan bağlantıyı yapıştırın.",
+    lc_page: "📄 Bu bağlantı bir web sayfası açıyor ve uygulama içinde dosya bulamadı. PC tarayıcı eklentisini kullanın veya doğrudan bağlantıyı yapıştırın.",
     lc_broken: "❌ Bağlantı bozuk: site dosyanın artık olmadığını bildiriyor (hata {status}). Başka bir bağlantı arayın.",
-    lc_blocked: "🚫 Site erişimi reddetti (hata 403). TorBox veya PC tarayıcı eklentisi ile deneyin.",
-    lc_limit: "⏳ Site şu anda indirmeleri sınırlıyor (hata {status}). Daha sonra veya TorBox ile deneyin.",
+    lc_blocked: "🚫 Site erişimi reddetti (hata 403). PC tarayıcı eklentisini deneyin veya son bağlantıyı kopyaladıktan hemen sonra yapıştırın.",
+    lc_limit: "⏳ Site şu anda indirmeleri sınırlıyor (hata {status}). Daha sonra deneyin.", lc_busy: "⏳ Sitenin sunucusu şu an meşgul veya kısa süreliğine kapalı (hata {status}). Birkaç dakika sonra yeniden deneyin.",
     lc_server: "⚠️ Sitede şu anda bir sorun var (hata {status}). Daha sonra deneyin.",
     lc_noanswer: "⚠️ Site yanıt vermedi. Bağlantıyı ve PS4'ün internetini kontrol edin. ({error})",
     lc_pass: "🔒 Dosya şifreli: indirirken uygulama şifreyi soracak.",
     lc_oneshot: "ℹ️ Bu bağlantı tek kullanımlıktır: test etmek bağlantıyı tüketir. Doğrudan indirebilirsiniz.",
     lc_fail: "⚠️ Bağlantı test edilemedi: {error}",
     lc_site: "⚠️ Site dosyayı vermedi: {error}",
-    lc_direct: "🔗 Doğrudan bağlantı: {link} (süresi dolar; uygulama her başlangıçta yeniden alır)",
+    lc_direct: "🔗 Doğrudan bağlantı: {link} (indirme bunu hemen kullanır; süresi dolar)",
+    lc_tb_has: " 💡 TorBox bu siteyi destekliyor: TorBox kullan seçeneğini işaretleyip İndir'e dokunun.", lc_tb_no: " 💡 Bu site TorBox ile de çalışır (isteğe bağlı ücretli hizmet).", tb_card_no: "💡 Bu site TorBox ile de çalışır (isteğe bağlı ücretli hizmet).",
     conns_btn: "Bağlantılar: {n}", conns_t: "Bağlantı sayısını değiştir", conns_yes: "Değiştir",
     conns_text: "İndirme kaldığı yerden yeni sayı ile devam eder (kısa bir an durur). Daha fazla bağlantı genellikle daha hızlıdır; sunucu daha az kabul edebilir.",
     conns_few: "⚡ Yalnızca {n} bağlantı açık ve sunucu hepsini kabul etti: daha fazlası daha hızlı olabilir (Bağlantılar düğmesi).",
@@ -1027,7 +1048,7 @@ const I18N = {
     extract: "Çıkar", extract_t: "\"{name}\" çıkarılsın mı?", extract_to: "Çıkarılacak klasörü seçin.",
     subfolder: "Her şeyi yeni bir alt klasöre koy: {name}", exists: "Bu klasörde \"{name}\" zaten var. Hiçbir şey çıkarılmadı. Başka bir klasör seçin veya yeni alt klasör kullanın.",
     delete_after: "Her şey çıkarılıp doğrulandıktan sonra arşivi sil", password_t: "\"{name}\" şifresi", extract_daemon: "Çıkarma arka plan servisine devredildi: uygulama kapansa da devam eder ve ilerleme burada görünür.",
-    install: "Kur", install_t: "\"{name}\" kurulsun mu?", install_confirm: "Arka plan servisi bu paketi konsola kuracaktır. Sonuç için PS4 ekranına bakın.", install_sent: "\"{name}\" kurulumu servise gönderildi…", installing: "\"{name}\" kuruluyor… %{pct}", install_done: "\"{name}\" kuruldu.", install_failed: "\"{name}\" kurulumu başarısız oldu ({code}).", install_size: "Oyun boyutu: {size}", install_free: "Boş alan: {free}", install_nofit: "⚠ Diske sığmayabilir.", install_clear: "Temizle", install_already: "\"{name}\": PS4 reddetti, büyük ihtimalle zaten kurulu. Güncelleme veya DLC ise ana oyunun kurulu olduğunu kontrol edin.", install_dlc_missing: "\"{name}\": DLC kurulamadı. Önce oyunu, ardından DLC'yi tekrar kurun.", install_many_t: "{n} paket kurulsun mu?", install_many_text: "Bu sırayla birer birer kurulurlar. Konsolu kullanmaya devam edebilirsiniz.", install_many_sent: "{n} kurulum servise gönderildi: sırayla kurulacaklar.", install_queued: " ({n} tane daha bekliyor)",
+    del_pkg: "Kurulumdan sonra PKG'yi sil", del_pkgs: "Kurulumdan sonra PKG'leri sil", del_pkg_hint: "Yer açmak için kalıcı olarak silinir; yalnızca kurulan kopya kontrol edildikten sonra.", pkg_deleted: " Silinen PKG: {n}.", pkg_kept: " Kurulan kopya doğrulanamadığı için saklanan PKG: {n}.", install: "Kur", install_t: "\"{name}\" kurulsun mu?", install_confirm: "Arka plan servisi bu paketi konsola kuracaktır. Sonuç için PS4 ekranına bakın.", install_sent: "\"{name}\" kurulumu servise gönderildi…", installing: "\"{name}\" kuruluyor… %{pct}", install_done: "\"{name}\" kuruldu.", install_failed: "\"{name}\" kurulumu başarısız oldu ({code}).", install_size: "Oyun boyutu: {size}", install_free: "Boş alan: {free}", install_nofit: "⚠ Diske sığmayabilir.", install_clear: "Temizle", install_already: "\"{name}\": PS4 reddetti, büyük ihtimalle zaten kurulu. Güncelleme veya DLC ise ana oyunun kurulu olduğunu kontrol edin.", install_mismatch: "\"{name}\": kurulu oyunla uyuşmadığı için PS4 reddetti. CUSA kodu aynı olmalı, oyun ve güncellemesi aynı kaynaktan gelmeli. (0x80f00612)", install_dlc_missing: "\"{name}\": DLC kurulamadı. Önce oyunu, ardından DLC'yi tekrar kurun.", install_many_t: "{n} paket kurulsun mu?", install_many_text: "Bu sırayla birer birer kurulurlar: önce oyun, sonra güncellemeleri, en son DLC'leri. Konsolu kullanmaya devam edebilirsiniz.", install_many_sent: "{n} kurulum servise gönderildi: sırayla kurulacaklar.", install_queued: " ({n} tane daha bekliyor)", pw_wait: "🔒 \"{name}\" şifre istiyor. Dosyalar'da şifresiyle çıkarın: ardından PKG'leri, güncellemeleri ve DLC'leri kendiliğinden kurulur.", pw_open: "Dosyalar'da aç", inst_now: "\"{name}\" kuruluyor", inst_more: "kurulum sırasında {n} tane daha",
     password_hint: "Yalnızca bu çıkarma için kullanılır. Kaydedilmez.", wrong_password: "Yanlış şifre. Tekrar deneyin.",
     job_extract: "Çıkarılıyor", one_link: "Her seferinde bir bağlantı yapıştırın.",
     curl_bad: "Bu cURL komutu okunamadı. Tekrar kopyalayın: Copy as cURL (cmd) veya Copy as cURL (bash).",
@@ -1037,13 +1058,13 @@ const I18N = {
     ex_history: "Çıkarma geçmişi", no_ex: "Çıkarılan arşivler burada görünür.",
     ex_done: "çıkarıldı", ex_failed: "başarısız", ex_cancelled: "iptal edildi", ex_missing: "klasör bulunamadı", ex_deleted: "silindi",
     akira_downloads: "Bu AkiraBox bağlantısında dosya yok: site dosyayı sayfayı açan tarayıcıda tutar. Bunun yerine paylaşılan bağlantıyı kopyalayın (basılı tutun veya sağ tıklayın, \"Bağlantıyı kopyala\"): akirabox.to/AbCd1234/file gibi görünür.",
-    tb_auto: "TorBox bu siteden dosya alabilir: sizin için işaretlendi. Bağlantıyı burada denemek için işareti kaldırın.", tb_instead: "TorBox ile indir",
+    tb_auto: "💡 TorBox bu siteyi destekliyor. Bağlantı burada başarısız olursa TorBox kullan seçeneğini işaretleyin.", tb_instead: "TorBox ile indir",
     pass_need: "\uD83D\uDD12 Bu dosya şifreli. İndirmek için şifreyi girin.", pass_wrong: "\uD83D\uDD12 Şifre yanlış. Kontrol edip tekrar deneyin.",
     pass_btn: "Şifre gir", pass_t: "Dosya şifresi", pass_hint: "Sitenin bu dosya için istediği şifre (genellikle bağlantıyla birlikte verilir).", pass_go: "Şifreyle dene",
     tb_use: "TorBox kullan", tb_hint: "Yukarıya bir magnet bağlantısı yapıştırın veya altındaki TorBox kullan kutusunu işaretleyin; TorBox dosyayı PS4 için indirir. TorBox API anahtarınız gerekir: torbox.app, Settings, API key.",
     login_title: "Kod gerekli", login_hint: "PS4 ekranının üst kısmında görünen kodu girin.", login_btn: "Giriş", login_bad: "Yanlış kod.", pw_label: "Kod",
     opt_title: "Seçenekler", opt_tb_fallback: "Otomatik olarak TorBox'a geç",
-    opt_tb_fallback_hint: "Bir bağlantı web sayfası açarsa (captcha, bekleme, engel) veya kalan boyut çokken hız 1 MB/s altına düşerse, TorBox siteyi destekliyorsa indirme TorBox'a aktarılır.",
+    opt_tb_fallback_hint: "Siz açmadıkça kapalıdır. Bir bağlantı web sayfası açarsa (captcha, bekleme, engel) veya kalan boyut çokken hız 1 MB/s altına düşerse, TorBox siteyi destekliyorsa indirme TorBox'a aktarılır.",
     opt_parallel: "Aynı anda indirme sayısı", opt_sched: "İndirmeleri başlat", opt_sched_any: "her zaman", opt_sched_only: "yalnızca şu saatler arası:", opt_sched_and: "ve",
     opt_trash_on: "Silme işlemi öğeleri aynı diskteki çöp kutusuna taşır. 7 gün sonra kalıcı olarak silinir ve o zamana kadar yer kaplar.", opt_trash_off: "Silme işlemi öğeleri kalıcı olarak siler.",
     trash_turn_on: "Çöp kutusunu kullan", trash_turn_off: "Kalıcı olarak sil",
@@ -1407,7 +1428,8 @@ function modal(opts) {
     const body = $("modal-body"); body.innerHTML = "";
     if (opts.text) body.appendChild(el("p", "", opts.text));
     if (opts.items) {
-      const ul = el("ul"); opts.items.slice(0, 10).forEach(function (i) { ul.appendChild(el("li", "", i)); });
+      /* an item is a text, or { text, cls } for its own color (install dialog: fits / nofit / plain) */
+      const ul = el("ul"); opts.items.slice(0, 10).forEach(function (i) { ul.appendChild(typeof i === "object" ? el("li", i.cls || "", i.text) : el("li", "", i)); });
       if (opts.items.length > 10) ul.appendChild(el("li", "", t("and_more", { n: opts.items.length - 10 })));
       body.appendChild(ul);
     }
@@ -1431,7 +1453,17 @@ function modal(opts) {
 }
 $("modal-yes").onclick = function () { if (modalDone) modalDone(true); };
 $("modal-no").onclick = function () { if (modalDone) modalDone(false); };
-document.addEventListener("keydown", function (e) { if (modalDone && e.key === "Escape") modalDone(false); });
+/* the keyboard, as on any computer: Esc closes, Enter confirms. Enter in a text box of several lines makes a new line, and
+ * on a button it presses that button (the browser does it) */
+document.addEventListener("keydown", function (e) {
+  if (!modalDone) return;
+  if (e.key === "Escape") { e.preventDefault(); modalDone(false); return; }
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    const tg = e.target, tag = tg && tg.tagName;
+    if (tag === "TEXTAREA" || tag === "BUTTON" || tag === "A" || tag === "SELECT") return;
+    e.preventDefault(); modalDone(true);
+  }
+});
 
 /* ---------- tabs ---------- */
 let tab = "dl";
@@ -1498,7 +1530,7 @@ async function poll() {
       api("POST", "/api/update/check").catch(function () {});
     }
     renderPhone();
-    renderDownloads(); renderJob(); renderSettings(); renderTorbox(); renderUpdate();
+    renderDownloads(); renderInstall(); renderJob(); renderSettings(); renderTorbox(); renderUpdate();
     if (tab === "dl") { loadHistory(); loadExtractions(); }
     if (tab === "fs" && fsRootsTick-- <= 0) { fsRootsTick = 2; refreshFsRoots(); } /* ~3s: live drive space */
     if (tab === "pkg") loadInstalls();
@@ -1816,6 +1848,13 @@ function msgText(m, text) { m._fn = typeof text === "function" ? text : null; re
 function errFn(e) { return e && e.fn ? e.fn : function () { return e && e.message ? e.message : String(e); }; }
 function tErr(key, params) { const e = tErr(key, params); e.fn = function () { return t(key, params); }; return e; }
 function addMsg(text, bad) { const m = $("add-msg"); text = msgText(m, text); m.hidden = !text; m.textContent = text || ""; m.className = "msg " + (bad ? "bad" : "ok"); }
+/* Enter starts the download (Shift+Enter: a new line, for several links); also in the hash and password boxes */
+["url", "sha", "auto-pw"].forEach(function (id) {
+  $(id).addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault(); if (!$("start").disabled) $("start").click();
+  });
+});
 $("start").onclick = async function () {
   let links;
   try { links = readLinks($("url").value); } catch (e) { addMsg(errFn(e), true); return; }
@@ -1861,7 +1900,13 @@ let tbHosts = [], tbHostsAt = 0, tbAutoFor = "", tbWatch = null, tbWatchShown = 
 function loadTbHosts() {
   if (Date.now() - tbHostsAt < (tbHosts.length ? 3600e3 : 60e3)) return;
   tbHostsAt = Date.now();
-  api("GET", "/api/torbox/hosts").then(function (r) { if (r && r.hosts) { tbHosts = r.hosts.map(function (h) { return String(h).toLowerCase(); }); renderUseTb(); } }).catch(function () {});
+  api("GET", "/api/torbox/hosts").then(function (r) {
+    if (!r || !r.hosts) return;
+    tbHosts = r.hosts.map(function (h) { return String(h).toLowerCase(); });
+    renderUseTb();
+    /* 0.16.58: the link box's verdict gets its TorBox hint now that the list is here */
+    if (lcLast && lcLast.url === lcFor) { const v = lcVerdict(lcLast); if (v[0] === "bad") lcShow(v[0], function () { return lcVerdict(lcLast)[1]; }); }
+  }).catch(function () {});
 }
 /* 1 when TorBox takes this link's site (VikingFile's mirrors count as vikingfile.com) */
 function tbTakes(url) {
@@ -1892,10 +1937,9 @@ function renderUseTb() {
   $("use-tb").disabled = magnet;
   if (magnet) $("use-tb").checked = true;
   if (has) loadTbHosts();
-  /* A site TorBox takes: tick it once for this link; the user can untick it */
+  /* 0.16.58: a site TorBox takes is no longer ticked by itself: a hint says TorBox can do it, the user chooses */
   const takes = has && !magnet && tbTakes(url) && !ownResolves(url);
-  if (takes && tbAutoFor !== url) { $("use-tb").checked = true; tbAutoFor = url; }
-  $("tb-auto").hidden = !(takes && $("use-tb").checked);
+  $("tb-auto").hidden = !(takes && !$("use-tb").checked);
 }
 /* 0.16.54: a pasted link whose plain text is only its name (copied from a page on the phone): take the address
  * from the HTML copy of it, when the clipboard has one */
@@ -1940,6 +1984,12 @@ function lcShow(cls, text) {
   m.textContent = text;
   m.hidden = !text;
 }
+/* 0.16.58: TorBox is only suggested, and only for a site it takes (most people have no TorBox: Kelvin, 22/12) */
+function lcTb(r, text) {
+  if (!tbTakes(r.url)) return text;
+  return text + t(state && state.settings && state.settings.torbox ? "lc_tb_has" : "lc_tb_no");
+}
+let lcLast = null; /* the last result shown, to add the TorBox hint once its list of sites comes */
 function lcVerdict(r) {
   const file = (r.name || "?") + (r.size > 0 ? ", " + fmtBytes(r.size) : "");
   if (r.pass) return ["", t("lc_pass")];
@@ -1947,10 +1997,11 @@ function lcVerdict(r) {
   /* a known site said why (e.g. FileKeeper's /download instead of the share link): its words, not the bare HTTP code */
   if (!r.found && r.error && !/answered HTTP|no connection|no answer|name not found|secure connection/i.test(r.error)) return ["bad", t("lc_site", { error: trErr(r.error) })];
   if (r.status === 404 || r.status === 410) return ["bad", t("lc_broken", { status: r.status })];
-  if (r.status === 403) return ["bad", t("lc_blocked")];
-  if (r.status === 429 || r.status === 509 || r.status === 503) return ["bad", t("lc_limit", { status: r.status })];
+  if (r.status === 403) return ["bad", lcTb(r, t("lc_blocked"))];
+  if (r.status === 502 || r.status === 503 || r.status === 504) return ["bad", lcTb(r, t("lc_busy", { status: r.status }))];
+  if (r.status === 429 || r.status === 509) return ["bad", lcTb(r, t("lc_limit", { status: r.status }))];
   if (r.status >= 500) return ["bad", t("lc_server", { status: r.status })];
-  if (r.found && r.page) return ["bad", t("lc_page")];
+  if (r.found && r.page) return ["bad", lcTb(r, t("lc_page"))];
   if (r.found) return ["ok", t(r.resolved ? "lc_ok_page" : "lc_ok", { file: file })];
   if (!r.status) return ["bad", t("lc_noanswer", { error: trErr(r.error || "") })];
   return ["bad", t("lc_fail", { error: trErr(r.error || ("HTTP " + r.status)) })];
@@ -1968,7 +2019,9 @@ async function lcRun(url) {
     if (!r || r.url !== url || r.state !== "done" || lcFor !== url) return;
     clearInterval(lcPoll);
     const v = lcVerdict(r);
+    lcLast = r;
     lcShow(v[0], function () { return lcVerdict(r)[1]; });
+    if (v[0] === "bad") loadTbHosts(); /* the public list of TorBox's sites, for the hint (also without a key) */
     /* 0.16.54: the link is a working file by itself: no need for TorBox, untick what was ticked for it */
     if (r.found && !r.page && !r.one_shot && tbAutoFor === url && $("use-tb").checked && !$("use-tb").disabled) { $("use-tb").checked = false; renderUseTb(); }
     /* like AB Download Manager: the direct link the app found, to check it (short: site/…/file; it expires) */
@@ -2030,6 +2083,13 @@ async function act(fn) { try { await fn(); } catch (e) { await modal({ title: t(
 function renderDownloads() {
   const list = $("dl-list"); if (!list) return;
   list.innerHTML = "";
+  /* 0.0.103: an archive that "extract and install" could not open without its password -- only the PS4's pop-up said so */
+  (state && state.needpw ? state.needpw : []).forEach(function (path) {
+    const box = el("div", "pw-wait");
+    box.appendChild(el("span", "", t("pw_wait", { name: path.slice(path.lastIndexOf("/") + 1) })));
+    box.appendChild(actionBtn(t("pw_open"), function () { showTab("fs"); openFolder(parentOf(path)); }));
+    list.appendChild(box);
+  });
   const all = state && state.downloads ? state.downloads : [];
   const clearRow = $("dl-clear-row");
   if (clearRow) {
@@ -2109,6 +2169,11 @@ function renderDownloads() {
       if (pw) act(function () { return api("POST", "/api/downloads/" + id + "/retry", { password: pw }); });
     }, "primary"));
     const viaTb = d.state === "failed" && d.page_error && state.settings && state.settings.torbox && tbTakes(d.url);
+    /* 0.16.58: no TorBox key: only a word that this site also works through TorBox */
+    if (d.state === "failed" && d.page_error && !(state.settings && state.settings.torbox)) {
+      loadTbHosts();
+      if (tbTakes(d.url)) a.appendChild(el("p", "hint", t("tb_card_no")));
+    }
     if (viaTb) a.appendChild(actionBtn(t("tb_instead"), function () {
       act(async function () {
         await api("POST", "/api/torbox", { link: d.url, dir: d.dir, connections: d.conns });
@@ -2200,7 +2265,7 @@ function hourSelect(val, onchange) {
 }
 function renderOptions() {
   if (!state || !state.settings) return;
-  const st = state.settings, now = lang + JSON.stringify([st.parallel, st.sched_on, st.sched_from, st.sched_to, st.trash, st.tb_fallback, st.torbox]);
+  const st = state.settings, now = lang + JSON.stringify([st.parallel, st.sched_on, st.sched_from, st.sched_to, st.trash, st.tb_auto, st.torbox]);
   if (now === optShown) return;
   optShown = now;
   const box = $("opt-box"); box.innerHTML = "";
@@ -2227,8 +2292,8 @@ function renderOptions() {
   }
   if (st.torbox) {
     const fb = el("label", "check");
-    const cb = el("input"); cb.type = "checkbox"; cb.checked = st.tb_fallback !== false;
-    cb.onchange = function () { act(function () { return api("POST", "/api/settings", { tb_fallback: cb.checked }); }); };
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = st.tb_auto === true;
+    cb.onchange = function () { act(function () { return api("POST", "/api/settings", { tb_auto: cb.checked }); }); };
     fb.appendChild(cb); fb.appendChild(el("span", "", t("opt_tb_fallback")));
     box.appendChild(fb);
     box.appendChild(el("p", "hint", t("opt_tb_fallback_hint")));
@@ -2355,6 +2420,7 @@ function renderTorbox() {
       box.appendChild(input);
       const msg = el("p", "msg"); msg.hidden = true;
       const a = el("div", "actions");
+      input.onkeydown = function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const b = a.querySelector("button"); if (b && !b.disabled) b.click(); } };
       a.appendChild(actionBtn(t("tb_save"), async function () {
         const key = input.value.trim(); if (!key) return;
         this.disabled = true;
@@ -2497,7 +2563,10 @@ function pkgTypeLabel(p) {
   if (/^gd/.test(cat)) {
     /* PSN games carry a CUSA title id; everything else here (BREW…, custom ids) is homebrew. Not
      * foolproof (a CUSA id can be forged) but right for the vast majority. */
-    return /^CUSA/i.test(tid) ? t("pkg_type_game") : t("pkg_type_homebrew");
+    if (/^CUSA/i.test(tid)) return t("pkg_type_game");
+    /* 0.16.59: a PS2 game converted to a PS4 package keeps its disc code (SLUS-21369 -> SLUS21369) */
+    if (/^(SL|SC)(US|ES|PS|PM|KA|AJ|ED|UD)\d{5}$/i.test(tid)) return t("pkg_type_ps2");
+    return t("pkg_type_homebrew");
   }
   return t("pkg_type_other");
 }
@@ -2519,7 +2588,7 @@ function renderPkgs() {
   if (!pkgData.length) { list.appendChild(el("p", "empty", t("pkg_none"))); return; }
   pkgData.forEach(function (p) {
     const box = el("div", "dl"), title = el("div", "name", p.name || baseName(p.path)), a = el("div", "actions");
-    title.appendChild(el("span", "badge", pkgTypeLabel(p)));
+    title.appendChild(el("span", "badge fs-tag " + pkgTagKind(p), pkgTypeLabel(p))); /* colored as in Files (0.16.59) */
     /* the game's icon, taken out of the PKG by the search (0.16.26) */
     if (p.icon) {
       const head = el("div", "pkg-head"), img = document.createElement("img");
@@ -2574,7 +2643,9 @@ async function delPkg(path) {
 /* 0.16.51: the failures we know get words, not just the code */
 function installFailText(s) {
   const code = (s.error || 0) >>> 0, name = s.name || "";
-  if (code === 0x80990015) return t("install_already", { name: name });
+  /* 0x80990088 (0.16.59): seen 22/12 when Astral Ascent and a GOW2 homebrew were already on the PS4 */
+  if (code === 0x80990015 || code === 0x80990088) return t("install_already", { name: name });
+  if (code === 0x80f00612) return t("install_mismatch", { name: name }); /* 0.0.106: reports 19 and 20 */
   if (code === 0xd1c0000e) return t("install_dlc_missing", { name: name });
   return t("install_failed", { name: name, code: "0x" + code.toString(16) }) + (installExternal ? " " + t("pkg_usb_refused") : "");
 }
@@ -2587,8 +2658,8 @@ async function loadInstalls() {
   const row = el("div", "dl"), title = el("div", "name", s.name || "");
   let lbl, cls;
   if (s.state === "installing") { lbl = t("installing", { name: s.name || "", pct: s.percent || 0 }); cls = "running"; }
-  else if (s.state === "done" && s.queued > 0) { lbl = t("install_done", { name: s.name || "" }); cls = "running"; }
-  else if (s.state === "done") { lbl = t("install_done", { name: s.name || "" }); cls = "done"; }
+  else if (s.state === "done" && s.queued > 0) { lbl = t("install_done", { name: s.name || "" }) + delNote(s); cls = "running"; }
+  else if (s.state === "done") { lbl = t("install_done", { name: s.name || "" }) + delNote(s); cls = "done"; }
   else { lbl = installFailText(s); cls = "failed"; }
   if (s.queued > 0) lbl += t("install_queued", { n: s.queued });
   title.appendChild(el("span", "badge " + cls, lbl));
@@ -2675,6 +2746,17 @@ function pkgExternal(path) { return !/^\/(user\/)?data\//.test(String(path)); }
 /* a PKG is installed onto the PS4's own drive, wherever the file is */
 function installDrive(path) { return pkgExternal(path) ? "/data" : path; }
 let installExternal = false;
+/* 0.0.109: the switch in the install box. Always off when it opens: deleting is for good */
+function delSwitch(many) {
+  const node = el("div"), row = el("label", "check"), box = el("input"), txt = el("span", "", t(many ? "del_pkgs" : "del_pkg"));
+  box.type = "checkbox"; txt.appendChild(el("div", "hint", t("del_pkg_hint")));
+  row.appendChild(box); row.appendChild(txt); node.appendChild(row);
+  return { node: node, on: function () { return box.checked; } };
+}
+/* what became of the PKGs that were to be deleted, after "installed" */
+function delNote(s) { return (s.deleted > 0 ? t("pkg_deleted", { n: s.deleted }) : "") + (s.kept > 0 ? t("pkg_kept", { n: s.kept }) : ""); }
+/* the reading from before a new install is asked: until it changes, it is the last install's, not this one's */
+async function installStamp() { try { return (await api("GET", "/api/fs/install-status")).ts || 0; } catch (e) { return 0; } }
 async function installPkg(path, size) {
   const name = path.slice(path.lastIndexOf("/") + 1);
   /* size: from the pkg list we already have it; otherwise (a hand-picked file) read the pkg header. */
@@ -2684,17 +2766,21 @@ async function installPkg(path, size) {
   await loadRoots(); /* fresh daemon reading, so the free space is current */
   const free = driveFree(installDrive(path));
   const items = [];
-  if (size != null) items.push(t("install_size", { size: fmtBytes(size) }));
-  if (free != null) items.push(t("install_free", { free: fmtGB(free) }));
   const nofit = size != null && free != null && size > free;
-  if (nofit) items.push(t("install_nofit"));
-  const ok = await modal({ title: t("install_t", { name: name }), text: t("install_confirm"), items: items.length ? items : undefined, yes: t("install"), danger: nofit });
+  /* green when we know it fits, red when it may not, neutral when the size or the free space is unknown */
+  const cls = nofit ? "nofit" : (size != null && free != null ? "fits" : "plain");
+  if (size != null) items.push({ text: t("install_size", { size: fmtBytes(size) }), cls: cls });
+  if (free != null) items.push({ text: t("install_free", { free: fmtGB(free) }), cls: cls });
+  if (nofit) items.push({ text: t("install_nofit"), cls: "nofit" });
+  const del = delSwitch(false);
+  const ok = await modal({ node: del.node, title: t("install_t", { name: name }), text: t("install_confirm"), items: items.length ? items : undefined, yes: t("install"), danger: nofit });
   if (!ok) return;
   try {
     installExternal = pkgExternal(path);
-    await api("POST", "/api/fs/install", { path: path });
+    const before = await installStamp();
+    await api("POST", "/api/fs/install", { path: path, delete: del.on() });
     fsMsg(function () { return t("install_sent", { name: name }); });
-    watchInstall();
+    watchInstall(before);
   } catch (e) {
     modal({ title: t("job_failed", { error: e.message }), no: null });
   }
@@ -2704,44 +2790,57 @@ async function installPkg(path, size) {
 async function installMany(paths) {
   await loadRoots();
   let total = 0, known = true;
-  const size = {};
+  const size = {}, meta = {};
   for (const p of paths) {
-    try { const m = await api("GET", "/api/pkg/meta?path=" + encodeURIComponent(p)); if (m && m.pkg && m.pkg.size) { size[p] = m.pkg.size; total += m.pkg.size; } else known = false; }
+    try { const m = await api("GET", "/api/pkg/meta?path=" + encodeURIComponent(p)); if (m && m.pkg) meta[p] = m.pkg; if (m && m.pkg && m.pkg.size) { size[p] = m.pkg.size; total += m.pkg.size; } else known = false; }
     catch (e) { known = false; }
   }
-  /* the biggest first: the game before its update, and both before the DLCs, which need the game installed */
-  paths = paths.slice().sort(function (a, b) { return (size[b] || 0) - (size[a] || 0); });
+  /* 0.16.58, the smart queue: in the order the PS4 installs them -- per game, the game, then its updates from the oldest,
+   * then its DLCs (the daemon keeps this order too) */
+  const rank = function (p) { const c = (meta[p] && meta[p].category) || ""; return /^gd/.test(c) ? 0 : /^gp/.test(c) ? 1 : /^ac/.test(c) ? 2 : 3; };
+  const verNum = function (v) { return String(v || "").split(/\D+/).filter(Boolean).map(Number); };
+  const verCmp = function (a, b) { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+  paths = paths.slice().sort(function (a, b) { return rank(a) - rank(b) || (rank(a) === 1 ? verCmp(meta[a] && meta[a].version, meta[b] && meta[b].version) : 0); });
   const free = driveFree(installDrive(paths[0]));
-  const items = paths.map(function (p) { return p.slice(p.lastIndexOf("/") + 1); });
-  if (known) items.push(t("install_size", { size: fmtBytes(total) }));
-  if (free != null) items.push(t("install_free", { free: fmtGB(free) }));
+  const items = paths.map(function (p) {
+    const tag = meta[p] ? pkgTagText(meta[p]) + " · " : "";
+    return { text: tag + p.slice(p.lastIndexOf("/") + 1), cls: "plain" };
+  });
   const nofit = known && free != null && total > free;
-  if (nofit) items.push(t("install_nofit"));
-  const ok = await modal({ title: t("install_many_t", { n: paths.length }), text: t("install_many_text"), items: items, yes: t("install"), danger: nofit });
+  const cls = nofit ? "nofit" : (known && free != null ? "fits" : "plain");
+  if (known) items.push({ text: t("install_size", { size: fmtBytes(total) }), cls: cls });
+  if (free != null) items.push({ text: t("install_free", { free: fmtGB(free) }), cls: cls });
+  if (nofit) items.push({ text: t("install_nofit"), cls: "nofit" });
+  const del = delSwitch(true);
+  const ok = await modal({ node: del.node, title: t("install_many_t", { n: paths.length }), text: t("install_many_text"), items: items, yes: t("install"), danger: nofit });
   if (!ok) return;
   installExternal = paths.some(pkgExternal);
   try {
-    for (const p of paths) await api("POST", "/api/fs/install", { path: p });
+    const before = await installStamp();
+    for (const p of paths) await api("POST", "/api/fs/install", { path: p, delete: del.on() });
     fsMsg(function () { return t("install_many_sent", { n: paths.length }); });
     selected = {}; renderFs();
-    watchInstall();
+    watchInstall(before);
   } catch (e) {
     modal({ title: t("job_failed", { error: e.message }), no: null });
   }
 }
-function watchInstall() {
+function watchInstall(before) {
   if (installTimer) clearInterval(installTimer);
+  const since = Date.now();
   installTimer = setInterval(async function () {
     let s;
     try { s = await api("GET", "/api/fs/install-status"); } catch (e) { return; }
     if (!s || s.state === "none" || !s.state) return;
+    if (s.state !== "installing" && s.ts === before && Date.now() - since < 60000) return;
     const queued = s.queued, more = { toString: function () { return queued > 0 ? t("install_queued", { n: queued }) : ""; } };
     if (s.state === "installing") {
       fsMsg(function () { return t("installing", { name: s.name || "", pct: s.percent || 0 }) + more; });
     } else if (s.state === "done" && queued > 0) {
-      fsMsg(function () { return t("install_done", { name: s.name || "" }) + more; }); /* the next one starts in a moment */
+      fsMsg(function () { return t("install_done", { name: s.name || "" }) + delNote(s) + more; }); /* the next one starts in a moment */
     } else if (s.state === "done") {
-      clearInterval(installTimer); installTimer = null; fsMsg(function () { return t("install_done", { name: s.name || "" }); });
+      clearInterval(installTimer); installTimer = null; fsMsg(function () { return t("install_done", { name: s.name || "" }) + delNote(s); });
+      if (s.deleted > 0) { if (tab === "fs") openFolder(fsPath); else if (tab === "pkg") loadPkgs(); }
     } else if (s.state === "error") {
       if (!(queued > 0)) { clearInterval(installTimer); installTimer = null; } /* with more in the queue, keep following */
       fsMsg(function () { return installFailText(s) + more; }, true);
@@ -2850,7 +2949,26 @@ function renderActions() {
 /* PKG icons in the Files tab (0.16.45): one /api/pkg/meta per .pkg, one at a time, remembered per path (blob URL,
  * or false when it has none), so redrawing the folder asks nothing again. */
 const pkgIcons = {};
+const pkgMeta = {}; /* 0.16.59: path -> its meta, for the game/update/DLC tag in the Files tab */
 let pkgIconQueue = Promise.resolve();
+/* "Update 01.02", "Game", "DLC"... from inside the file, so a renamed PKG gets it too */
+function pkgTagText(m) {
+  const lab = pkgTypeLabel(m);
+  return lab.charAt(0).toUpperCase() + lab.slice(1) + (m.category && /^gp/.test(m.category) && m.version ? " " + m.version : "");
+}
+/* the tag's color: game blue, PS2 game teal, homebrew amber, update purple, DLC green (homebrew and PS2 are "gd" inside too) */
+function pkgTagKind(m) {
+  const lab = pkgTypeLabel(m);
+  return lab === t("pkg_type_game") ? "k-gd" : lab === t("pkg_type_ps2") ? "k-ps2" : lab === t("pkg_type_homebrew") ? "k-hb" :
+    lab === t("pkg_type_patch") ? "k-gp" : lab === t("pkg_type_dlc") ? "k-ac" : "k-x";
+}
+function fillPkgTags(path) {
+  const m = pkgMeta[path];
+  if (!m) return;
+  document.querySelectorAll("#fs-list .fs-tag").forEach(function (x) {
+    if (x.dataset.path === path && !x.textContent) { x.textContent = pkgTagText(m); x.classList.add(pkgTagKind(m)); x.hidden = false; }
+  });
+}
 function showPkgIcon(ic, url) {
   const img = document.createElement("img"); img.alt = ""; img.src = url;
   ic.innerHTML = ""; ic.classList.add("has-img"); ic.appendChild(img);
@@ -2859,14 +2977,16 @@ function pkgIconInto(ic, path) {
   const known = pkgIcons[path];
   if (known) { showPkgIcon(ic, known); return; }
   if (known === false || known === null) return; /* none, or already asked */
-  const fromList = (pkgData || []).filter(function (p) { return p.path === path && p.icon; })[0];
-  pkgIcons[path] = null; /* asked; the answer redraws nothing, it only fills the icons still on screen */
+  const fromList = (pkgData || []).filter(function (p) { return p.path === path && p.category; })[0];
+  pkgIcons[path] = null; /* asked; the answer redraws nothing, it only fills the icons and tags still on screen */
   pkgIconQueue = pkgIconQueue.then(async function () {
-    let f = fromList ? fromList.icon : "";
-    if (!f) {
-      try { const m = await api("GET", "/api/pkg/meta?path=" + encodeURIComponent(path)); f = m && m.pkg && m.pkg.icon || ""; }
-      catch (e) { f = ""; }
+    let m = fromList || null;
+    if (!m) {
+      try { const r = await api("GET", "/api/pkg/meta?path=" + encodeURIComponent(path)); m = r && r.pkg || null; }
+      catch (e) { m = null; }
     }
+    if (m) { pkgMeta[path] = m; fillPkgTags(path); }
+    const f = m && m.icon || "";
     if (!f) { pkgIcons[path] = false; return; }
     try {
       const r = await fetch("/api/pkg/icon?f=" + encodeURIComponent(f));
@@ -2905,6 +3025,11 @@ function renderFs() {
     if (kind === "pkg") { ic.dataset.path = full; pkgIconInto(ic, full); } /* the game's icon, as in the Install PKG tab (0.16.45) */
     row.appendChild(ic);
     row.appendChild(el("span", "nm", e.name));
+    if (kind === "pkg") { /* 0.16.59: game / update / DLC, read from inside the file */
+      const tag = el("span", "badge fs-tag" + (pkgMeta[full] ? " " + pkgTagKind(pkgMeta[full]) : ""), pkgMeta[full] ? pkgTagText(pkgMeta[full]) : "");
+      tag.dataset.path = full; tag.hidden = !pkgMeta[full];
+      row.appendChild(tag);
+    }
     row.appendChild(el("span", "sz", e.dir ? "" : fmtBytes(e.size)));
     row.appendChild(el("span", "dt", fmtDate(e.mtime)));
     if (e.dir) row.appendChild(el("span", "go", "›"));
@@ -2970,6 +3095,20 @@ let jobWatch = false, jobShowUntil = 0, jobWatchSince = 0;
 /* A copy/move/delete the daemon runs (0.16.13) answers with the job's number: wait for that job, not for
  * whatever job finished last, or an older result would show and the folder would reload too early. */
 function watchJob(r) { jobWatch = (r && r.job) || true; jobWatchSince = Date.now(); }
+/* 0.0.105: the PKG the PS4 installs, on every tab, with the TV's bar and the time left */
+function renderInstall() {
+  const s = state && state.install, box = $("inst");
+  box.hidden = !s;
+  if (!s) return;
+  const run = s.state === "installing", done = s.state === "done", pct = done ? 100 : Math.max(0, Math.min(100, s.percent || 0));
+  $("inst-text").textContent = run ? t("inst_now", { name: s.name }) : done ? t("install_done", { name: s.name }) : installFailText(s);
+  $("inst-bar").className = "bar " + (run ? "active" : done ? "done" : "failed");
+  $("inst-bar").firstChild.style.width = pct + "%";
+  const sub = [];
+  if (run) { sub.push(pct + "%"); if (s.eta >= 0) sub.push(t("job_left", { time: fmtLeft(s.eta) })); }
+  if (s.queued > 0) sub.push(t("inst_more", { n: s.queued }));
+  $("inst-sub").textContent = sub.join(" · "); $("inst-sub").hidden = !sub.length;
+}
 function renderJob() {
   const j = state && state.job;
   const box = $("job");

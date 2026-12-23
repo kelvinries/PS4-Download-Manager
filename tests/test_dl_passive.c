@@ -152,7 +152,7 @@ int main(void)
     check(id > 0, "active dl_add returns a real, positive id");
     check(!dl_is_passive(), "active: dl_is_passive() says no");
     check(!dl_relay_extract("/x.zip", dldir, "", 1, 0, 0, err, sizeof(err)), "active: an extraction is never relayed");
-    check(!dl_relay_install("/x.pkg", err, sizeof(err)), "active: an install is never relayed");
+    check(!dl_relay_install("/x.pkg", 0, err, sizeof(err)), "active: an install is never relayed");
     sleep_ms(400); /* the scheduler saves queue.json on its own tick (every 250ms), not synchronously */
     struct stat qst;
     check(stat(qpath, &qst) == 0, "active mode writes queue.json itself");
@@ -303,14 +303,38 @@ int main(void)
     }
 
     /* 0.15.40: a PKG install is relayed the same way (only the daemon can install). */
-    check(dl_relay_install("/data/pkg/Homebrew-v01.07.pkg", err, sizeof(err)) == 1, "passive: an install is relayed");
+    check(dl_relay_install("/data/pkg/Homebrew-v01.07.pkg", 0, err, sizeof(err)) == 1, "passive: an install is relayed");
     {
         const char *j = inbox_count(inbox, sole, sizeof(sole)) == 1 ? slurp(sole) : "";
         char v[128] = "";
         check(strstr(j, "\"cmd\":\"install\"") != NULL, "the install command is correct");
         check(json_str(j, "path", v, sizeof(v)) && !strcmp(v, "/data/pkg/Homebrew-v01.07.pkg"), "it carries the pkg path");
+        check(json_bool(j, "delete", 1) == 0, "without the switch, the PKG is not to be deleted");
     }
     clear_dir(inbox);
+    /* 0.0.109: the switch "delete the PKG after installing" */
+    check(dl_relay_install("/data/pkg/a \"delete\" b.pkg", 1, err, sizeof(err)) == 1, "passive: an install with the switch is relayed");
+    check(json_bool(inbox_count(inbox, sole, sizeof(sole)) == 1 ? slurp(sole) : "", "delete", 0) == 1, "it says to delete the PKG after");
+    clear_dir(inbox);
+
+    /* 0.0.105: the daemon's install.json reaches the page, with the time left */
+    {
+        char ip[600];
+        snprintf(ip, sizeof(ip), "%s/install.json", state);
+        FILE *f = fopen(ip, "w");
+        if (f) {
+            fprintf(f, "{\"name\":\"[SPSX]-Game.pkg\",\"state\":\"installing\",\"percent\":41,\"error\":0,\"queued\":2,\"eta\":95,\"ts\":%lld}\n", (long long)time(NULL));
+            fclose(f);
+        }
+        sleep_ms(2100);
+        jb_t b;
+        jb_init(&b);
+        dl_state_json(&b);
+        check(b.buf && strstr(b.buf, "\"install\":{\"name\":\"[SPSX]-Game.pkg\",\"state\":\"installing\",\"percent\":41,\"eta\":95,\"queued\":2"),
+              "passive: the page gets the install's percent, time left and queue");
+        jb_free(&b);
+        unlink(ip);
+    }
 
     dl_stop();
     check(stat(qpath, &qst) != 0, "passive dl_stop() never writes queue.json either");

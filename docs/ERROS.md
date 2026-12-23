@@ -26,7 +26,7 @@ O número vem **do site**, não do app. É o jeito de o site dizer por que não 
 | **401** | O site quer login. | O app não entra em conta de site. Use a extensão do PC (ela usa o seu login do navegador) ou o TorBox. |
 | **404** ou **410** | **O arquivo não existe mais** nesse endereço: foi apagado, o link expirou ou está errado. | O app não tem como baixar. Procure **outro link**. Se o download já estava na lista, use **Novo link** no cartão dele. |
 | **429** ou **509** | **O site está limitando** os downloads: muitos pedidos, ou o limite grátis do dia acabou. | Espere e tente mais tarde, ou use o TorBox. Diminuir o número de **conexões** também ajuda ([Guia](GUIA.md#quantas-conexões-usar)). |
-| **500**, **502**, **503**, **504** | **O site está com problema** agora (fora do ar, sobrecarregado ou em manutenção). | Tente mais tarde. Não é problema do PS4 nem do app. |
+| **500**, **502**, **503**, **504** | **O servidor do site está com problema** agora (fora do ar, sobrecarregado ou em manutenção). Ex.: em 22/12 o servidor de arquivos do SuperPSX (`mochaproxy.app`) respondeu 503 por um tempo. | Tente em alguns minutos. Não é problema do PS4 nem do app. |
 
 ---
 
@@ -74,7 +74,8 @@ Quando o PS4 recusa um pacote, o app mostra o código que o próprio PS4 devolve
 
 | O que aparece | O que quer dizer | O que fazer |
 |---|---|---|
-| *"o PS4 recusou, provavelmente porque já está instalado"* (código `0x80990015`) | O jogo ou essa versão já está no PS4. | Se for **update ou DLC**, confira se o **jogo** está instalado. |
+| *"o PS4 recusou, provavelmente porque já está instalado"* (código `0x80990015` ou `0x80990088`) | O jogo ou essa versão já está no PS4. O `0x80990088` aparece na hora, sem a barra andar. | Se for **update ou DLC**, confira se o **jogo** está instalado. |
+| *"não combina com o jogo instalado"* (código `0x80f00612`) | O PS4 copiou o update e recusou no fim: ele é de outro código CUSA ou de outra versão do jogo. | Veja o CUSA no PKG do jogo, na aba PKGs (a tela OPTIONS → Informações do PS4 pode não mostrar). Use o jogo e o update do mesmo CUSA e, de preferência, da mesma fonte. Faça backup do save antes de reinstalar. |
 | *"a DLC não entrou"* (código `0xd1c0000e`) | A DLC precisa do jogo instalado antes. | Instale o jogo e depois a DLC de novo. |
 | *"outra instalação está rodando"* | O PS4 instala um pacote por vez. | Espere a atual terminar: as próximas vão na fila. |
 | *"o serviço de fundo não está rodando, e só ele pode instalar"* | O serviço de fundo do app não está ativo. | Feche e abra o app. Se continuar, confira o **GoldHEN** e o **PayLoader Server** (veja a seção 5). |
@@ -114,12 +115,13 @@ box.
 | **Error 403** | The site refused to give the file to the PS4 (the link only works in the browser that opened the page, it expired, or the site blocks downloads outside a browser). | Use the **PC browser extension** or **Link Grabber** on the phone (they send the browser's cookies along), or TorBox. Paste a final link right after copying it. |
 | **Error 404 / 410** | The file no longer exists at that address. | Find another link. |
 | **Error 429 / 509** | The site is limiting downloads. | Try later, use TorBox, or fewer connections. |
-| **Error 500–504** | The site has a problem right now. | Try later. |
+| **Error 500–504** | The site's server has a problem right now. | Try in a few minutes. |
 | "the site asks for a captcha" | The app never bypasses captchas, by design. | Use the PC extension, Link Grabber or TorBox. |
 | "a certificate is not valid yet" | The PS4 date is wrong. | Fix the date and time in the PS4 settings. |
 | "a part/volume of the archive is missing" | A split archive needs all its parts in the same folder. | Download every part to the same folder. |
 | "RAR 4 archives are not supported yet" | Old RAR format (RAR 5 works). | Extract on a PC or phone and send the `.pkg`. |
-| Install `0x80990015` | Already installed (or the update/DLC needs the game). | Check the base game is installed. |
+| Install `0x80990015` / `0x80990088` | Already installed (or the update/DLC needs the game). | Check the base game is installed. |
+| Install `0x80f00612` | The update does not match the installed game. | Use a game and update with the same CUSA code, from the same source. |
 | Install `0xd1c0000e` | The DLC needs the game first. | Install the game, then the DLC. |
 | "could not reach GoldHEN's loader" | GoldHEN is not active, or the PayLoader Server is off. | Enable GoldHEN and turn on the PayLoader Server (port 9090), then reopen the app. |
 

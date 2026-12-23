@@ -42,6 +42,7 @@ void screen_hide_splash(const char *why)
 static volatile int g_run;
 static pthread_t g_th;
 static int g_started, g_port;
+static volatile int g_ready; /* PS4DM_INTRO: the app has started, so its screen can follow the intro */
 static char g_try[300], g_off[300];
 static long long g_t0;
 
@@ -89,6 +90,153 @@ int sceVideoOutSetFlipRate(int handle, int rate) WEAK;
 int sceKernelAllocateDirectMemory(int64_t searchStart, int64_t searchEnd, size_t length, size_t alignment, int type, int64_t *physAddrOut);
 int sceKernelMapDirectMemory(void **addr, size_t length, int prot, int flags, int64_t directMemoryStart, size_t alignment);
 size_t sceKernelGetDirectMemorySize(void);
+#endif
+
+#if defined(PS4DM_SCREEN) && defined(PS4DM_INTRO)
+/* A 3-second animation with sound when the app opens (23/12; in every build since 0.16.58), in the app's language */
+#include "intro.h"
+int sceAudioOutInit(void) WEAK;
+int sceAudioOutOpen(int userId, int type, int index, unsigned len, unsigned freq, unsigned param) WEAK;
+int sceAudioOutOutput(int handle, const void *ptr) WEAK;
+int sceAudioOutClose(int handle) WEAK;
+#define INTRO_GRAIN 256 /* samples per output call */
+
+typedef struct {
+    int16_t *pcm;
+    size_t bytes;
+} intro_snd_t;
+
+static void *intro_sound(void *arg)
+{
+    intro_snd_t *a = arg;
+    sceAudioOutInit(); /* "already done" is fine */
+    int port = sceAudioOutOpen(255 /* the system user */, 0 /* main */, 0, INTRO_GRAIN, 48000, 1 /* 16-bit stereo */);
+    if (port < 0) {
+        log_line("intro: sound not opened (0x%x)", (unsigned)port);
+    } else {
+        size_t step = INTRO_GRAIN * 4, off = 0;
+        int16_t last[INTRO_GRAIN * 2];
+        for (; off + step <= a->bytes && g_run; off += step) sceAudioOutOutput(port, (const uint8_t *)a->pcm + off);
+        memset(last, 0, sizeof(last));
+        if (off < a->bytes) memcpy(last, (const uint8_t *)a->pcm + off, a->bytes - off);
+        sceAudioOutOutput(port, last);
+        sceAudioOutOutput(port, NULL); /* waits for the end */
+        sceAudioOutClose(port);
+    }
+    free(a->pcm);
+    free(a);
+    return NULL;
+}
+
+/* Plays the intro into the two screen buffers; returns the buffer shown last */
+static int intro_play(int h, void *addr[], int cur)
+{
+    /* the animation is a file in the package (tools/build-ps4.sh), read whole: it is freed when it is over */
+    long blen = 0;
+    uint8_t *bin = NULL;
+    char bp[64];
+    snprintf(bp, sizeof(bp), "/app0/assets/videos/intro_%s.bin", ui_lang_code());
+    FILE *bf = fopen(bp, "rb");
+    if (!bf) bf = fopen("/app0/assets/videos/intro_pt.bin", "rb");
+    if (bf && fseek(bf, 0, SEEK_END) == 0 && (blen = ftell(bf)) > 0 && fseek(bf, 0, SEEK_SET) == 0 &&
+        (bin = malloc((size_t)blen)) && fread(bin, 1, (size_t)blen, bf) != (size_t)blen) {
+        free(bin);
+        bin = NULL;
+    }
+    if (bf) fclose(bf);
+    intro_t *in = bin ? intro_open(bin, (size_t)blen) : NULL;
+    if (!in) {
+        log_line("intro: %s -- skipped", bin ? "not a valid animation" : "its file in /app0/assets/videos was not read");
+        free(bin);
+        return cur;
+    }
+    int w, hh, n, fps;
+    intro_info(in, &w, &hh, &n, &fps);
+    int sx = UI_W / w, sy = UI_H / hh, tx0, ty0, tl0;
+    intro_changed(in, &tx0, &ty0, &tl0);
+    if (sx < 1 || sy < 1 || w * sx != UI_W || hh * sy != UI_H || tl0 * sx > 256 * 4) {
+        log_line("intro: %dx%d does not fit %dx%d -- skipped", w, hh, UI_W, UI_H);
+        intro_close(in);
+        free(bin);
+        return cur;
+    }
+    intro_snd_t *snd = calloc(1, sizeof(*snd));
+    if (snd) snd->pcm = intro_audio(in, &snd->bytes);
+    pthread_t th;
+    int sound = 0; /* the sound starts with the first picture on the TV */
+    long long t0 = now_ms(), slow = 0;
+    int shown = 0, skipped = 0;
+    uint8_t *dirty[2] = { NULL, NULL }; /* per buffer: the tiles changed since it was last drawn */
+    uint32_t row[256 * 4]; /* one tile row, doubled */
+    for (int i = 0; i < n && g_run; i++) {
+        long long t_start = now_ms();
+        const uint32_t *f = intro_next(in);
+        if (!f) break;
+        int tx, ty, tile;
+        const uint8_t *chg = intro_changed(in, &tx, &ty, &tile);
+        if (!dirty[0]) {
+            dirty[0] = malloc((size_t)tx * ty), dirty[1] = malloc((size_t)tx * ty);
+            if (!dirty[0] || !dirty[1]) break;
+            memset(dirty[0], 1, (size_t)tx * ty), memset(dirty[1], 1, (size_t)tx * ty); /* both hold something else */
+        }
+        for (int t = 0; t < tx * ty; t++) dirty[0][t] |= chg[t], dirty[1][t] |= chg[t];
+        long long due = t0 + (long long)i * 1000 / fps;
+        if (now_ms() > due + 1000 / fps && i + 1 < n) { /* behind: this one is not drawn, the sound goes on */
+            skipped++;
+            continue;
+        }
+        cur ^= 1;
+        uint32_t *dst = (uint32_t *)addr[cur];
+        /* only the tiles changed since this buffer was last drawn, each pixel sx x sy; every row is made in plain memory
+         * and copied, as reading the video memory back is very slow */
+        uint8_t *dt = dirty[cur];
+        for (int t = 0; t < tx * ty; t++) {
+            if (!dt[t]) continue;
+            dt[t] = 0;
+            int x0 = t % tx * tile, y0 = t / tx * tile;
+            int tw = w - x0 < tile ? w - x0 : tile, th = hh - y0 < tile ? hh - y0 : tile;
+            for (int y = 0; y < th; y++) {
+                const uint32_t *src = f + (size_t)(y0 + y) * w + x0;
+                for (int x = 0; x < tw; x++)
+                    for (int k = 0; k < sx; k++) row[x * sx + k] = src[x];
+                for (int k = 0; k < sy; k++)
+                    memcpy(dst + ((size_t)(y0 + y) * sy + k) * UI_W + (size_t)x0 * sx, row, (size_t)tw * sx * 4);
+            }
+        }
+        sceVideoOutSubmitFlip(h, cur, 1, 0);
+        if (!shown) {
+            /* the first picture is the whole screen and slow: the clock and the sound start from here */
+            screen_hide_splash("(the intro is on)");
+            t0 = now_ms() - (long long)i * 1000 / fps;
+            sound = snd && snd->pcm && pthread_create(&th, NULL, intro_sound, snd) == 0;
+            if (!sound && snd) {
+                free(snd->pcm);
+                free(snd);
+            }
+            snd = NULL;
+        }
+        shown++;
+        slow += now_ms() - t_start;
+        long long wait = t0 + (long long)(i + 1) * 1000 / fps - now_ms();
+        if (wait > 0) sleep_ms((int)wait);
+    }
+    if (snd) { /* never shown */
+        free(snd->pcm);
+        free(snd);
+    }
+    long long t_end = now_ms();
+    while (g_run && !g_ready) sleep_ms(20); /* the last picture stays until the app is ready */
+    sleep_ms(t_end + 400 - now_ms() > 0 ? (int)(t_end + 400 - now_ms()) : 0); /* and at least a moment */
+    log_line("intro: %d of %d pictures shown (%d skipped to keep up), %lld ms each on average, sound %s; the app was ready "
+             "%lld ms after the animation's end", shown, n, skipped, shown ? slow / shown : 0, sound ? "on" : "off",
+             now_ms() - t_end);
+    if (sound) pthread_join(th, NULL);
+    free(dirty[0]);
+    free(dirty[1]);
+    intro_close(in);
+    free(bin);
+    return cur;
+}
 #endif
 
 /* 0.16.14: cable or Wi-Fi, and the Wi-Fi's name, for the TV's NETWORK card. libSceNetCtl is loaded at run
@@ -246,6 +394,12 @@ static void collect(ui_state_t *s)
             s->job_eta = e;
         }
     }
+    stage("reading the install");
+    s->inst_present = dl_install_view(s->inst_name, sizeof(s->inst_name), &s->inst_state, &s->inst_pct, &s->inst_queued, &s->inst_err, &s->inst_eta);
+    if (!s->inst_present) { /* 0.0.103: else an archive that waits for its password, in the same place (state 3) */
+        int npw = dl_needpw_view(s->inst_name, sizeof(s->inst_name));
+        if (npw > 0) s->inst_present = 1, s->inst_state = 3, s->inst_pct = 100, s->inst_queued = npw - 1, s->inst_err = 0;
+    }
     fs_main_space(&s->disk_free, &s->disk_total);
     stage("reading the settings");
     s->protected_page = settings_guard_on();
@@ -325,8 +479,12 @@ static void *screen_thread(void *arg)
         unlink(g_try);
         return NULL;
     }
+#ifdef PS4DM_INTRO
+    memset(base, 0, px_bytes * BUFS); /* the app is not ready yet: the intro draws these */
+#else
     collect(st);
     for (int i = 0; i < BUFS; i++) ui_draw((uint32_t *)addr[i], UI_W, st);
+#endif
     r = sceVideoOutRegisterBuffers(h, 0, addr, BUFS, attr);
     if (r != 0) {
         log_line("screen: buffers not registered (0x%x)", (unsigned)r);
@@ -343,6 +501,14 @@ static void *screen_thread(void *arg)
         free(st);
         return NULL;
     }
+#ifdef PS4DM_INTRO
+    stage("playing the intro");
+    cur = intro_play(h, addr, cur); /* it returns once the app is ready (screen_start) */
+    while (g_run && !g_ready) sleep_ms(20); /* also when the intro could not play */
+    collect(st);
+    cur ^= 1; /* the app's first picture goes in the other buffer */
+    ui_draw((uint32_t *)addr[cur], UI_W, st);
+#endif
     memcpy(prev, st, sizeof(*st));
     stage("showing the first picture (flip)");
     r = sceVideoOutSubmitFlip(h, cur, 1, 0);
@@ -435,9 +601,35 @@ static void *screen_thread(void *arg)
 }
 #endif
 
+#ifdef PS4DM_INTRO
+/* The screen and its intro start with the app, while it still starts its parts */
+void screen_intro_start(const char *state_dir)
+{
+    g_t0 = now_ms();
+    snprintf(g_try, sizeof(g_try), "%s/screen.try", state_dir);
+    snprintf(g_off, sizeof(g_off), "%s/screen.off", state_dir);
+    if (access(g_try, F_OK) == 0) {
+        touch(g_off);
+        unlink(g_try);
+        log_line("screen: the last start did not finish, so the screen is off. Delete %s to try again", g_off);
+    }
+    if (access(g_off, F_OK) == 0) return; /* screen_start says so */
+    g_run = 1;
+    if (thread_start(&g_th, screen_thread, NULL, "screen")) g_started = 1;
+    else g_run = 0;
+}
+#endif
+
 void screen_start(const char *state_dir, int port)
 {
     g_port = port;
+#ifdef PS4DM_INTRO
+    if (g_started) { /* already on, playing the intro: now the app's screen can follow */
+        g_ready = 1;
+        tvpad_start();
+        return;
+    }
+#endif
     g_t0 = now_ms();
     snprintf(g_try, sizeof(g_try), "%s/screen.try", state_dir);
     snprintf(g_off, sizeof(g_off), "%s/screen.off", state_dir);

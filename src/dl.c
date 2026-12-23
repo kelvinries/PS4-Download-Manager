@@ -28,6 +28,7 @@
 #include <sys/resource.h>
 #include <sys/time.h>
 #include <strings.h>
+#include <ctype.h>
 #include <unistd.h>
 
 /* Only the app (OpenOrbis build, see tools/build-ps4.sh's -DPS4DM_APP) carries the daemon's own
@@ -92,6 +93,7 @@ struct dl {
     int sha_res;                /* 0 none, 1 checking, 2 matches, 3 different */
     int after;                  /* when done: extract it (an archive) and install the PKGs (auto.c) */
     int after_del;              /* ... and delete the archive once extracted */
+    char tid[16];               /* 0.16.59: the game's title id, read from the head of the .pkg while it downloads */
     char after_pw[256];         /* the archive's password: in memory only, never saved */
     int page_error;             /* the link gave a web page, not a file */
     int nomem;                  /* a connection of this round found no memory for its buffer */
@@ -103,6 +105,7 @@ struct dl {
     uint8_t aes_nonce[8];
     int open;                   /* the user just gave this link: it is looked at early (a page fails at once, and TorBox can take it) */
     int looked;                 /* a queued link was already looked at */
+    int try_direct;             /* 0.16.58: final_url is the file link the link box found moments ago: tried first */
     long long size;
     int ranges;
     char etag[128], lastmod[64];
@@ -143,8 +146,37 @@ static pthread_t g_sched;
 static int g_passive;
 static int g_is_daemon; /* 1 only in the standalone daemon binary -- see dl_daemon_mode() */
 static int (*g_extract_handler)(const char *json); /* see dl_set_extract_handler() */
-static char g_extract_waiting[FS_PATH_MAX + 32];   /* the extract command last kept for later, logged once */
-static char g_fileop_waiting[FS_PATH_MAX + 32];    /* the same, for a relayed copy/move/delete */
+/* The relayed commands (inbox files) that wait for the file job running now: each is logged once and never counts as
+ * stale. 0.0.107: a list, not only the last one -- with two waiting the log line came every tick, and the one forgotten
+ * was dropped as stale when the job took long. Only the inbox's thread uses it. */
+#define WAITING_MAX 32
+static char g_waiting[WAITING_MAX][FS_PATH_MAX + 32];
+static int g_waiting_next;
+
+static int waiting_at(const char *path)
+{
+    for (int i = 0; i < WAITING_MAX; i++)
+        if (g_waiting[i][0] && !strcmp(g_waiting[i], path)) return i;
+    return -1;
+}
+
+/* Returns 1 the first time */
+static int waiting_add(const char *path)
+{
+    if (waiting_at(path) >= 0) return 0;
+    int at = -1;
+    for (int i = 0; i < WAITING_MAX && at < 0; i++)
+        if (!g_waiting[i][0]) at = i;
+    if (at < 0) at = g_waiting_next, g_waiting_next = (g_waiting_next + 1) % WAITING_MAX;
+    snprintf(g_waiting[at], sizeof(g_waiting[at]), "%s", path);
+    return 1;
+}
+
+static void waiting_done(const char *path)
+{
+    int at = waiting_at(path);
+    if (at >= 0) g_waiting[at][0] = 0;
+}
 static int (*g_ask_handler)(const char *what, const char *path, jb_t *out); /* daemon: reads a folder/PKGs for the app */
 static int (*g_install_handler)(const char *json); /* see dl_set_install_handler() */
 static int (*g_selfupdate_handler)(const char *json); /* see dl_set_selfupdate_handler() (0.16.43) */
@@ -1000,8 +1032,10 @@ static struct {
     int ok, status, page, one_shot, pass, resolved;
     long long size;
     char name[256], error[192], direct[HTTP_URL_MAX];
+    long long at; /* 0.16.58: when the check ended (ms), so a download can reuse a fresh direct link */
 } g_lc;
 static int g_lc_running;
+static void set_direct(int id, const char *direct); /* 0.16.58, below dl_add */
 
 static void *lc_main(void *arg)
 {
@@ -1046,6 +1080,7 @@ static void *lc_main(void *arg)
             snprintf(g_lc.error, sizeof(g_lc.error), "%s", info.error);
             /* where the file really is (after a site's page and the redirects), shown to check it: it expires */
             snprintf(g_lc.direct, sizeof(g_lc.direct), "%s", ok && !info.page ? (final_url[0] ? final_url : link) : "");
+            g_lc.at = now_ms();
         }
         pthread_mutex_unlock(&g_lock);
         log_line("linkcheck: HTTP %d, %s%s, size %lld%s%s", info.status, ok ? "answered" : "failed", info.page ? " (a page)" : "",
@@ -1188,6 +1223,26 @@ static void run(dl_t *d)
         }
         if (!reused) log_line("dl %d: the file's link no longer works (%s): asking the site again", d->id, c0 ? "it answers otherwise" : i0.error);
     }
+    /* 0.16.58: a new download whose file link the link box found moments ago: that link first, the site's page only
+     * if it no longer works (the page may refuse the second ask: MediaFire, 21/12) */
+    if (!reused && d->try_direct && d->final_url[0] && d->nseg == 0 && !strstr(host, "mega.")) {
+        http_info_t i0;
+        http_conn_t *c0 = http_get(d->final_url, 0, 0, d->insecure, &d->opts, d->url, &i0, NULL, 0);
+        if (c0) {
+            http_close(c0);
+            if (i0.status == 206 && i0.range_total > 0 && !i0.page) {
+                info = i0;
+                probed = reused = 1;
+                snprintf(d->link, sizeof(d->link), "%s", d->final_url);
+                log_line("dl %d: the file link the link box found works: the site is not asked again", d->id);
+            }
+        }
+        if (!reused) {
+            log_line("dl %d: the file link the link box found no longer works (%s): asking the site", d->id, c0 ? "it answers otherwise" : i0.error);
+            d->final_url[0] = 0;
+        }
+    }
+    d->try_direct = 0;
     if (!reused) probed = probe(d->url, d->insecure, &d->opts, d->link, d->final_url, &info, &ri);
     d->one_shot = ri.one_shot;
     d->pass_error = ri.pass;
@@ -1697,7 +1752,7 @@ static void inbox_apply_one(const char *path)
     json_str(s, "cmd", cmd, sizeof(cmd));
     long long ts = (long long)json_num(s, "ts", 0), age = (long long)time(NULL) - ts;
     /* a command already waiting here for the running file job (an extraction behind a long one) keeps waiting */
-    int waiting = !strcmp(path, g_extract_waiting) || !strcmp(path, g_fileop_waiting);
+    int waiting = waiting_at(path) >= 0;
     if (ts > 0 && age > INBOX_MAX_AGE && !waiting) {
         log_line("dl: dropped a stale \"%s\" command (%lld s old: the daemon was not running when it was asked)", cmd, age);
         wipe_mem(s, strlen(s)); /* an extract or an add can carry a password */
@@ -1722,6 +1777,10 @@ static void inbox_apply_one(const char *path)
         err[0] = 0;
         int newid = dl_add(url, dir, name, conns, insecure, &opts, err, sizeof(err));
         if (newid > 0 && sha[0]) dl_set_sha256(newid, sha);
+        /* 0.16.58: the file link the app's link box found moments ago */
+        static char direct[HTTP_URL_MAX];
+        direct[0] = 0;
+        if (newid > 0 && json_str(s, "direct", direct, sizeof(direct)) && direct[0]) set_direct(newid, direct);
         if (newid > 0 && json_num(s, "after", 0)) {
             char pw[256] = "";
             json_str(s, "after_pw", pw, sizeof(pw));
@@ -1789,14 +1848,13 @@ static void inbox_apply_one(const char *path)
         if (!used) {
             /* Another file job is still running here: keep the file, try again next tick. Logged once
              * per command, not every 250ms. */
-            if (strcmp(g_extract_waiting, path)) {
-                snprintf(g_extract_waiting, sizeof(g_extract_waiting), "%s", path);
+            if (waiting_add(path)) {
                 log_line("dl: a relayed extraction waits for the file job that is running now");
             }
             free(s);
             return;
         }
-        g_extract_waiting[0] = 0;
+        waiting_done(path);
     } else if (!strcmp(cmd, "install")) {
         if (!g_install_handler)
             log_line("dl: an install command was relayed, but this build cannot install: dropped");
@@ -1858,14 +1916,13 @@ static void inbox_apply_one(const char *path)
         long long tag = (long long)json_num(s, "tag", 0);
         if (fs_job_running()) {
             /* another job (an extraction, say) is running here: keep the file, try again next tick */
-            if (strcmp(g_fileop_waiting, path)) {
-                snprintf(g_fileop_waiting, sizeof(g_fileop_waiting), "%s", path);
+            if (waiting_add(path)) {
                 log_line("dl: a relayed %s waits for the file job that is running now", op);
             }
             free(s);
             return;
         }
-        g_fileop_waiting[0] = 0;
+        waiting_done(path);
         enum { FILEOP_MAX = 256 };
         char **list = calloc(FILEOP_MAX, sizeof(char *));
         int n = 0;
@@ -2653,9 +2710,40 @@ void dl_stop(void)
     pthread_mutex_unlock(&g_lock);
 }
 
+/* 0.16.58: the file link the link box found for this same link moments ago (21/12: MediaFire let the box through
+ * once in four, then refused the download 14 s later, when it asked for the page again). Copied into out, or "". */
+#define LC_REUSE_MS (30LL * 60 * 1000)
+static void lc_direct_for(const char *url, char *out, size_t outn)
+{
+    out[0] = 0;
+    pthread_mutex_lock(&g_lock);
+    if (g_lc.state == 2 && g_lc.ok && !g_lc.page && !g_lc.one_shot && !g_lc.pass && g_lc.direct[0] &&
+        !strcmp(g_lc.url, url) && strcmp(g_lc.direct, url) && now_ms() - g_lc.at < LC_REUSE_MS &&
+        (!strncmp(g_lc.direct, "http://", 7) || !strncmp(g_lc.direct, "https://", 8)) && !strstr(g_lc.direct, "mega."))
+        snprintf(out, outn, "%s", g_lc.direct);
+    pthread_mutex_unlock(&g_lock);
+}
+
+/* 0.16.58: give a new download the file link to try before the site's page (the daemon's side of "direct") */
+static void set_direct(int id, const char *direct)
+{
+    if (!direct || !direct[0] || strlen(direct) >= HTTP_URL_MAX ||
+        (strncmp(direct, "http://", 7) && strncmp(direct, "https://", 8)) || strstr(direct, "mega."))
+        return;
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (d && d->state == ST_QUEUED && !d->nseg) {
+        snprintf(d->final_url, sizeof(d->final_url), "%s", direct);
+        d->try_direct = 1;
+        d->looked = 1; /* no early look at the page: the file link goes first */
+    }
+    pthread_mutex_unlock(&g_lock);
+}
+
 int dl_add(const char *url, const char *dir, const char *name, int conns, int insecure, const http_opts_t *opts, char *err,
            size_t errn)
 {
+    char direct[HTTP_URL_MAX];
     char resolved[FS_PATH_MAX], where[300];
     struct stat st;
     if (!url || (strncmp(url, "http://", 7) && strncmp(url, "https://", 8)) || strlen(url) >= HTTP_URL_MAX) {
@@ -2699,6 +2787,11 @@ int dl_add(const char *url, const char *dir, const char *name, int conns, int in
         if (tag <= last_tag) tag = last_tag + 1;
         last_tag = tag;
         jb_printf(&b, ",\"conns\":%d,\"insecure\":%d,\"tag\":%lld", conns, insecure, tag);
+        lc_direct_for(url, direct, sizeof(direct));
+        if (direct[0]) {
+            jb_printf(&b, ",\"direct\":");
+            jb_str(&b, direct);
+        }
         if (opts) {
             for (int k = 0; k < 4; k++) {
                 const char *v = (const char *)opts + k_opt[k].at;
@@ -2756,6 +2849,9 @@ int dl_add(const char *url, const char *dir, const char *name, int conns, int in
     if (name && name[0]) pick_name(d, name);
     http_url_for_log(url, where, sizeof(where));
     log_line("dl %d: added %s to %s, %d connection(s)%s", id, where, resolved, conns, opts ? ", with headers" : "");
+    /* the app on its own (no daemon) has the link box's result right here */
+    lc_direct_for(url, direct, sizeof(direct));
+    if (direct[0]) set_direct(id, direct);
     return id;
 }
 
@@ -2802,6 +2898,86 @@ int dl_relay_extract(const char *path, const char *to, const char *password, int
     }
     log_line("dl: extraction of %s handed to the daemon", path);
     return 1;
+}
+
+/* 0.0.103: the daemon's needpw.json (src/auto.c), read at most every 2 s, the last answer kept: the archives waiting for
+ * their password. The TV's thread and the page both ask. */
+static pthread_mutex_t g_needpw_lock = PTHREAD_MUTEX_INITIALIZER;
+static char g_needpw[4096];
+
+static void needpw_refresh(void)
+{
+    static long long read_at;
+    long long nowr = now_ms();
+    pthread_mutex_lock(&g_needpw_lock);
+    if (!read_at || nowr - read_at >= 2000) {
+        char fp[FS_PATH_MAX + 16];
+        snprintf(fp, sizeof(fp), "%s/needpw.json", g_state_dir);
+        char *s = read_file(fp);
+        snprintf(g_needpw, sizeof(g_needpw), "%s", s && strlen(s) < sizeof(g_needpw) ? s : "");
+        free(s);
+        read_at = nowr;
+    }
+    pthread_mutex_unlock(&g_needpw_lock);
+}
+
+int dl_needpw_view(char *name, size_t namen)
+{
+    needpw_refresh();
+    char copy[sizeof(g_needpw)];
+    pthread_mutex_lock(&g_needpw_lock);
+    memcpy(copy, g_needpw, sizeof(copy));
+    pthread_mutex_unlock(&g_needpw_lock);
+    const char *arr = copy[0] ? json_get(copy, "items") : NULL, *item, *p = arr && *arr == '[' ? arr : NULL;
+    int n = 0;
+    while (p && (p = json_next(p, &item)) != NULL) {
+        char path[FS_PATH_MAX];
+        if (!n && json_str_at(item, path, sizeof(path))) {
+            const char *b = strrchr(path, '/');
+            snprintf(name, namen, "%s", b ? b + 1 : path);
+        }
+        n++;
+    }
+    return n;
+}
+
+static pthread_mutex_t g_instview_lock = PTHREAD_MUTEX_INITIALIZER; /* the TV's thread and the page both ask */
+
+int dl_install_view(char *name, size_t namen, int *state, int *percent, int *queued, unsigned *err, long long *eta)
+{
+    /* 0.16.59: the TV's line for the PKG the PS4 installs, from the daemon's install.json (under 300 bytes). The TV's
+     * thread calls this twice a second: the file is read at most every 2 s, the last answer kept in between. */
+    static long long read_at;
+    static char kept[512];
+    char last[sizeof(kept)];
+    long long nowr = now_ms();
+    pthread_mutex_lock(&g_instview_lock);
+    if (!read_at || nowr - read_at >= 2000) {
+        char fp[FS_PATH_MAX + 16];
+        snprintf(fp, sizeof(fp), "%s/install.json", g_state_dir);
+        char *s = read_file(fp);
+        snprintf(kept, sizeof(kept), "%s", s ? s : "");
+        free(s);
+        read_at = nowr;
+    }
+    memcpy(last, kept, sizeof(last));
+    pthread_mutex_unlock(&g_instview_lock);
+    if (!last[0]) return 0;
+    char st[16] = "";
+    if (!json_str(last, "name", name, namen) || !json_str(last, "state", st, sizeof(st))) return 0;
+    long long ts = (long long)json_num(last, "ts", 0), age = (long long)time(NULL) - ts;
+    *percent = (int)json_num(last, "percent", 0);
+    *queued = (int)json_num(last, "queued", 0);
+    *err = (unsigned)json_num(last, "error", 0);
+    *eta = (long long)json_num(last, "eta", -1); /* 0.0.105 */
+    /* installing: rewritten every couple of seconds while it runs, so an old one is a daemon that went away; a finished
+     * one stays a minute */
+    if (!strcmp(st, "installing")) {
+        *state = 0;
+        return age < 120;
+    }
+    *state = !strcmp(st, "done") ? 1 : 2;
+    return age >= 0 && age < 60;
 }
 
 int dl_daemon_job_view(char *op, size_t opn, int *state, char *cur, size_t curn, long long *done, long long *total,
@@ -3006,7 +3182,7 @@ char *dl_ask_daemon(const char *what, const char *path, int wait_ms)
     return NULL;
 }
 
-int dl_relay_install(const char *path, char *err, size_t errn)
+int dl_relay_install(const char *path, int del, char *err, size_t errn)
 {
     if (!g_passive) {
         snprintf(err, errn, "the background service (daemon) is not running, and only it can install. Open the app again; if it goes on, install with GoldHEN → Debug Settings → Package Installer");
@@ -3016,14 +3192,14 @@ int dl_relay_install(const char *path, char *err, size_t errn)
     jb_init(&b);
     jb_printf(&b, "{\"cmd\":\"install\",\"path\":");
     jb_str(&b, path);
-    jb_printf(&b, "}");
+    jb_printf(&b, ",\"delete\":%s}", del ? "true" : "false");
     int ok = !b.failed && relay(b.buf, b.len);
     jb_free(&b);
     if (!ok) {
         snprintf(err, errn, "could not reach the daemon's inbox");
         return 0;
     }
-    log_line("dl: install of %s handed to the daemon", path);
+    log_line("dl: install of %s handed to the daemon%s", path, del ? " (the PKG is deleted after)" : "");
     return 1;
 }
 
@@ -3355,6 +3531,33 @@ void dl_state_json(jb_t *b)
     }
     jb_printf(b, "]");
     pthread_mutex_unlock(&g_lock);
+    /* 0.0.103: the archives waiting for their password (the daemon's needpw.json), for the page's notice */
+    needpw_refresh();
+    pthread_mutex_lock(&g_needpw_lock);
+    const char *arr = g_needpw[0] ? json_get(g_needpw, "items") : NULL;
+    jb_printf(b, ",\"needpw\":[");
+    const char *item, *p = arr && *arr == '[' ? arr : NULL; /* item by item: names have ']' in them ([SPSX]-...) */
+    int n = 0;
+    while (p && (p = json_next(p, &item)) != NULL) {
+        char path[FS_PATH_MAX];
+        if (!json_str_at(item, path, sizeof(path))) continue;
+        if (n++) jb_printf(b, ",");
+        jb_str(b, path);
+    }
+    jb_printf(b, "]");
+    pthread_mutex_unlock(&g_needpw_lock);
+    /* 0.0.105: the PKG being installed, the same line the TV shows, for the page's bar */
+    char iname[256];
+    int ist, ipct, iq;
+    unsigned ierr;
+    long long ieta;
+    jb_printf(b, ",\"install\":");
+    if (dl_install_view(iname, sizeof(iname), &ist, &ipct, &iq, &ierr, &ieta)) {
+        jb_printf(b, "{\"name\":");
+        jb_str(b, iname);
+        jb_printf(b, ",\"state\":\"%s\",\"percent\":%d,\"eta\":%lld,\"queued\":%d,\"error\":%u}",
+                  ist == 0 ? "installing" : ist == 1 ? "done" : "error", ipct, ieta, iq, ierr);
+    } else jb_printf(b, "null");
 }
 
 int dl_snapshot(dl_snap_t *out, int max)
@@ -3395,7 +3598,8 @@ int dl_screen_view(dl_view_t *out, int max, int *total, int *active, double *spe
     pthread_mutex_lock(&g_lock);
     for (int i = 0; i < MAX_DL; i++)
         if (g_dl[i].used) {
-            (*total)++;
+            /* 0.0.102: the finished ones are not counted (the TV said "and 11 more" with 9 of 16 done) */
+            if (g_dl[i].state != ST_DONE) (*total)++;
             if (g_dl[i].state == ST_RUNNING) {
                 (*active)++;
                 *speed += g_dl[i].speed;
@@ -3464,4 +3668,109 @@ int dl_busy_path(const char *path)
 int dl_waiting_path(const char *path)
 {
     return busy_path(path, 1);
+}
+
+/* The title id in a PKG's head: its content id at 0x40 ("UP0000-CUSA12401_00-..."), the first bytes a download gets, so it
+ * is there long before the file is done -- even when the file was renamed (Telegram groups do). 0 when not there yet. */
+static int pkg_head_tid(const char *path, char *tid, size_t n)
+{
+    unsigned char h[0x80];
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    size_t got = fread(h, 1, sizeof(h), f);
+    fclose(f);
+    if (got < sizeof(h) || memcmp(h, "\x7f" "CNT", 4) != 0) return 0;
+    const char *cid = (const char *)h + 0x40;
+    if (cid[6] != '-' || cid[16] != '_') return 0;
+    for (int k = 7; k < 16; k++)
+        if (!isalnum((unsigned char)cid[k])) return 0;
+    snprintf(tid, n, "%.9s", cid + 7);
+    return 1;
+}
+
+/* 0.16.59: a paused or failed download of a DLC (its head says so) is not the game the others wait for */
+static int head_is_dlc(const char *path)
+{
+    unsigned char h[0x80];
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    size_t got = fread(h, 1, sizeof(h), f);
+    fclose(f);
+    if (got < sizeof(h) || memcmp(h, "\x7f" "CNT", 4) != 0) return 0;
+    unsigned type = (unsigned)h[0x74] << 24 | (unsigned)h[0x75] << 16 | (unsigned)h[0x76] << 8 | h[0x77];
+    return type == 0x1B || type == 0x1C;
+}
+
+int dl_pending_name(const char *needle)
+{
+    size_t n = needle ? strlen(needle) : 0;
+    int active = 0, stalled = 0, nread = 0;
+    enum { READ_MAX = 8 };
+    int read_id[READ_MAX], read_stalled[READ_MAX];
+    char read_path[READ_MAX][FS_PATH_MAX + 300];
+    if (!n) return 0;
+    pthread_mutex_lock(&g_lock);
+    for (int i = 0; i < MAX_DL && !active; i++) {
+        dl_t *d = &g_dl[i];
+        if (!d->used) continue;
+        /* running or queued: on its way. 0.16.59: paused or failed (still in the list): stalled -- it may still come */
+        int on = d->state == ST_RUNNING || d->state == ST_QUEUED, st = d->state == ST_PAUSED || d->state == ST_FAILED;
+        if (!on && !st) continue;
+        int found = 0;
+        if (d->tid[0]) { /* read from its head already */
+            found = !strcasecmp(d->tid, needle);
+        } else {
+            const char *texts[2] = { d->name, d->url };
+            for (int t = 0; t < 2 && !found; t++)
+                for (const char *p = texts[t]; *p && !found; p++)
+                    if (!strncasecmp(p, needle, n)) found = 1;
+        }
+        size_t ln = strlen(d->name);
+        int is_pkg = ln > 4 && !strcasecmp(d->name + ln - 4, ".pkg");
+        /* read the head: for a running .pkg with a name that does not tell, and for a stalled one (is it a DLC?) */
+        if (is_pkg && nread < READ_MAX && ((!found && !d->tid[0] && d->state != ST_QUEUED) || (found && st))) {
+            read_id[nread] = d->id;
+            read_stalled[nread] = st;
+            part_path(d, read_path[nread], sizeof(read_path[nread]), ".part");
+            nread++;
+            if (found && st) continue; /* decided after the read */
+        }
+        if (found && on) active = 1;
+        else if (found) stalled = 1;
+    }
+    pthread_mutex_unlock(&g_lock);
+    /* the files are read with the lock let go */
+    for (int r = 0; r < nread && !active; r++) {
+        char tid[16];
+        if (!pkg_head_tid(read_path[r], tid, sizeof(tid))) {
+            if (read_stalled[r]) stalled = 1; /* nothing on disk to read: the name said it is this game's */
+            continue;
+        }
+        pthread_mutex_lock(&g_lock);
+        for (int i = 0; i < MAX_DL; i++)
+            if (g_dl[i].used && g_dl[i].id == read_id[r] && !g_dl[i].tid[0]) {
+                snprintf(g_dl[i].tid, sizeof(g_dl[i].tid), "%s", tid);
+                log_line("dl %d: its PKG head says %s (the name does not need to)", g_dl[i].id, tid);
+            }
+        pthread_mutex_unlock(&g_lock);
+        if (strcasecmp(tid, needle)) continue;
+        if (!read_stalled[r]) active = 1;
+        else if (!head_is_dlc(read_path[r])) stalled = 1;
+    }
+    return active ? 1 : stalled ? 2 : 0;
+}
+
+int dl_pending_auto_archive(void)
+{
+    int found = 0;
+    pthread_mutex_lock(&g_lock);
+    for (int i = 0; i < MAX_DL && !found; i++) {
+        dl_t *d = &g_dl[i];
+        if (!d->used || !d->after || (d->state != ST_RUNNING && d->state != ST_QUEUED)) continue;
+        /* an archive marked "extract and install", or one whose name is not known yet */
+        size_t ln = strlen(d->name);
+        found = !d->name[0] || !(ln > 4 && !strcasecmp(d->name + ln - 4, ".pkg"));
+    }
+    pthread_mutex_unlock(&g_lock);
+    return found;
 }

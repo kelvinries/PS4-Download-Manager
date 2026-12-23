@@ -1154,9 +1154,14 @@ static bs_t *segs_open(vfile_t *v, const rent_t *e, const uint8_t *key, const ch
         s->lg2 = e->lg2;
         s->password = password;
         /* pieces that are not a multiple of 16 bytes can only be one continuous stream; pieces that are, with an IV of
-         * their own in every volume, each start again */
+         * their own in every volume, each start again. 0.16.58: WinRAR writes one stream cut at multiples of 16 and copies
+         * the same IV into the header of every piece (Hitman 2, 3 volumes: the first file over a volume's end failed its
+         * checksum, as its second piece was started again from that IV). A piece with the first piece's IV goes on. */
         for (int k = 0; k + 1 < e->nseg; k++) {
             if (e->seg[k].len & 15) s->cont = 1;
+        }
+        for (int k = 1; k < e->nseg; k++) {
+            if (!memcmp(e->seg[k].iv, e->seg[0].iv, 16)) s->cont = 1;
         }
 
     }

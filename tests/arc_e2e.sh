@@ -122,7 +122,7 @@ R=$(x henc.part1.rar wrong); ok "${R%% *}" "failed" "header-encrypted rar, wrong
 R=$(x henc.part1.rar secret); ok "${R%% *}" "done" "header-encrypted rar"; same "$T/ro" "$H/henc" "header-encrypted rar"
 api "{\"path\":\"$H/rhv/hencv.part1.rar\",\"to\":\"$H/rhv\",\"subfolder\":true,\"password\":\"secret\"}" >/dev/null; R=$(job); ok "${R%% *}" "done" "header-encrypted rar in volumes"; same "$T/rh" "$H/rhv/hencv" "header-encrypted volumes"
 echo "== rar (encrypted files in volumes, headers in the clear)"
-for k in fencv fencs fenco; do
+for k in fencv fencs fenco fencw; do
   mkdir "$H/$k"; cp "$T"/out/$k.part*.rar "$H/$k/"
   api "{\"path\":\"$H/$k/$k.part1.rar\",\"to\":\"$H/$k\",\"subfolder\":true}" >/dev/null; R=$(job); ok "${R%% *}" "failed" "$k asks for the password"
   api "{\"path\":\"$H/$k/$k.part1.rar\",\"to\":\"$H/$k\",\"subfolder\":true,\"password\":\"wrong\"}" >/dev/null; R=$(job); ok "${R%% *}" "failed" "$k wrong password"

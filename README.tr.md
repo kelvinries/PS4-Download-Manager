@@ -6,7 +6,7 @@
 bağlantıyı yapıştırırsınız; konsol dosyayı aynı anda birden fazla bağlantıyla kendisi indirir. Ayrıca sıkıştırılmış
 arşivleri çıkarır ve içindeki PKG dosyalarını otomatik olarak kurar.
 
-PS4 sürümü **Kelvin Ries** (X'te [@KelvinRies_](https://x.com/KelvinRies_)) tarafından geliştirilmiştir. Güncel sürüm: **0.16.57** (`src/version.h` dosyasına bakın).
+PS4 sürümü **Kelvin Ries** (X'te [@KelvinRies_](https://x.com/KelvinRies_)) tarafından geliştirilmiştir. Güncel sürüm: **0.16.58** (`src/version.h` dosyasına bakın).
 
 - **Uygulamayı indir (her zaman en güncel sürüm):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [son sürüm sayfası](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Kullanıcılar için tam kılavuz (Portekizce):** [`docs/GUIA.md`](docs/GUIA.md)

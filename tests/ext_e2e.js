@@ -59,7 +59,7 @@ const site = http.createServer(function (q, r) {
 
   /* on, right code */
   seen.length = 0;
-  await setCfg({ code: "1234", mode: "on" });
+  await setCfg({ code: "1234", mode: "on", after: true, after_del: true, after_pw: "segredo" });
   await clickDownload();
   for (let i = 0; i < 30 && !fs.existsSync(path.join(dest, "fromsite.bin")); i++) await sleep(500);
   const f = path.join(dest, "fromsite.bin");
@@ -69,6 +69,9 @@ const site = http.createServer(function (q, r) {
   want("the PS4 app sent the browser's cookie", ps4.every(function (s) { return /sess=abc123/.test(s.cookie); }), true);
   want("the PS4 app sent the page as referer", ps4.every(function (s) { return /127\.0\.0\.1:9100\/p\.html/.test(s.referer); }), true);
   want("the PS4 app sent the browser's user agent", ps4.every(function (s) { return /Chrome/.test(s.ua); }), true);
+  /* 1.2.0: "when done: extract and install" went with it (the file is not an archive, so it is only marked) */
+  const sent = (JSON.parse(list()).downloads || [])[0] || {};
+  want("the download came with 'extract and install'", sent.after, 1);
   /* the two earlier clicks (mode off, wrong code) finished in the browser; the one that was sent did not */
   want("the browser's own download of the sent one was cancelled", (await sw.evaluate(function () { return chrome.downloads.search({ state: "complete" }); })).length, 2);
 

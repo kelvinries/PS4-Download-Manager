@@ -40,6 +40,7 @@ static struct {
     int open;            /* connections being answered */
     long long sent;      /* body bytes sent in total */
     int leaked, right;   /* requests to the other host with the login, and as they should be */
+    int once;                 /* /once: times the page was asked (it gives the file link only the first time) */
 } S = { .lock = PTHREAD_MUTEX_INITIALIZER, .ranges = 1 };
 
 static void check(int ok, const char *what)
@@ -92,6 +93,17 @@ static void *serve_one(void *arg)
         close(fd);
         return NULL;
     }
+    /* /once: a site's page that leads to the file the first time, then refuses (MediaFire, 21/12) */
+    if (!strncmp(path, "/once", 5)) {
+        pthread_mutex_lock(&S.lock);
+        int first = S.once++ == 0;
+        pthread_mutex_unlock(&S.lock);
+        int k = first ? snprintf(hdr, sizeof(hdr), "HTTP/1.1 302 Found\r\nLocation: /files/game.bin?sig=once\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                      : snprintf(hdr, sizeof(hdr), "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        send_all(fd, hdr, (size_t)k);
+        close(fd);
+        return NULL;
+    }
     if (!strncmp(path, "/away", 5)) {
         int k = snprintf(hdr, sizeof(hdr), "HTTP/1.1 302 Found\r\nLocation: http://localhost:%d/files/leak.bin\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", g_port);
         send_all(fd, hdr, (size_t)k);
@@ -127,6 +139,9 @@ static void *serve_one(void *arg)
         send_all(fd, hdr, (size_t)n);
     } else {
         const char *type = !strncmp(path, "/script", 7) ? "Content-Type: text/html\r\n" : "";
+        /* 0.16.59: a PKG renamed by a group: its name says nothing, its head has the content id */
+        int ph = !strncmp(path, "/pkghead", 8);
+        static const char head_cid[] = "EP0000-CUSA00042_00-RENAMEDBYGROUP00";
         long long start = 0, end = FILE_SIZE - 1;
         int partial = 0;
         char *r = strcasestr(req, "\r\nRange: bytes=");
@@ -139,8 +154,8 @@ static void *serve_one(void *arg)
         int n;
         if (partial)
             n = snprintf(hdr, sizeof(hdr), "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes %lld-%lld/%lld\r\n"
-                         "Content-Length: %lld\r\nETag: \"v%d\"\r\nContent-Disposition: attachment; filename=\"game.bin\"\r\n"
-                         "%sConnection: close\r\n\r\n", start, end, FILE_SIZE, end - start + 1, seed, type);
+                         "Content-Length: %lld\r\nETag: \"v%d\"\r\nContent-Disposition: attachment; filename=\"%s\"\r\n"
+                         "%sConnection: close\r\n\r\n", start, end, FILE_SIZE, end - start + 1, seed, ph ? "jogo_top_final.pkg" : "game.bin", type);
         else
             n = snprintf(hdr, sizeof(hdr), "HTTP/1.1 200 OK\r\nContent-Length: %lld\r\nETag: \"v%d\"\r\n"
                          "Content-Disposition: attachment; filename=\"game.bin\"\r\n%sConnection: close\r\n\r\n", FILE_SIZE, seed, type);
@@ -149,7 +164,13 @@ static void *serve_one(void *arg)
         long long sent = 0;
         for (long long i = start; i <= end;) {
             size_t k = 0;
-            while (k < sizeof(buf) && i <= end) buf[k++] = (char)byte_at(i++, seed);
+            while (k < sizeof(buf) && i <= end) {
+                unsigned char c = byte_at(i, seed);
+                if (ph && i < 4) c = (unsigned char)"\x7f" "CNT"[i];
+                else if (ph && i >= 0x40 && i < 0x40 + 36) c = (unsigned char)head_cid[i - 0x40];
+                buf[k++] = (char)c;
+                i++;
+            }
             if (cut >= 0 && sent + (long long)k > cut) break;
             ssize_t w = send(fd, buf, k, MSG_NOSIGNAL);
             if (w <= 0) break;
@@ -395,6 +416,75 @@ static void test_dl_pause_restart_resume_keeps_what_was_done(void)
     check(S.sent < FILE_SIZE - loaded.done / 2, "resume: what was done was not downloaded again");
     dl_remove(id);
     remove_file("game.bin");
+}
+
+/* 0.16.58: the link box found the file behind a page; the download uses that file link, not the page again */
+static void test_dl_reuses_the_link_box_file_link(void)
+{
+    /* arrange */
+    server(1, 0, 0, 0);
+    pthread_mutex_lock(&S.lock);
+    S.once = 0;
+    pthread_mutex_unlock(&S.lock);
+    char url[128];
+    snprintf(url, sizeof(url), "http://127.0.0.1:%d/once", g_port);
+    check(dl_linkcheck_start(url), "link box reuse: check started");
+    int done = 0;
+    for (int i = 0; i < 100 && !done; i++) {
+        jb_t b;
+        jb_init(&b);
+        dl_linkcheck_json(&b);
+        done = !b.failed && strstr(b.buf, "\"state\":\"done\"") != NULL;
+        jb_free(&b);
+        if (!done) usleep(50000);
+    }
+    check(done, "link box reuse: check finished");
+    /* act */
+    int id = add("/once", 4);
+    view_t v = wait_for(id, 0);
+    /* assert */
+    check(!strcmp(v.state, "done") && file_matches("game.bin", 0), "link box reuse: done from the file link, bytes match");
+    pthread_mutex_lock(&S.lock);
+    int asked = S.once;
+    pthread_mutex_unlock(&S.lock);
+    check(asked == 1, "link box reuse: the page was asked only once (by the link box)");
+    dl_remove(id);
+    remove_file("game.bin");
+}
+
+/* 0.16.59: the smart install queue knows a renamed .pkg that is still downloading by the title id in its head */
+static void test_dl_pending_name_reads_a_renamed_pkg_head(void)
+{
+    /* arrange */
+    server(1, 0, 0, 3000);
+    int id = add("/pkghead", 2);
+    wait_for(id, 256 * 1024);
+    /* act */
+    int by_head = 0;
+    for (int i = 0; i < 40 && !by_head; i++) {
+        by_head = dl_pending_name("CUSA00042");
+        if (!by_head) usleep(50000);
+    }
+    int other = dl_pending_name("CUSA00043");
+    dl_pause(id);
+    int paused = 0; /* 0.16.59: paused, it is "stalled" (2): its updates/DLCs still wait for it */
+    for (int i = 0; i < 40 && paused != 2; i++) {
+        paused = dl_pending_name("CUSA00042");
+        if (paused != 2) usleep(50000);
+    }
+    /* assert */
+    check(by_head == 1, "renamed pkg: still downloading, known by the title id in its head");
+    check(!other, "renamed pkg: another title id is not it");
+    check(paused == 2, "renamed pkg: paused, it is told apart from one still going");
+    dl_remove(id);
+    remove_file("jogo_top_final.pkg");
+    server(1, 0, 0, 0);
+    int gone = 0; /* the removal stops the download's thread first */
+    for (int i = 0; i < 60 && !gone; i++) {
+        gone = !dl_pending_name("CUSA00042");
+        if (!gone) usleep(50000);
+    }
+    check(gone, "renamed pkg: removed, no longer on its way");
 }
 
 static void test_dl_file_changed_on_server_starts_over(void)
@@ -763,7 +853,9 @@ int main(void)
     test_dl_server_limits_connections_goes_on_with_accepted();
     test_dl_cut_connections_retry_file_matches();
     test_dl_redirect_followed_file_matches();
+    test_dl_reuses_the_link_box_file_link();
     test_dl_pause_restart_resume_keeps_what_was_done();
+    test_dl_pending_name_reads_a_renamed_pkg_head();
     test_dl_file_changed_on_server_starts_over();
     test_dl_paused_part_holds_the_extraction_but_not_the_files();
     test_dl_cancel_deletes_temporary_files();

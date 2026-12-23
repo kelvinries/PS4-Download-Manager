@@ -94,7 +94,11 @@ fi
 # The app takes it away once its own screen is on (screen_hide_splash). The list is rebuilt each time.
 sed -i 's# sce_sys/pic1[^ ]*\.png##g' "$PROJ/Makefile"
 rm -f "$PROJ"/sce_sys/pic1*.png
-if [ -f "$HERE/assets/pic1.png" ] && cp "$HERE/assets/pic1.png" "$PROJ/sce_sys/pic1.png"; then
+# 23/12: a build with the intro animation (see below) opens on its first frame, so the system's
+# picture flows into it
+PIC1="$HERE/assets/pic1.png"
+[ "${PS4DM_INTRO:-1}" = "1" ] && [ -f "$HERE/assets/pic1-intro.png" ] && PIC1="$HERE/assets/pic1-intro.png"
+if [ -f "$PIC1" ] && cp "$PIC1" "$PROJ/sce_sys/pic1.png"; then
     sed -i "s#sce_sys/icon0.png \$(LIBMODULES)#sce_sys/icon0.png sce_sys/pic1.png \$(LIBMODULES)#" "$PROJ/Makefile"
 fi
 grep -q "sce_sys/pic1.png" "$PROJ/Makefile" && echo "launch picture: on (sce_sys/pic1.png)" || echo "launch picture: OFF"
@@ -113,7 +117,20 @@ if [ -n "$SCREEN_FLAG" ] && [ -f "$OO_PS4_TOOLCHAIN/lib/libScePad.so" ] && [ -f 
     grep -q -- "-lScePad" "$PROJ/Makefile" || sed -i "s/-lkernel/-lkernel -lScePad -lSceUserService/" "$PROJ/Makefile"
     if grep -q -- "-lScePad" "$PROJ/Makefile"; then PAD_FLAG="-DPS4DM_PAD"; echo "controller on the TV's update card: on (-lScePad -lSceUserService)"; fi
 fi
-if ! make EXTRAFLAGS="$FLAGS $SCREEN_FLAG $NETCTL_FLAG $SYSSVC_FLAG $PAD_FLAG $TEST_FLAGS"; then
+# 23/12: the 3-second intro animation with sound (assets/intro_pt/en/tr.bin, made by tools/make_intro.py). In every build
+# since 0.16.58; PS4DM_INTRO=0 leaves it out.
+INTRO_FLAG=""
+sed -i "s/ -lSceAudioOut//" "$PROJ/Makefile"
+rm -f "$SRC/intro_bin.h" "$PROJ"/assets/videos/intro*.bin
+if [ "${PS4DM_INTRO:-1}" = "1" ] && [ -n "$SCREEN_FLAG" ] && [ -f "$HERE/assets/intro_pt.bin" ] && [ -f "$OO_PS4_TOOLCHAIN/lib/libSceAudioOut.so" ]; then
+    # a file in the package (/app0/assets/videos/intro_<language>.bin), read when the app opens: the 1080p animation is too big to
+    # build into the program
+    mkdir -p "$PROJ/assets/videos" && cp "$HERE"/assets/intro_*.bin "$PROJ/assets/videos/"
+    sed -i "s/-lkernel/-lkernel -lSceAudioOut/" "$PROJ/Makefile"
+    INTRO_FLAG="-DPS4DM_INTRO"
+    echo "INTRO ANIMATION: on (-lSceAudioOut)"
+fi
+if ! make EXTRAFLAGS="$FLAGS $SCREEN_FLAG $NETCTL_FLAG $SYSSVC_FLAG $PAD_FLAG $TEST_FLAGS $INTRO_FLAG"; then
     if [ -n "$SCREEN_FLAG" ]; then
         echo "The build with the console screen failed: trying again without it"
         [ -f "$PROJ/Makefile.orig" ] && cp "$PROJ/Makefile.orig" "$PROJ/Makefile"

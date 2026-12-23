@@ -1,0 +1,44 @@
+# The tests that do not need a console, on every pull request and every push to main.
+name: testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang libssl-dev pkg-config zip unzip python3-cryptography
+      - name: Unit tests
+        run: make test
+      # One step each, so the pull request shows which one failed. They share port 8130: never in parallel.
+      - name: ZIP extraction
+        run: make test-zip
+      - name: 7z, tar and RAR extraction
+        run: make test-arc
+      - name: TV code
+        run: make test-auth
+      - name: Queue, trash and settings
+        run: make test-features
+      - name: TorBox page flow
+        run: make test-torbox-web
+      - name: Upload
+        run: make test-upload
+      - name: HTTPS
+        run: make test-https
+      - name: Torrent and magnet
+        run: make test-torrent
+      - name: Own DNS client
+        run: sh tests/dns_e2e.sh

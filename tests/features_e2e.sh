@@ -33,6 +33,7 @@ want "right hash is accepted" "$(echo "$S" | field "[x['sha'] for x in d['downlo
 want "wrong hash is reported" "$(echo "$S" | field "[x['sha'] for x in d['downloads'] if x['name']=='b.bin'][0]")" 3
 want "the wrong-hash file is kept" "$(test -f "$T/home/b.bin" && echo yes)" yes
 
+post /api/settings '{"trash":true}' >/dev/null
 # 2. the trash
 post /api/fs/delete "{\"paths\":[\"$T/home/c.bin\"]}" >/dev/null
 sleep 1

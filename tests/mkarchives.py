@@ -204,7 +204,8 @@ longdir = "d" * 60 + "/" + "e" * 60 + "/" + "f" * 60
 mktar("gnu.tar", tarfile.GNU_FORMAT, [(longdir + "/long-name.txt", b"long name via gnu extension\n")])
 mktar("pax.tar", tarfile.PAX_FORMAT, [(longdir + "/pax-ação.txt", "unicode and long via pax\n".encode())])
 raw_tar = open(w("pax.tar"), "rb").read()
-gzip.open(w("pax.tar.gz"), "wb").write(raw_tar)
+with gzip.open(w("pax.tar.gz"), "wb") as f:  # closed before pax.tgz copies it (Python 3.12 keeps it open)
+    f.write(raw_tar)
 open(w("pax.tgz"), "wb").write(open(w("pax.tar.gz"), "rb").read())
 for chk, nm in ((lzma.CHECK_CRC64, "crc64"), (lzma.CHECK_CRC32, "crc32"), (lzma.CHECK_NONE, "none")):
     open(w("pax_%s.tar.xz" % nm), "wb").write(lzma.compress(raw_tar, lzma.FORMAT_XZ, check=chk, preset=3))

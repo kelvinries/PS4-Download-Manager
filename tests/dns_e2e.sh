@@ -52,7 +52,7 @@ python3 -I "$T/dns.py" & DNS=$!
 python3 -I "$T/srv.py" "$T/srv" >/dev/null 2>&1 & SRV=$!
 make -s build/host/gen/web_index.h >/dev/null 2>&1
 clang -std=c11 -O1 -Isrc -Ibuild/host/gen -D_DEFAULT_SOURCE -DPS4DM_OWN_DNS -Wno-format-truncation \
-  src/util.c src/log.c src/json.c src/ui_text.c src/http.c src/dns.c src/probe.c src/zipx.c src/extract.c src/fs.c src/history.c src/exhistory.c src/settings.c src/resolve.c src/torbox.c src/dl.c src/stubs.c src/web.c src/main.c -lpthread -o "$T/b/app" || { echo "build FAILED"; exit 1; }
+  src/*.c -lpthread -o "$T/b/app" || { echo "build FAILED"; exit 1; }
 PS4DM_DNS=127.0.0.1:5353 PS4DM_HOME="$T/home" "$T/b/app" >"$T/app.log" 2>&1 & APP=$!
 sleep 2
 curl -s -X POST http://127.0.0.1:8130/api/downloads -H 'Content-Type: application/json' -d "{\"url\":\"http://files.test:9913/f.bin\",\"dir\":\"$T/home\",\"connections\":4}" >/dev/null

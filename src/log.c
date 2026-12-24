@@ -131,6 +131,22 @@ void log_line(const char *fmt, ...)
 #endif
 }
 
+void log_clear(void)
+{
+    char old[220];
+    pthread_mutex_lock(&g_log_mutex);
+    if (g_log_path[0]) {
+        snprintf(old, sizeof(old), "%s.old", g_log_path);
+        unlink(old);
+        if (g_log_file) fclose(g_log_file);
+        FILE *f = fopen(g_log_path, "w");
+        if (f) fclose(f);
+        g_log_file = fopen(g_log_path, "a");
+        g_log_fd = g_log_file ? fileno(g_log_file) : -1;
+    }
+    pthread_mutex_unlock(&g_log_mutex);
+}
+
 void log_close(void)
 {
     pthread_mutex_lock(&g_log_mutex);

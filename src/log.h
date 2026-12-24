@@ -14,6 +14,9 @@ void log_line(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 void log_close(void);
 
+/* 0.16.59, the "Clear log" button: empties this process's log and deletes its .old */
+void log_clear(void);
+
 /* A PS5 notification (stdout on the PC). */
 void notify_ps5(const char *fmt, ...);
 

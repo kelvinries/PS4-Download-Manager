@@ -70,5 +70,17 @@ post /api/settings '{"parallel":1,"limit":5000000}' >/dev/null
 want "import answers ok" "$(curl -s -X POST $U/api/settings/import -H "$J" --data-binary @"$T/exp.json" | field "d['ok']")" True
 want "import brings parallel back" "$(curl -s $U/api/state | field "d['settings']['parallel']")" 2
 want "import of garbage is refused" "$(curl -s -o /dev/null -w '%{http_code}' -X POST $U/api/settings/import -H "$J" -d '{"x":1}')" 409
+# 5. "Clear log" (0.16.59): the app's log, the service's and both .old; the page's next look gets the short log whole
+L="$T/home/ps4dm"; echo segredo >> "$L/ps4dm.txt"; for x in ps4dm.txt.old daemon.txt daemon.txt.old; do echo segredo > "$L/$x"; done
+OFF=$(curl -s -D - -o /dev/null $U/api/log | tr -d '\r' | sed -n 's/^X-Log-Offset: //p')
+want "clear log answers ok" "$(curl -s -X DELETE $U/api/log | field "d['ok']")" True
+want "no log keeps the old text" "$(grep -ls 'segredo\|held.bin' "$L"/ps4dm.txt* "$L"/daemon.txt* | wc -l | tr -d ' ')" 0
+want "the .old files are gone" "$(ls "$L" | grep -c 'txt.old')" 0
+post /api/settings '{"parallel":3}' >/dev/null
+want "the app goes on writing its log" "$(curl -s $U/api/log | grep -c 'log cleared')" 1
+NEW=$(curl -s -D - -o /dev/null "$U/api/log?since=$OFF" | tr -d '\r' | sed -n 's/^X-Log-Offset: //p')
+want "the offset goes back, so the page starts over" "$([ "$NEW" -lt "$OFF" ] && echo yes)" yes
+want "the settings stay" "$(curl -s $U/api/state | field "d['settings']['parallel']")" 3
+
 [ $FAIL = 0 ] && echo "features_e2e: all passed" || { echo "features_e2e: FAILED"; tail -20 "$T/app.log"; }
 exit $FAIL

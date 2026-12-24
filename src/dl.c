@@ -83,6 +83,7 @@ struct dl {
     char final_url[HTTP_URL_MAX];
     char dir[FS_PATH_MAX];
     char name[256];
+    char wanted[256];           /* the name it was added with, before a " (1)": see adopt_part(). Not saved */
     http_opts_t opts;           /* never logged nor shown; forgotten when the file is complete */
     int conns, insecure;
     long long pub_speed, pub_avg, pub_eta; /* passive: what the daemon wrote in queue.json */
@@ -297,11 +298,10 @@ static char *opt_of(dl_t *d, int k)
     return (char *)&d->opts + k_opt[k].at;
 }
 
-/* queue.json: the list. Called with g_lock held. */
-static void save_queue_locked(void)
+/* The text of queue.json. Called with g_lock held. */
+static void build_queue_locked(jb_t *out)
 {
     jb_t b;
-    char path[FS_PATH_MAX + 16];
     jb_init(&b);
     jb_printf(&b, "{\"next_id\":%d,\"downloads\":[", g_next_id);
     int first = 1;
@@ -337,10 +337,95 @@ static void save_queue_locked(void)
         first = 0;
     }
     jb_printf(&b, "]}\n");
+    *out = b;
+}
+
+/* queue.json: the list. Called with g_lock held. */
+static void save_queue_locked(void)
+{
+    jb_t b;
+    char path[FS_PATH_MAX + 16];
+    build_queue_locked(&b);
     snprintf(path, sizeof(path), "%s/queue.json", g_state_dir);
     if (!b.failed && !write_file(path, b.buf, b.len)) log_line("dl: queue.json not written (%s)", strerror(errno));
     jb_free(&b);
     g_dirty = 0;
+}
+
+/* queue.bak.json (0.16.59): the list again, really on the disk (fsync). queue.json is rewritten every 2 s and never waits
+ * for the disk, so a console that lost power could come back with it empty: on 23/12 a tester's 38 GB download left the
+ * list that way (its .part stayed). Written when the list changes, not when only the progress does (that is in each
+ * .part.json), and by a thread of its own: an fsync beside a game being written can take seconds. */
+static pthread_t g_bak_th;
+static int g_bak_joinable;
+
+static uint64_t fnv(uint64_t h, const char *s)
+{
+    do h = (h ^ (unsigned char)*s) * 1099511628211ULL;
+    while (*s++);
+    return h;
+}
+
+static uint64_t queue_sig_locked(void)
+{
+    uint64_t h = 1469598103934665603ULL;
+    char n[64];
+    for (int i = 0; i < MAX_DL; i++) {
+        const dl_t *d = &g_dl[i];
+        if (!d->used) continue;
+        snprintf(n, sizeof(n), "%d %d %d %d", d->id, d->state, d->after, d->after_del);
+        h = fnv(fnv(fnv(fnv(h, n), d->url), d->dir), d->name);
+    }
+    return h;
+}
+
+static void backup_queue(uint64_t *last)
+{
+    jb_t b;
+    char path[FS_PATH_MAX + 24], tmp[FS_PATH_MAX + 32];
+    pthread_mutex_lock(&g_lock);
+    uint64_t sig = queue_sig_locked();
+    if (sig == *last) {
+        pthread_mutex_unlock(&g_lock);
+        return;
+    }
+    build_queue_locked(&b);
+    pthread_mutex_unlock(&g_lock);
+    snprintf(path, sizeof(path), "%s/queue.bak.json", g_state_dir);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    int fd = b.failed ? -1 : open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0666), ok = 0;
+    if (fd >= 0) {
+        ok = write(fd, b.buf, b.len) == (ssize_t)b.len && fsync(fd) == 0;
+        if (close(fd) != 0) ok = 0;
+        if (ok && rename(tmp, path) != 0) ok = 0;
+        if (!ok) unlink(tmp);
+    }
+    static int told;
+    if (!ok && !told) log_line("dl: queue.bak.json not written (%s)", strerror(errno));
+    told = !ok;
+    if (ok) *last = sig;
+    jb_free(&b);
+}
+
+static void *backup_main(void *arg)
+{
+    (void)arg;
+    uint64_t last = 0;
+    while (g_running) {
+        backup_queue(&last);
+        for (int i = 0; i < 10 && g_running; i++) usleep(200 * 1000);
+    }
+    return NULL;
+}
+
+/* The whole list, not a piece of one nor the zeros a power cut leaves */
+static int queue_ok(const char *s)
+{
+    size_t n = s ? strlen(s) : 0;
+    while (n && (s[n - 1] == '\n' || s[n - 1] == '\r' || s[n - 1] == ' ')) n--;
+    if (n < 2 || s[0] != '{' || s[n - 1] != '}' || s[n - 2] != ']') return 0;
+    const char *p = json_get(s, "downloads");
+    return p && *p == '[';
 }
 
 /* <name>.part.json: what is done. Built under g_lock, written outside it. */
@@ -415,6 +500,20 @@ static void load_queue(void)
     for (int i = 0; i < MAX_DL; i++) g_dl[i].fd = -1;
     snprintf(path, sizeof(path), "%s/queue.json", g_state_dir);
     char *s = read_file(path);
+    if (!g_passive && !queue_ok(s)) { /* the passive app only shows what the daemon writes */
+        char bak[FS_PATH_MAX + 24];
+        snprintf(bak, sizeof(bak), "%s/queue.bak.json", g_state_dir);
+        char *k = read_file(bak);
+        if (queue_ok(k)) {
+            log_line("dl: queue.json is %s: the list comes from its copy", s ? "damaged" : "missing");
+            free(s);
+            s = k;
+            g_dirty = 1;
+        } else {
+            if (s) log_line("dl: queue.json is damaged and there is no good copy: the list starts empty");
+            free(k);
+        }
+    }
     if (!s) return;
     g_next_id = (int)json_num(s, "next_id", 1);
     const char *p = json_get(s, "downloads"), *item;
@@ -849,6 +948,54 @@ static void pick_name(dl_t *d, const char *wanted)
     }
 }
 
+/* 0.16.59: a new download of a file whose .part is in the folder with no download of the list on it (the list was lost,
+ * or the card cleared): it takes that .part and goes on, instead of starting a "name (1)" from zero. Only when it is
+ * surely the same file: same name, same size, and the same ETag (or, without one, the same Last-Modified). */
+static int adopt_part(dl_t *d, const char *wanted, const http_info_t *info, long long size)
+{
+    char clean[256], path[FS_PATH_MAX + 300];
+    fs_clean_name(wanted, clean, sizeof(clean));
+    const char *dot = strrchr(clean, '.');
+    size_t stem = dot && dot != clean ? (size_t)(dot - clean) : strlen(clean);
+    dl_t *o = calloc(1, sizeof(*o));
+    if (!o) return 0;
+    int got = 0;
+    for (int i = 0; i < 10 && !got; i++) {
+        memset(o, 0, sizeof(*o));
+        snprintf(o->dir, sizeof(o->dir), "%s", d->dir);
+        if (i == 0) snprintf(o->name, sizeof(o->name), "%s", clean);
+        else snprintf(o->name, sizeof(o->name), "%.*s (%d)%s", (int)stem, clean, i, clean + stem);
+        part_path(o, path, sizeof(path), ".part");
+        if (!exists(path)) continue;
+        load_part(o);
+        int same = o->nseg > 0 && o->ranges && o->size == size && o->done > 0 && o->done <= size;
+        if (o->etag[0] && info->etag[0]) same = same && !strcmp(o->etag, info->etag);
+        else same = same && o->lastmod[0] && !strcmp(o->lastmod, info->last_modified);
+        for (int k = 0; k < o->nseg && same; k++)
+            same = o->seg[k].start >= 0 && o->seg[k].pos >= o->seg[k].start && o->seg[k].end < size && o->seg[k].pos <= o->seg[k].end + 1;
+        if (!same) continue;
+        pthread_mutex_lock(&g_lock);
+        int taken = 0;
+        for (int k = 0; k < MAX_DL && !taken; k++)
+            taken = g_dl[k].used && &g_dl[k] != d && g_dl[k].state != ST_DONE && !strcmp(g_dl[k].dir, d->dir) && !strcmp(g_dl[k].name, o->name);
+        if (!taken) {
+            snprintf(d->name, sizeof(d->name), "%s", o->name);
+            memcpy(d->seg, o->seg, sizeof(d->seg));
+            d->nseg = o->nseg;
+            d->done = o->done;
+            d->size = o->size;
+            d->ranges = o->ranges;
+            snprintf(d->etag, sizeof(d->etag), "%s", o->etag);
+            snprintf(d->lastmod, sizeof(d->lastmod), "%s", o->lastmod);
+            g_dirty = got = 1;
+        }
+        pthread_mutex_unlock(&g_lock);
+    }
+    if (got) log_line("dl %d: %s.part was already in the folder, from a download no longer in the list: going on with it", d->id, d->name);
+    free(o);
+    return got;
+}
+
 static void delete_files(const char *dir, const char *name)
 {
     char path[FS_PATH_MAX + 300];
@@ -1277,12 +1424,16 @@ static void run(dl_t *d)
 
     d->open = 0;
     /* 2. Name, and whether what is on disk can be kept */
+    int may_adopt = d->nseg == 0 && ranges && size > 0 && !d->one_shot && !d->aes_ctr;
+    if (d->name[0] && d->wanted[0] && may_adopt) adopt_part(d, d->wanted, &info, size);
+    d->wanted[0] = 0;
     if (!d->name[0]) {
         char wanted[256];
         if (!info.filename[0] && !http_url_name(d->final_url, wanted, sizeof(wanted)) &&
             !http_url_name(d->link, wanted, sizeof(wanted)))
             snprintf(wanted, sizeof(wanted), "download");
-        pick_name(d, info.filename[0] ? info.filename : wanted);
+        if (info.filename[0]) snprintf(wanted, sizeof(wanted), "%s", info.filename);
+        if (!may_adopt || !adopt_part(d, wanted, &info, size)) pick_name(d, wanted);
         log_line("dl %d: file name %s", d->id, d->name);
     }
     char part[FS_PATH_MAX + 300];
@@ -1822,6 +1973,9 @@ static void inbox_apply_one(const char *path)
         dl_remove(id);
     } else if (!strcmp(cmd, "clear_finished")) {
         dl_clear_finished();
+    } else if (!strcmp(cmd, "clear_log")) {
+        log_clear();
+        log_line("log cleared by the person, on the page");
     } else if (!strcmp(cmd, "set_url")) {
         char url[HTTP_URL_MAX] = "";
         json_str(s, "url", url, sizeof(url));
@@ -2674,6 +2828,7 @@ int dl_init(const char *state_dir)
         g_running = 0;
         return 0;
     }
+    if (!g_passive) g_bak_joinable = thread_start(&g_bak_th, backup_main, NULL, "queue copy");
     if (g_passive) log_line("dl: the daemon is active, showing its queue (not downloading here)");
     return 1;
 }
@@ -2695,6 +2850,10 @@ void dl_stop(void)
     if (!g_running) return;
     g_running = 0;
     pthread_join(g_sched, NULL);
+    if (g_bak_joinable) {
+        pthread_join(g_bak_th, NULL);
+        g_bak_joinable = 0;
+    }
     for (int k = 0; k < MAX_RUNNERS; k++) {
         if (g_run[k].joinable) {
             pthread_join(g_run[k].th, NULL);
@@ -2708,6 +2867,8 @@ void dl_stop(void)
     pthread_mutex_lock(&g_lock);
     save_queue_locked();
     pthread_mutex_unlock(&g_lock);
+    uint64_t none = 0;
+    backup_queue(&none);
 }
 
 /* 0.16.58: the file link the link box found for this same link moments ago (21/12: MediaFire let the box through
@@ -2836,6 +2997,7 @@ int dl_add(const char *url, const char *dir, const char *name, int conns, int in
     snprintf(d->url, sizeof(d->url), "%s", url);
     snprintf(d->dir, sizeof(d->dir), "%s", resolved);
     if (name) snprintf(d->name, sizeof(d->name), "%s", name);
+    if (name) snprintf(d->wanted, sizeof(d->wanted), "%s", name);
     if (opts) d->opts = *opts;
     d->conns = conns;
     d->insecure = insecure;
@@ -3465,6 +3627,22 @@ int dl_remove(int id)
     if (del) delete_files(dir, name);
     log_line("dl %d: removed from the list%s", id, del ? ", temporary files deleted" : "");
     return 1;
+}
+
+int dl_clear_daemon_log(void)
+{
+    if (g_passive) {
+        char j[32];
+        return relay(j, (size_t)snprintf(j, sizeof(j), "{\"cmd\":\"clear_log\"}"));
+    }
+    char path[FS_PATH_MAX + 24];
+    snprintf(path, sizeof(path), "%s/daemon.txt.old", g_state_dir);
+    unlink(path);
+    snprintf(path, sizeof(path), "%s/daemon.txt", g_state_dir);
+    if (!exists(path)) return 1;
+    FILE *f = fopen(path, "wb"); /* emptied, not deleted: a service started late may have it open */
+    if (f) fclose(f);
+    return f != NULL;
 }
 
 int dl_clear_finished(void)

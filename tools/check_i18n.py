@@ -85,9 +85,14 @@ def shape(value):
 
 
 def check(page):
-    table = languages(page.read_text(encoding="utf-8"))
+    source = page.read_text(encoding="utf-8")
+    table = languages(source)
     english = table["en"]
     problems = []
+    # a key the page asks for and no language has: its name showed on the page ("refresh" in the Log tab, until 0.0.113)
+    asked = set(re.findall(r'data-t="([^"]+)"', source)) | set(re.findall(r'\bt\("(\w+)"[,)]', source))
+    for key in sorted(asked - english.keys()):
+        problems.append(f"{key} is asked for by the page and no language has it")
     for name, lang in table.items():
         for key in english.keys() - lang.keys():
             problems.append(f"{name}: {key} is missing")

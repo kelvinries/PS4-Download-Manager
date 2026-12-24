@@ -128,5 +128,23 @@ for k in fencv fencs fenco fencw; do
   api "{\"path\":\"$H/$k/$k.part1.rar\",\"to\":\"$H/$k\",\"subfolder\":true,\"password\":\"wrong\"}" >/dev/null; R=$(job); ok "${R%% *}" "failed" "$k wrong password"
   api "{\"path\":\"$H/$k/$k.part1.rar\",\"to\":\"$H/$k\",\"subfolder\":true,\"password\":\"secret\"}" >/dev/null; R=$(job); ok "${R%% *}" "done" "$k with the password"; same "$T/rh" "$H/$k/$k" "$k content"
 done
+echo "== rar (unpacked size unknown)"
+vol() { api "{\"path\":\"$H/$1/$1.part1.rar\",\"to\":\"$H/$1\",\"subfolder\":true,\"password\":\"${2:-}\"}" >/dev/null; job; }
+for k in litc unkall unkfirst unkcall unkcfirst; do
+  mkdir "$H/$k"; cp "$T"/out/$k.part*.rar "$H/$k/"
+  R=$(vol $k); ok "${R%% *}" "done" "$k"; same "$T/rh" "$H/$k/$k" "$k content"
+done
+for k in unkeall unkefirst unkoall unkofirst unkxall unkxfirst; do
+  mkdir "$H/$k"; cp "$T"/out/$k.part*.rar "$H/$k/"
+  R=$(vol $k); ok "${R%% *}" "failed" "$k asks for the password"
+  R=$(vol $k wrong); ok "${R%% *}" "failed" "$k wrong password"
+  R=$(vol $k secret); ok "${R%% *}" "done" "$k with the password"; same "$T/rh" "$H/$k/$k" "$k content"
+done
+for k in unkall unkcall; do # a byte changed in the data, or a volume cut short: never "done", and the archive stays
+  mkdir "$H/$k-bad"; cp "$T"/out/$k.part*.rar "$H/$k-bad/"
+  python3 -I -c "import sys; f=open(sys.argv[1],'r+b'); f.seek(200000); b=f.read(1); f.seek(200000); f.write(bytes([b[0]^255]))" "$H/$k-bad/$k.part1.rar"
+  api "{\"path\":\"$H/$k-bad/$k.part1.rar\",\"to\":\"$H/$k-bad\",\"subfolder\":true,\"delete\":true}" >/dev/null; R=$(job); ok "${R%% *}" "failed" "$k damaged"
+  ok "$(ls "$H/$k-bad" | grep -c part)" "$(ls "$T"/out/$k.part*.rar | wc -l | tr -d ' ')" "$k damaged: the archive is kept"
+done
 [ $FAIL = 0 ] && echo "arc_e2e: all good" || echo "arc_e2e: FAILED"
 exit $FAIL

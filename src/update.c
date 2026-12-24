@@ -97,6 +97,55 @@ int upd_parse_sha_file(const char *text, char *out)
     return 0;
 }
 
+/* The language a "## " title starts: 'p', 'e', 't', '?' another flag, 0 no flag. Flags are two regional letters, each
+ * F0 9F 87 A6 (A) .. BF (Z). */
+static char flag_lang(const char *l, size_t len)
+{
+    if (len < 11 || strncmp(l, "## ", 3)) return 0;
+    const unsigned char *f = (const unsigned char *)l + 3;
+    if (memcmp(f, "\xF0\x9F\x87", 3) || memcmp(f + 4, "\xF0\x9F\x87", 3)) return 0;
+    char a = (char)('A' + f[3] - 0xA6), b = (char)('A' + f[7] - 0xA6);
+    if ((a == 'B' && b == 'R') || (a == 'P' && b == 'T')) return 'p';
+    if ((a == 'U' && b == 'S') || (a == 'G' && b == 'B')) return 'e';
+    if (a == 'T' && b == 'R') return 't';
+    return '?';
+}
+
+/* The part in want ('p', 'e', 't'); returns 1 when there is one */
+static int notes_part(const char *md, char want, char *out, size_t n)
+{
+    char cur = 'p';
+    int titled = 0, flags = 0;
+    size_t k = 0;
+    out[0] = 0;
+    for (const char *p = md; *p;) {
+        const char *e = strchr(p, '\n');
+        size_t len = e ? (size_t)(e - p) + 1 : strlen(p);
+        char f = flag_lang(p, len);
+        if (f) {
+            flags = 1;
+            cur = f;
+            if (cur == want) titled = 1, k = 0; /* what came before was only the opening lines */
+        } else if (cur == want && strncmp(p, "---", 3)) {
+            if (!strncmp(p, "## ", 3)) titled = 1;
+            if (k + len + 1 > n) len = n - 1 - k;
+            memcpy(out + k, p, len);
+            k += len;
+            if (k + 1 >= n) break;
+        }
+        p = e ? e + 1 : p + strlen(p);
+    }
+    out[k] = 0;
+    return flags && titled && k > 0;
+}
+
+void upd_notes_pick(const char *md, const char *lang, char *out, size_t n)
+{
+    if (!n) return;
+    if (notes_part(md, lang[0], out, n) || notes_part(md, 'e', out, n)) return;
+    snprintf(out, n, "%s", md);
+}
+
 static int parse_one(const char *json, upd_release_t *r, int test)
 {
     memset(r, 0, sizeof(*r));
@@ -515,7 +564,7 @@ int upd_screen_view(char *ver, size_t vn, char *err, size_t en, char *file, size
 void upd_notes_view(char *out, size_t n)
 {
     pthread_mutex_lock(&U.lock);
-    snprintf(out, n, "%s", U.rel.notes);
+    upd_notes_pick(U.rel.notes, ui_lang_code(), out, n);
     pthread_mutex_unlock(&U.lock);
 }
 
@@ -527,28 +576,28 @@ void upd_check_now(void)
     pthread_mutex_unlock(&U.lock);
 }
 
-int upd_download(char *err, size_t errn)
+static int download_rel(upd_release_t *r, char *err, size_t errn)
 {
     pthread_mutex_lock(&U.lock);
     int st = U.state;
-    upd_release_t r = U.rel;
+    *r = U.rel;
     pthread_mutex_unlock(&U.lock);
     if (st == U_DOWNLOADING || st == U_READY) return 1;
-    if (!r.pkg_url[0] || upd_version_cmp(r.version, PSDM_VERSION) <= 0) {
+    if (!r->pkg_url[0] || upd_version_cmp(r->version, PSDM_VERSION) <= 0) {
         snprintf(err, errn, "%s", tr_msg("there is no new version to download",
                                          "não há versão nova para baixar",
                                          "indirilecek yeni bir sürüm yok"));
         return 0;
     }
-    if (!strncmp(r.pkg_url, "file:///", 8)) { /* test source: the pkg is already on the console */
-        const char *fpath = r.pkg_url + 7;
+    if (!strncmp(r->pkg_url, "file:///", 8)) { /* test source: the pkg is already on the console */
+        const char *fpath = r->pkg_url + 7;
         char got[65];
         size_t dl = strlen(U.pkg_dir);
         if (!test_source_allowed() || strncmp(fpath, U.pkg_dir, dl) || fpath[dl] != '/' || strstr(fpath, "/../")) {
             snprintf(err, errn, "a file:// update must be in %s", U.pkg_dir);
             return 0;
         }
-        if (!upd_file_sha256(fpath, got) || (r.sha[0] && strcmp(got, r.sha))) {
+        if (!upd_file_sha256(fpath, got) || (r->sha[0] && strcmp(got, r->sha))) {
             snprintf(err, errn, "%s", tr_msg("the test file does not match or cannot be read",
                                              "o arquivo de teste não confere ou não pôde ser lido",
                                              "test dosyası eşleşmiyor veya okunamıyor"));
@@ -565,11 +614,11 @@ int upd_download(char *err, size_t errn)
     mkdir(U.pkg_dir, 0777);
     /* a name of its own, so an older file of the same version never gets in the way */
     char name[160], path[512];
-    snprintf(name, sizeof(name), "PS4DM-%s-update-%.8s.pkg", r.version, r.sha[0] ? r.sha : "nosha000");
+    snprintf(name, sizeof(name), "PS4DM-%s-update-%.8s.pkg", r->version, r->sha[0] ? r->sha : "nosha000");
     snprintf(path, sizeof(path), "%s/%s", U.pkg_dir, name);
     struct stat st_;
     char got[65];
-    if (stat(path, &st_) == 0 && r.sha[0] && upd_file_sha256(path, got) && !strcmp(got, r.sha)) {
+    if (stat(path, &st_) == 0 && r->sha[0] && upd_file_sha256(path, got) && !strcmp(got, r->sha)) {
         pthread_mutex_lock(&U.lock);
         snprintf(U.pkg_path, sizeof(U.pkg_path), "%s", path);
         U.state = U_READY;
@@ -578,7 +627,7 @@ int upd_download(char *err, size_t errn)
         return 1;
     }
     unlink(path);
-    int id = dl_add(r.pkg_url, U.pkg_dir, name, 8, 0, NULL, err, errn);
+    int id = dl_add(r->pkg_url, U.pkg_dir, name, 8, 0, NULL, err, errn);
     if (!id) return 0;
     if (id < 0) {
         int real = 0;
@@ -592,8 +641,20 @@ int upd_download(char *err, size_t errn)
     U.state = U_DOWNLOADING;
     U.error[0] = 0;
     pthread_mutex_unlock(&U.lock);
-    log_line("update: downloading %s to %s (download %d)", r.version, path, id);
+    log_line("update: downloading %s to %s (download %d)", r->version, path, id);
     return 1;
+}
+
+int upd_download(char *err, size_t errn)
+{
+    upd_release_t *r = malloc(sizeof(*r)); /* its notes are too big for a thread's stack */
+    if (!r) {
+        snprintf(err, errn, "no memory");
+        return 0;
+    }
+    int ok = download_rel(r, err, errn);
+    free(r);
+    return ok;
 }
 
 int upd_install(char *err, size_t errn)

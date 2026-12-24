@@ -26,7 +26,10 @@ cp "$PKG" "$OUT/PS4DM-$VER.pkg"
 zip -qr "$OUT/PS4DM-$VER-source.zip" . -x 'build/*' 'release/*' '.git/*' '*.pkg' '*.zip' '*.elf' '*/__pycache__/*' \
     'daemon/README.md' 'daemon/hello/*' 'docs/ROTEIROS-VIDEO.md' 'docs/images/tutorial-*' 'release-repo/*' \
     'teste-atualizacao/*' 'anotacoes/*' 'tools/mock_server.py' 'assets/launcher/*' 'SPECS.md' '*/gen/*' 'tools/report-worker/node_modules/*' 'tools/report-worker/.wrangler/*' 'tools/report-worker/package*.json'
-sed "s/VERSAO/$VER/g" release-repo/NOTAS-MODELO.md > "$OUT/NOTAS.md"
+if [ -f "release-repo/NOTAS-v$VER.md" ]; then cp "release-repo/NOTAS-v$VER.md" "$OUT/NOTAS.md"
+else sed "s/VERSAO/$VER/g" release-repo/NOTAS-MODELO.md > "$OUT/NOTAS.md"; fi
+# o app lê até 6143 bytes das notas: o que passar disso (o inglês, no fim) some do cartão
+[ "$(wc -c < "$OUT/NOTAS.md")" -le 6100 ] || { echo "NOTAS.md passa de 6100 bytes: o app cortaria o fim"; exit 1; }
 (cd "$OUT" && sha256sum "PS4DM-$VER.pkg" "PS4DM-$VER-source.zip" > SHA256SUMS.txt)
 echo "pronto: $OUT"
 ls -l "$OUT"

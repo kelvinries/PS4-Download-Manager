@@ -1036,6 +1036,10 @@ static int handle(int fd)
         err_tr_json(&b);
         respond_json(fd, 200, &b);
         jb_free(&b);
+    } else if (!strcmp(target, "/api/log") && !strcmp(method, "DELETE")) { /* "Clear log" (0.16.59): this app's and the service's */
+        log_clear();
+        log_line("web: log cleared by the person, on the page");
+        respond_result(fd, dl_clear_daemon_log(), "could not reach the daemon's inbox");
     } else if (!strcmp(target, "/api/log")) {
         send_log(fd, query);
     } else if (!strcmp(target, "/api/info")) {

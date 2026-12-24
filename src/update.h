@@ -22,7 +22,7 @@
 typedef struct {
     char tag[32];       /* "v0.16.43" as published */
     char version[24];   /* "0.16.43" */
-    char notes[6144];   /* the release's text, cut */
+    char notes[16384];  /* the release's text, cut (0.16.59: it was 6144, and the testers' notes lost their English) */
     char pkg_url[1024]; /* browser_download_url of the .pkg */
     char pkg_name[128];
     long long pkg_size;
@@ -61,6 +61,11 @@ int upd_exit_requested(void);
 
 /* <0, 0, >0 like strcmp, for "0.16.9" < "0.16.10"; a leading v is skipped. Unreadable ones compare as 0.0.0. */
 int upd_version_cmp(const char *a, const char *b);
+
+/* 0.16.59: the part of a release's notes in lang ("pt", "en", "tr"). A "## " title with a flag starts a language: "## 🇺🇸
+ * English"; before the first flag the notes are in Portuguese. No part in lang: the English one; neither: all of it.
+ * The page does the same (notesFor in web/index.html). */
+void upd_notes_pick(const char *md, const char *lang, char *out, size_t n);
 
 /* Reads a GitHub "release" object. Returns 1 when it has a tag and a .pkg asset. */
 int upd_parse_release(const char *json, upd_release_t *r);

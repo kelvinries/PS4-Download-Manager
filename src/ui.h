@@ -49,7 +49,7 @@ typedef struct {
     /* 0.16.54: the background service's diagnosis (dl_daemon_diag) -- not OK: a line on the TV */
     int dm;
     /* the release's text on the card, like the page's (0.16.52), and how far it is scrolled with the d-pad */
-    char upd_notes[6144];
+    char upd_notes[8192];
     int upd_scroll;
 } ui_state_t;
 

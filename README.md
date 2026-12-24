@@ -6,7 +6,7 @@ Gerenciador de downloads para **PS4 com GoldHEN**. Você abre uma página no cel
 link e o próprio console baixa o arquivo, com várias conexões ao mesmo tempo. Ele também extrai
 arquivos compactados e instala os PKGs de dentro, sozinho.
 
-Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.58** (veja `src/version.h`).
+Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.59** (veja `src/version.h`).
 
 - **Baixar o app (sempre a versão mais nova):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [página da última versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)

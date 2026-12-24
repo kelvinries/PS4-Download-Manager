@@ -826,6 +826,123 @@ static void test_dl_add_outside_roots_refused(void)
     check(!id && !bad, "folder outside the roots and non-http links refused");
 }
 
+static void write_state(const char *name, const char *text, size_t n)
+{
+    char path[400];
+    snprintf(path, sizeof(path), "%s/%s", g_state, name);
+    FILE *f = fopen(path, "wb");
+    if (n) fwrite(text, 1, n, f);
+    fclose(f);
+}
+
+/* 0.16.59: a console that lost power came back with an empty queue.json, and the list with it (tester, 23/12) */
+static void test_dl_damaged_list_comes_back_from_its_copy(void)
+{
+    static const char zeros[500];
+    static const char *const how[] = { "empty", "zeros", "cut in the middle", "missing" };
+    for (int k = 0; k < 4; k++) {
+        char what[120], path[400];
+        server(1, 0, 0, 4000);
+        int id = add("/files/game.bin", 4);
+        wait_for(id, FILE_SIZE / 3);
+        dl_pause(id);
+        wait_state(id, "paused");
+        dl_stop();
+        if (k == 0) write_state("queue.json", "", 0);
+        if (k == 1) write_state("queue.json", zeros, sizeof(zeros));
+        if (k == 2) write_state("queue.json", "{\"next_id\":9,\"downloads\":[{\"id\":1,\"url\":\"http://127.0", 54);
+        snprintf(path, sizeof(path), "%s/queue.json", g_state);
+        if (k == 3) unlink(path);
+        dl_init(g_state);
+        view_t v = view(id);
+        snprintf(what, sizeof(what), "damaged list (%s): the download is back, with its progress", how[k]);
+        check(v.found && !strcmp(v.state, "paused") && v.done >= FILE_SIZE / 3, what);
+        server(1, 0, 0, 0);
+        dl_resume(id);
+        v = wait_for(id, 0);
+        snprintf(what, sizeof(what), "damaged list (%s): it goes on and the bytes match", how[k]);
+        check(!strcmp(v.state, "done") && file_matches("game.bin", 0) && S.sent < FILE_SIZE - FILE_SIZE / 6, what);
+        dl_remove(id);
+        remove_file("game.bin");
+    }
+    /* a good but empty list is not undone by an older copy */
+    dl_stop();
+    write_state("queue.bak.json", "{\"next_id\":9,\"downloads\":[{\"id\":7,\"url\":\"http://127.0.0.1/x\",\"dir\":\"/x\",\"state\":\"paused\"}]}\n", 88);
+    write_state("queue.json", "{\"next_id\":50,\"downloads\":[]}\n", 30);
+    dl_init(g_state);
+    check(!view(7).found, "good empty list: the copy is not used");
+    /* both damaged: an empty list, no crash */
+    dl_stop();
+    write_state("queue.json", zeros, 100);
+    write_state("queue.bak.json", zeros, 100);
+    dl_init(g_state);
+    check(!view(7).found, "list and copy damaged: starts empty");
+}
+
+/* Leaves game.bin.part on the disk with no download in the list */
+static void orphan_part(void)
+{
+    server(1, 0, 0, 4000);
+    int id = add("/files/game.bin", 4);
+    wait_for(id, FILE_SIZE / 3);
+    dl_pause(id);
+    wait_state(id, "paused");
+    dl_stop();
+    write_state("queue.json", "", 0);
+    write_state("queue.bak.json", "", 0);
+    dl_init(g_state);
+}
+
+static void test_dl_same_link_again_goes_on_with_the_part_on_disk(void)
+{
+    char url[128], err[192];
+    for (int named = 0; named < 2; named++) { /* without a name, and with the one the extension sends */
+        orphan_part();
+        server(1, 0, 0, 0);
+        snprintf(url, sizeof(url), "http://127.0.0.1:%d/files/game.bin", g_port);
+        int id = named ? dl_add(url, g_dl_dir, "game.bin", 4, 0, NULL, err, sizeof(err)) : add("/files/game.bin", 4);
+        view_t v = wait_for(id, 0);
+        check(!strcmp(v.state, "done") && !strcmp(v.name, "game.bin") && file_matches("game.bin", 0),
+              named ? "part on disk (named): same name, bytes match" : "part on disk: same name, bytes match");
+        check(S.sent < FILE_SIZE - FILE_SIZE / 6, "part on disk: what was done is not downloaded again");
+        check(!exists_in_dl("game.bin.part") && !exists_in_dl("game (1).bin"), "part on disk: nothing left over");
+        dl_remove(id);
+        remove_file("game.bin");
+    }
+    /* another file with the same name and size: its ETag says so, and the old part is not touched */
+    orphan_part();
+    S.seed = 5;
+    server(1, 0, 0, 0);
+    int id = add("/files/game.bin", 4);
+    view_t v = wait_for(id, 0);
+    check(!strcmp(v.state, "done") && !strcmp(v.name, "game (1).bin") && file_matches("game (1).bin", 5),
+          "another file (ETag): its own name, from the start");
+    check(exists_in_dl("game.bin.part") && exists_in_dl("game.bin.part.json"), "another file (ETag): the old part stays");
+    dl_remove(id);
+    remove_file("game (1).bin");
+    remove_file("game.bin.part");
+    remove_file("game.bin.part.json");
+    S.seed = 0;
+    /* the part of a download still in the list is never taken */
+    server(1, 0, 0, 4000);
+    int a = add("/files/game.bin", 4);
+    wait_for(a, FILE_SIZE / 3);
+    dl_pause(a);
+    wait_state(a, "paused");
+    server(1, 0, 0, 0);
+    int b = add("/files/game.bin", 4);
+    v = wait_for(b, 0);
+    check(!strcmp(v.state, "done") && !strcmp(v.name, "game (1).bin") && file_matches("game (1).bin", 0) && !strcmp(view(a).state, "paused"),
+          "a part still in the list is not taken");
+    dl_resume(a);
+    v = wait_for(a, 0);
+    check(!strcmp(v.state, "done") && file_matches("game.bin", 0), "and its own download still goes on");
+    dl_remove(a);
+    dl_remove(b);
+    remove_file("game.bin");
+    remove_file("game (1).bin");
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/ps5dm_dl_XXXXXX";
@@ -867,6 +984,8 @@ int main(void)
     test_dl_headers_go_to_own_host_only();
     test_dl_add_outside_roots_refused();
     test_dl_clear_finished();
+    test_dl_damaged_list_comes_back_from_its_copy();
+    test_dl_same_link_again_goes_on_with_the_part_on_disk();
     dl_stop();
 
     char cmd[400];

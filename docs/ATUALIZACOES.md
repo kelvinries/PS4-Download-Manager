@@ -147,6 +147,9 @@ em diante, as próximas versões chegam pelo aviso.
 3. **Release title:** `PS4 Download Manager 0.16.54`.
 4. **Describe this release:** cole o `NOTAS.md` e ajuste. O cartão na página do app mostra esse texto, então
    escreva para o usuário, em frases curtas.
+   **Idiomas (0.16.59 em diante):** o cartão mostra só a parte no idioma do app. O texto começa em português. Um título
+   `## 🇺🇸 English` começa a parte em inglês, e `## 🇹🇷 Türkçe` a parte em turco (sem ela, o turco vê o inglês). As
+   notas inteiras precisam ter **até 6100 bytes**.
 5. Arraste para a caixa de anexos o `.pkg`, o `.pkg.sha256` e o `-source.zip`. Envie também **uma cópia do
    `.pkg` com o nome `PS4DM.pkg`**: é ela que o link fixo `releases/latest/download/PS4DM.pkg` do README baixa.
 6. Espere todos os anexos terminarem de subir (barra cheia).

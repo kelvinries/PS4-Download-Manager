@@ -398,6 +398,28 @@ int main(void)
         sleep_ms(400);
     }
 
+    /* ---- clear_log (0.16.59): the service empties its own log, deletes the .old, and goes on writing ---- */
+    {
+        char lp[600], old[620], buf[4096] = "";
+        snprintf(lp, sizeof(lp), "%s/daemon.txt", state);
+        snprintf(old, sizeof(old), "%s.old", lp);
+        FILE *f = fopen(old, "wb");
+        fputs("segredo", f);
+        fclose(f);
+        log_init(lp);
+        log_line("segredo.pkg");
+        drop(inbox, "7b-clear.json", "{\"cmd\":\"clear_log\"}");
+        for (int i = 0; i < 100 && access(old, F_OK) == 0; i++) sleep_ms(50);
+        sleep_ms(200);
+        log_line("depois");
+        f = fopen(lp, "rb");
+        if (f) buf[fread(buf, 1, sizeof(buf) - 1, f)] = 0, fclose(f);
+        check(access(old, F_OK) != 0 && f && !strstr(buf, "segredo"), "clear_log: the old text and the .old are gone");
+        check(strstr(buf, "log cleared") && strstr(buf, "depois"), "clear_log: the service goes on writing");
+        check(inbox_count(inbox) == 0, "clear_log: the command is consumed");
+        log_close();
+    }
+
     /* ---- extract, end to end: a real zip handed over through inbox/, extracted by this "daemon" ---- */
     fs_set_busy_check(dl_busy_path);
     dl_set_extract_handler(extract_apply_json);

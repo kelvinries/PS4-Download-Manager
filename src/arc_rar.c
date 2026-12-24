@@ -29,6 +29,7 @@ typedef struct {
 typedef struct {
     char *name;
     int dir, link, solid, method, ver, enc, tweaked, has_check, lg2, crc_def;
+    int unk;            /* the header says the unpacked size is not known (0x0008): the data goes on until its own end */
     uint64_t usize, dict;
     uint32_t crc;
     uint8_t salt[16], iv[16], check[12];
@@ -945,7 +946,11 @@ static int walk(rar_t *r, const char *password, int *code, char *err, size_t err
             e.method = (int)((ci >> 7) & 7);
             e.dict = (uint64_t)0x20000 << ((ci >> 10) & 15);
             if (e.ver == 1) e.dict += e.dict / 32 * ((ci >> 15) & 31);
-            if (ff & 8) e.usize = 0;
+            /* 0.16.59: it was taken as an empty file -- a 69 GB game in 4 parts "extracted" in 0 s with 0 bytes (report 26) */
+            if (ff & 8) {
+                e.usize = 0;
+                e.unk = 1;
+            }
             /* the extra area */
             size_t xp = body_end;
             while (xp < total_len) {
@@ -996,6 +1001,10 @@ static int walk(rar_t *r, const char *password, int *code, char *err, size_t err
                 last->nseg++;
                 /* the checksum of a file in volumes is the one in the header of its last piece: the headers before it hold
                  * the checksum of their own piece of the packed data */
+                if (last->unk && !e.unk) { /* only the last volume knows it when the file came from a pipe */
+                    last->usize = e.usize;
+                    last->unk = 0;
+                }
                 if (!(flags & 0x10) && e.crc_def) {
                     last->crc = e.crc;
                     last->crc_def = 1;
@@ -1189,6 +1198,19 @@ static void rar_close(arcx_t *a)
 
 static const struct arcx_ops rar_ops = { rar_next, rar_extract, rar_close };
 
+static uint64_t packed_size(const rent_t *e)
+{
+    uint64_t n = 0;
+    for (int i = 0; i < e->nseg; i++) n += (uint64_t)e->seg[i].len;
+    return n;
+}
+
+/* the unpacked size, or the packed one as a guess when the archive does not say it */
+static uint64_t rent_size(const rent_t *e)
+{
+    return e->unk ? packed_size(e) : e->usize;
+}
+
 arcx_t *rar_open(vfile_t *vf, const char *path, const char *password, int *code, char *err, size_t errn)
 {
     uint8_t sig[8];
@@ -1237,8 +1259,10 @@ arcx_t *rar_open(vfile_t *vf, const char *path, const char *password, int *code,
     for (int i = 0; i < r->ne; i++) {
         rent_t *e = &r->e[i];
         if (e->dir || e->link) continue;
-        r->a.unpacked += (long long)e->usize;
-        if ((long long)e->usize > r->a.largest) r->a.largest = (long long)e->usize;
+        long long sz = (long long)rent_size(e);
+        r->a.unpacked += sz;
+        if (sz > r->a.largest) r->a.largest = sz;
+        if (e->unk) log_line("rar: %s: unpacked size not in the archive, at least %lld bytes packed", e->name, sz);
         if (e->enc) r->a.encrypted = 1;
         if (e->enc && e->nseg > 1) { /* what the pieces of an encrypted file in volumes look like, for the log */
             int odd = 0;
@@ -1262,7 +1286,7 @@ static int rar_next(arcx_t *a, arcx_entry_t *e, int *code, char *err, size_t err
     if (r->pending && r->idx >= 0) {
         rent_t *p = &r->e[r->idx];
         r->pending = 0;
-        if (p->solid && !p->dir && p->method != 0 && p->usize) {
+        if (p->solid && !p->dir && p->method != 0 && (p->usize || p->unk)) {
             int rc = rar_extract(a, discard_sink, NULL, err, errn);
             if (rc != ZIPX_OK) {
                 *code = rc;
@@ -1277,7 +1301,7 @@ static int rar_next(arcx_t *a, arcx_entry_t *e, int *code, char *err, size_t err
     e->dir = x->dir;
     e->link = x->link;
     e->encrypted = x->enc;
-    e->usize = x->dir || x->link ? 0 : x->usize;
+    e->usize = x->dir || x->link ? 0 : rent_size(x);
     r->pending = 1;
     return 1;
 }
@@ -1291,16 +1315,33 @@ static uint32_t mac_crc(const uint8_t hk[32], uint32_t crc)
     return v;
 }
 
+/* The end of an encrypted stored file of unknown size: the last bytes may be the padding of the 16-byte block. The
+ * checksum tells how many of them are the file's */
+static size_t unpad(const rent_t *e, const uint8_t hk[32], uint32_t crc, const uint8_t *p, size_t n)
+{
+    for (size_t k = n + 1; e->crc_def && k-- > 0;) {
+        uint32_t c = crc32_update(crc, p, k);
+        if ((e->tweaked ? mac_crc(hk, c) : c) == e->crc) return k;
+    }
+    return n;
+}
+
 static int rar_extract(arcx_t *a, zipx_sink_t sink, void *ctx, char *err, size_t errn)
 {
     rar_t *r = (rar_t *)a;
     rent_t *e = &r->e[r->idx];
     uint8_t key[32], hk[32], chk[8];
-    static uint8_t buf[256 * 1024];
+    static uint8_t buf[256 * 1024 + 16];
+    const size_t room = 256 * 1024;
     int rc = ZIPX_OK;
     uint32_t crc = 0;
     r->pending = 0;
-    if (e->dir || e->link || (e->usize == 0 && e->method == 0)) return ZIPX_OK;
+    if (e->dir || e->link) return ZIPX_OK;
+    if (e->usize == 0 && e->method == 0 && !e->unk) {
+        if (packed_size(e) == 0) return ZIPX_OK;
+        arcx_say(err, errn, "a RAR header is damaged"); /* data, but a size of 0: never a silent "done" */
+        return ZIPX_BAD;
+    }
     if (e->enc) {
         if (!a->password[0]) {
             arcx_say(err, errn, "password needed");
@@ -1354,16 +1395,24 @@ static int rar_extract(arcx_t *a, zipx_sink_t sink, void *ctx, char *err, size_t
             return ZIPX_MEM;
         }
         if (!e->solid) r5_reset(dec);
-        dec->usize = dec->total + e->usize;
+        dec->usize = e->unk ? UINT64_MAX : dec->total + e->usize;
         src = &dec->b;
     }
-    uint64_t left = e->usize;
+    uint64_t left = e->unk ? UINT64_MAX : e->usize;
+    const uint64_t left0 = left;
+    size_t held = 0, hold = e->unk && e->enc && e->method == 0 ? 15 : 0; /* see unpad() */
     while (left) {
-        long n = src->read(src, buf, left < sizeof(buf) ? (size_t)left : sizeof(buf));
+        long n = src->read(src, buf + held, left < room ? (size_t)left : room);
+        if (n == 0 && e->unk) { /* its own end: the checksum below says whether it is all there */
+            size_t k = held ? unpad(e, hk, crc, buf, held) : 0;
+            crc = crc32_update(crc, buf, k);
+            if (k && !sink(ctx, buf, k)) rc = ZIPX_SINK;
+            break;
+        }
         if (n <= 0) {
             rc = n < 0 ? src->code : ZIPX_BAD;
             arcx_say(err, errn, n < 0 ? src->err : "the RAR data is cut short");
-            long long made = (long long)(e->usize - left);
+            long long made = (long long)(left0 - left);
             if (rc == ZIPX_BAD && e->enc && !e->has_check && made == 0) {
                 /* garbage from the very first byte, and no way to check the password beforehand: it is the password */
                 rc = ZIPX_WRONG_PASSWORD;
@@ -1372,16 +1421,19 @@ static int rar_extract(arcx_t *a, zipx_sink_t sink, void *ctx, char *err, size_t
                 char m[160];
                 snprintf(m, sizeof(m), "%.90s (at byte %lld of %llu)", n < 0 ? src->err : "the RAR data is cut short", made, (unsigned long long)e->usize);
                 arcx_say(err, errn, m);
-                log_line("rar: %s failed at byte %lld of %llu: %s (piece %d of %d)", e->name, made, (unsigned long long)e->usize, n < 0 ? src->err : "data cut short", ((segs_t *)in)->i + 1, e->nseg);
+                log_line("rar: %s failed at byte %lld of %llu: %s (piece %d of %d)", e->name, made, (unsigned long long)rent_size(e), n < 0 ? src->err : "data cut short", ((segs_t *)in)->i + 1, e->nseg);
             }
             break;
         }
         left -= (uint64_t)n;
-        crc = crc32_update(crc, buf, (size_t)n);
-        if (!sink(ctx, buf, (size_t)n)) {
+        size_t have = held + (size_t)n, out = have > hold ? have - hold : 0;
+        crc = crc32_update(crc, buf, out);
+        if (out && !sink(ctx, buf, out)) {
             rc = ZIPX_SINK;
             break;
         }
+        held = have - out;
+        if (held) memmove(buf, buf + out, held);
     }
     /* the decoder stays for a solid archive; its input belongs to this file only */
     if (dec) {

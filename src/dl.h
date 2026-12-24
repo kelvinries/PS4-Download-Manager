@@ -78,6 +78,10 @@ int dl_snapshot(dl_snap_t *out, int max);
  * Returns how many were removed. */
 int dl_clear_finished(void);
 
+/* The background service's log (daemon.txt and its .old): it empties its own; with none running, the files here. 0 when the
+ * service could not be asked */
+int dl_clear_daemon_log(void);
+
 /* Only meaningful in the app build: tries to load a daemon itself, right now, the exact same way the
  * app's own startup already tries once automatically (see dl_self_load_daemon() in dl.c) -- for the
  * one case that cannot cover, GoldHEN only being activated after the app was already open. A no-op

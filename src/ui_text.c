@@ -131,11 +131,7 @@ static int console_lang(void)
         int choice, sys;
         read_lang_file(&choice, &sys);
         int lang = choice >= 0 ? choice : system_lang() >= 0 ? system_lang() : sys;
-#if defined(PS4DM_ORBIS) || defined(__PROSPERO__)
-        if (lang < 0) lang = LANG_PT; /* nothing known: the old behaviour, Portuguese */
-#else
-        if (lang < 0) lang = LANG_EN;
-#endif
+        if (lang < 0) lang = LANG_EN; /* nothing known (0.16.59: English on the console too, it was Portuguese) */
         g_lang = lang;
     }
     return g_lang;

@@ -372,6 +372,15 @@ int main(void)
      * writes "running" to queue.json, and a passive app must show it as such -- with a speed worked out
      * from how "done" moves, since the daemon's speed is not in its files. ---- */
     clear_dir(inbox);
+    /* the "Clear log" button (0.16.59) asks the service: its log is not touched from here */
+    clear_dir(inbox);
+    check(dl_clear_daemon_log(), "passive clear log is accepted");
+    check(inbox_count(inbox, sole, sizeof(sole)) == 1, "passive clear log drops one inbox command");
+    {
+        char *cj = slurp(sole);
+        check(cj && strstr(cj, "\"cmd\":\"clear_log\""), "it is a \"clear_log\" command");
+    }
+    clear_dir(inbox);
     {
         char json[1200], part[700];
         snprintf(json, sizeof(json),

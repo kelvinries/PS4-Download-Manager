@@ -89,8 +89,37 @@ static void test_file_sha(void)
     check(!upd_file_sha256(p, hex), "file sha: a missing file");
 }
 
+static void test_notes(void)
+{
+    char o[6144];
+    const char *rel = "# PS4 Download Manager\n\n> credito\n\n## Novidades\n\n### \xF0\x9F\x87\xB9\xF0\x9F\x87\xB7 O app fala turco\n- fila\n\n"
+                      "## Como atualizar\nabra\n\n---\n\n## \xF0\x9F\x87\xBA\xF0\x9F\x87\xB8 English\n\n- queue\n";
+    upd_notes_pick(rel, "en", o, sizeof(o));
+    check(strstr(o, "queue") && !strstr(o, "fila") && !strstr(o, "English"), "notes: English gets only the English part");
+    upd_notes_pick(rel, "pt", o, sizeof(o));
+    check(strstr(o, "fila") && strstr(o, "## Novidades") && strstr(o, "O app fala turco") && !strstr(o, "queue") && !strstr(o, "---"),
+          "notes: Portuguese gets only its part; a flag in a ### title starts no language");
+    upd_notes_pick(rel, "tr", o, sizeof(o));
+    check(strstr(o, "queue") && !strstr(o, "fila"), "notes: no Turkish part: the English one");
+    const char *three = "> aviso\n\n## \xF0\x9F\x87\xA7\xF0\x9F\x87\xB7 Teste\nfila\n## \xF0\x9F\x87\xB9\xF0\x9F\x87\xB7 T\nkuyruk\n## \xF0\x9F\x87\xBA\xF0\x9F\x87\xB8 E\nqueue";
+    upd_notes_pick(three, "tr", o, sizeof(o));
+    check(!strcmp(o, "kuyruk\n"), "notes: the Turkish part when there is one");
+    upd_notes_pick(three, "pt", o, sizeof(o));
+    check(!strcmp(o, "fila\n"), "notes: a flagged Portuguese title drops the lines before it");
+    upd_notes_pick(three, "en", o, sizeof(o));
+    check(!strcmp(o, "queue"), "notes: the last part, without a final line break");
+    upd_notes_pick("## Novidades\n- x\n", "en", o, sizeof(o));
+    check(!strcmp(o, "## Novidades\n- x\n"), "notes: one language only: all of it");
+    upd_notes_pick("", "en", o, sizeof(o));
+    check(!o[0], "notes: none");
+    char s[8];
+    upd_notes_pick(rel, "en", s, sizeof(s));
+    check(strlen(s) == 7, "notes: cut to the room there is");
+}
+
 int main(void)
 {
+    test_notes();
     test_versions();
     test_release();
     test_sha_file();

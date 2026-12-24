@@ -245,8 +245,27 @@ def rblock(btype, flags, body, extra=b"", data_size=None):
     h += body + extra
     h = rv(len(h)) + h
     return struct.pack("<I", zlib.crc32(h) & 0xFFFFFFFF) + h
-def rar5_stored(prefix, files, volsize, pw=None, fpw=None, fsalt_each=False, fcont=False):
-    """files: [(name, bytes)]; the data is stored and cut over volumes of about volsize"""
+def rar5_literals(data):
+    """a RAR5 stream of literals only: every byte has an 8-bit code, so the codes are the bytes themselves"""
+    lens = [8] * 256 + [0] * (306 - 256 + 64 + 16 + 44)
+    bits = "".join(("0001" if i in (0, 8) else "0000") for i in range(20))
+    bits += "".join("1" if l == 8 else "0" for l in lens)
+    o = bytearray(); step = 50000
+    for p in range(0, max(len(data), 1), step):
+        part = data[p:p + step]; first = p == 0
+        b = (bits if first else "") + "".join("{:08b}".format(x) for x in part)
+        n = (len(b) + 7) // 8; used = (len(b) - 1) % 8
+        body = int(b.ljust(n * 8, "0"), 2).to_bytes(n, "big")
+        fl = used | (2 << 3) | (0x80 if first else 0) | (0x40 if p + step >= len(data) else 0)
+        sz = n.to_bytes(3, "little")
+        o += bytes([fl, 0x5A ^ fl ^ sz[0] ^ sz[1] ^ sz[2]]) + sz + body
+    return bytes(o)
+def rar5_stored(prefix, files, volsize, pw=None, fpw=None, fsalt_each=False, fcont=False, unk="", comp=False):
+    """files: [(name, bytes)]; the data is stored and cut over volumes of about volsize
+    unk: "all" writes the "unpacked size unknown" flag in every volume, "first" in all but the last; comp: files are
+    compressed (literals only) first"""
+    plain = dict(files)
+    if comp: files = [(n, rar5_literals(d)) for n, d in files]
     vols = [[]]; room = volsize
     items = []
     for name, data in files:
@@ -320,8 +339,10 @@ def rar5_stored(prefix, files, volsize, pw=None, fpw=None, fsalt_each=False, fco
                 extra = rv(len(rec)) + rec
             # as the real program writes it: the header of a piece that goes on in the next volume holds the checksum of that
             # piece's packed data, and only the last piece's header holds the checksum of the whole file
-            crc = zlib.crc32(data if last else piece) & 0xFFFFFFFF
-            body = rv(ff) + rv(len(data)) + rv(0x20) + struct.pack("<I", crc) + rv(0) + rv(1) + rv(len(nm)) + nm
+            crc = zlib.crc32(plain[name] if last else piece) & 0xFFFFFFFF
+            u = unk == "all" or (unk == "first" and not last)
+            if u: ff |= 8
+            body = rv(ff) + rv(0 if u else len(plain[name])) + rv(0x20) + struct.pack("<I", crc) + rv(0x80 if comp else 0) + rv(1) + rv(len(nm)) + nm
             b += wrap(rblock(2, hflags, body, extra=extra, data_size=len(piece))) + piece
         b += wrap(rblock(5, 0, rv(0x1 if v < nvol - 1 else 0)))
         fn = "%s.part%d.rar" % (prefix, v + 1)
@@ -336,3 +357,12 @@ rar5_stored("fencs", [("a.bin", open(src + "/random.bin", "rb").read()[:700000])
 rar5_stored("fenco", [("a.bin", open(src + "/random.bin", "rb").read()[:700000]), ("last.txt", b"the end\n")], 399999, fpw="secret", fcont=True)
 # as WinRAR writes it: one CBC stream cut at a multiple of 16 (400000), the same IV copied into every piece (0.16.58)
 rar5_stored("fencw", [("a.bin", open(src + "/random.bin", "rb").read()[:700000]), ("last.txt", b"the end\n")], 400000, fpw="secret", fcont=True)
+# the unpacked size is not in the headers (0.16.59, report 26): in every volume, or in all but the last
+two = [("a.bin", open(src + "/random.bin", "rb").read()[:700000]), ("last.txt", b"the end\n")]
+for k, u in (("all", "all"), ("first", "first")):
+    rar5_stored("unk" + k, two, 400000, unk=u)
+    rar5_stored("unkc" + k, two, 400000, unk=u, comp=True)
+    rar5_stored("unke" + k, two, 400000, fpw="secret", fcont=True, unk=u)
+    rar5_stored("unko" + k, two, 399999, fpw="secret", fcont=True, unk=u)
+    rar5_stored("unkx" + k, two, 400000, fpw="secret", fcont=True, unk=u, comp=True)
+rar5_stored("litc", two, 400000, comp=True)

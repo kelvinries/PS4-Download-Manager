@@ -697,6 +697,7 @@ footer .support-foot { color: #f9a8d4; }
       <div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0" data-t="log"></h2>
         <button class="btn small" id="log-refresh" data-t="refresh"></button>
         <button class="btn small" id="log-copy" data-t="copy_log"></button>
+        <button class="btn small" id="log-clear" data-t="clear_log"></button>
         <button class="btn small primary" id="log-report" data-t="report"></button>
         <button class="btn small danger" id="exit" data-t="exit"></button></div>
       <p class="hint" id="log-info-hint" data-t="log_info_hint"></p>
@@ -820,7 +821,7 @@ const I18N = {
     opt_parallel: "Downloads at the same time", opt_sched: "Start downloads", opt_sched_any: "at any time", opt_sched_only: "only between", opt_sched_and: "and",
     opt_trash_on: "Deleting moves items to a trash folder on the same drive. They are removed for good after 7 days, and take space until then.", opt_trash_off: "Deleting removes items for good.",
     trash_turn_on: "Use the trash", trash_turn_off: "Delete for good",
-    log_info_hint: "This PS4 (always here, and it goes with \"Copy log\"):", copy_log: "Copy log", copied: "Copied", report: "Send report", report_t: "Send a report to the developer", report_q: "What happened? (optional, but it helps a lot)", report_hint: "It sends this PS4's details and the app's and the background service's logs, cleaned: links keep only the site and the file name, and no code or password goes. Only the developer sees it.", report_send: "Send", report_contact: "Want an answer? (optional)", report_contact_ph: "your @ on X, or your e-mail", report_contact_hint: "Only the developer sees it. Leave it empty to stay anonymous.", report_sending: "Sending the report…", report_ok_t: "Report sent", report_ok: "Report number {n} sent. Thank you!", report_fail_t: "The report did not go", report_fail: "It could not be sent ({error}). Check this device's internet, or use \"Copy log\" and send it another way.", sha_label: "SHA-256 (optional)", sha_invalid: "A SHA-256 has 64 characters (0-9, a-f).", sha_checking: "Checking the SHA-256…", sha_ok: "SHA-256 matches.", sha_bad: "SHA-256 is different: the file may be damaged.",
+    log_info_hint: "This PS4 (always here, and it goes with \"Copy log\"):", log: "Log", refresh: "Refresh", copy_log: "Copy log", clear_log: "Clear log", clear_log_t: "Clear the logs?", clear_log_text: "This empties the app's and the background service's logs. Downloads, files and settings stay. If you had a problem, send the report first: without the log its cause cannot be found.", copied: "Copied", report: "Send report", report_t: "Send a report to the developer", report_q: "What happened? (optional, but it helps a lot)", report_hint: "It sends this PS4's details and the app's and the background service's logs, cleaned: links keep only the site and the file name, and no code or password goes. Only the developer sees it.", report_send: "Send", report_contact: "Want an answer? (optional)", report_contact_ph: "your @ on X, or your e-mail", report_contact_hint: "Only the developer sees it. Leave it empty to stay anonymous.", report_sending: "Sending the report…", report_ok_t: "Report sent", report_ok: "Report number {n} sent. Thank you!", report_fail_t: "The report did not go", report_fail: "It could not be sent ({error}). Check this device's internet, or use \"Copy log\" and send it another way.", sha_label: "SHA-256 (optional)", sha_invalid: "A SHA-256 has 64 characters (0-9, a-f).", sha_checking: "Checking the SHA-256…", sha_ok: "SHA-256 matches.", sha_bad: "SHA-256 is different: the file may be damaged.",
     auto_label: "When done: extract and install", auto_pw: "Archive password (if it has one)", auto_del: "Delete the archive after extracting",
     auto_hint: "A .pkg is installed. An archive is extracted into a new folder next to it (after its other parts finish), then the PKGs inside are installed: game, update, then DLC.",
     auto_marked: "When done: extract and install.",
@@ -944,7 +945,7 @@ const I18N = {
     opt_parallel: "Downloads ao mesmo tempo", opt_sched: "Começar downloads", opt_sched_any: "a qualquer hora", opt_sched_only: "só entre", opt_sched_and: "e",
     opt_trash_on: "Apagar move para uma lixeira no mesmo disco. Os itens somem de vez depois de 7 dias e ocupam espaço até lá.", opt_trash_off: "Apagar remove os itens de vez.",
     trash_turn_on: "Usar a lixeira", trash_turn_off: "Apagar de vez",
-    log_info_hint: "Este PS4 (fica sempre aqui, e vai junto no \"Copiar log\"):", copy_log: "Copiar log", copied: "Copiado", report: "Enviar relatório", report_t: "Enviar um relatório ao desenvolvedor", report_q: "O que aconteceu? (opcional, mas ajuda muito)", report_hint: "Vão os dados deste PS4 e os logs do app e do serviço em segundo plano, já limpos: dos links ficam só o site e o nome do arquivo, e nenhum código ou senha vai junto. Só o desenvolvedor vê.", report_send: "Enviar", report_contact: "Quer resposta? (opcional)", report_contact_ph: "seu @ do X ou seu e-mail", report_contact_hint: "Só o desenvolvedor vê. Deixe em branco para continuar anônimo.", report_sending: "Enviando o relatório…", report_ok_t: "Relatório enviado", report_ok: "Relatório número {n} enviado. Obrigado!", report_fail_t: "O relatório não foi", report_fail: "Não deu para enviar ({error}). Confira a internet deste aparelho, ou use \"Copiar log\" e mande de outro jeito.", sha_label: "SHA-256 (opcional)", sha_invalid: "Um SHA-256 tem 64 caracteres (0-9, a-f).", sha_checking: "Conferindo o SHA-256…", sha_ok: "SHA-256 confere.", sha_bad: "SHA-256 diferente: o arquivo pode estar danificado.",
+    log_info_hint: "Este PS4 (fica sempre aqui, e vai junto no \"Copiar log\"):", log: "Log", refresh: "Atualizar", copy_log: "Copiar log", clear_log: "Limpar log", clear_log_t: "Limpar os logs?", clear_log_text: "Isso esvazia os logs do app e do serviço de fundo. Downloads, arquivos e configurações ficam. Se você teve um problema, envie o relatório antes: sem o log não dá para achar a causa.", copied: "Copiado", report: "Enviar relatório", report_t: "Enviar um relatório ao desenvolvedor", report_q: "O que aconteceu? (opcional, mas ajuda muito)", report_hint: "Vão os dados deste PS4 e os logs do app e do serviço em segundo plano, já limpos: dos links ficam só o site e o nome do arquivo, e nenhum código ou senha vai junto. Só o desenvolvedor vê.", report_send: "Enviar", report_contact: "Quer resposta? (opcional)", report_contact_ph: "seu @ do X ou seu e-mail", report_contact_hint: "Só o desenvolvedor vê. Deixe em branco para continuar anônimo.", report_sending: "Enviando o relatório…", report_ok_t: "Relatório enviado", report_ok: "Relatório número {n} enviado. Obrigado!", report_fail_t: "O relatório não foi", report_fail: "Não deu para enviar ({error}). Confira a internet deste aparelho, ou use \"Copiar log\" e mande de outro jeito.", sha_label: "SHA-256 (opcional)", sha_invalid: "Um SHA-256 tem 64 caracteres (0-9, a-f).", sha_checking: "Conferindo o SHA-256…", sha_ok: "SHA-256 confere.", sha_bad: "SHA-256 diferente: o arquivo pode estar danificado.",
     auto_label: "Ao terminar: extrair e instalar", auto_pw: "Senha do arquivo compactado (se tiver)", auto_del: "Apagar o compactado depois de extrair",
     auto_hint: "Um .pkg é instalado. Um arquivo compactado é extraído numa pasta nova ao lado dele (depois que as outras partes terminarem), e os PKGs de dentro são instalados: jogo, atualização e depois DLC.",
     auto_marked: "Ao terminar: extrair e instalar.",
@@ -1068,7 +1069,7 @@ const I18N = {
     opt_parallel: "Aynı anda indirme sayısı", opt_sched: "İndirmeleri başlat", opt_sched_any: "her zaman", opt_sched_only: "yalnızca şu saatler arası:", opt_sched_and: "ve",
     opt_trash_on: "Silme işlemi öğeleri aynı diskteki çöp kutusuna taşır. 7 gün sonra kalıcı olarak silinir ve o zamana kadar yer kaplar.", opt_trash_off: "Silme işlemi öğeleri kalıcı olarak siler.",
     trash_turn_on: "Çöp kutusunu kullan", trash_turn_off: "Kalıcı olarak sil",
-    log_info_hint: "Bu PS4 (her zaman buradadır ve \"Günlüğü kopyala\" ile eklenir):", copy_log: "Günlüğü kopyala", copied: "Kopyalandı", report: "Rapor gönder", report_t: "Geliştiriciye rapor gönder", report_q: "Ne oldu? (isteğe bağlı, ama çok yardımcı olur)", report_hint: "Bu PS4'ün bilgilerini ve uygulama/arka plan servisi günlüklerini temizlenmiş halde gönderir: bağlantılarda yalnızca site ve dosya adı kalır, kod veya şifre gönderilmez. Yalnızca geliştirici görür.", report_send: "Gönder", report_contact: "Yanıt ister misiniz? (isteğe bağlı)", report_contact_ph: "X kullanıcı adınız (@) veya e-posta adresiniz", report_contact_hint: "Yalnızca geliştirici görür. Anonim kalmak için boş bırakın.", report_sending: "Rapor gönderiliyor…", report_ok_t: "Rapor gönderildi", report_ok: "{n} numaralı rapor gönderildi. Teşekkürler!", report_fail_t: "Rapor gönderilemedi", report_fail: "Gönderilemedi ({error}). Bu cihazın internetini kontrol edin veya \"Günlüğü kopyala\" ile başka yoldan gönderin.", sha_label: "SHA-256 (isteğe bağlı)", sha_invalid: "SHA-256 değeri 64 karakter (0-9, a-f) olmalıdır.", sha_checking: "SHA-256 kontrol ediliyor…", sha_ok: "SHA-256 eşleşiyor.", sha_bad: "SHA-256 farklı: dosya bozuk olabilir.",
+    log_info_hint: "Bu PS4 (her zaman buradadır ve \"Günlüğü kopyala\" ile eklenir):", log: "Günlük", refresh: "Yenile", copy_log: "Günlüğü kopyala", clear_log: "Günlüğü temizle", clear_log_t: "Günlükler temizlensin mi?", clear_log_text: "Uygulamanın ve arka plan hizmetinin günlüklerini boşaltır. İndirmeler, dosyalar ve ayarlar kalır. Bir sorun yaşadıysanız önce raporu gönderin: günlük olmadan nedeni bulunamaz.", copied: "Kopyalandı", report: "Rapor gönder", report_t: "Geliştiriciye rapor gönder", report_q: "Ne oldu? (isteğe bağlı, ama çok yardımcı olur)", report_hint: "Bu PS4'ün bilgilerini ve uygulama/arka plan servisi günlüklerini temizlenmiş halde gönderir: bağlantılarda yalnızca site ve dosya adı kalır, kod veya şifre gönderilmez. Yalnızca geliştirici görür.", report_send: "Gönder", report_contact: "Yanıt ister misiniz? (isteğe bağlı)", report_contact_ph: "X kullanıcı adınız (@) veya e-posta adresiniz", report_contact_hint: "Yalnızca geliştirici görür. Anonim kalmak için boş bırakın.", report_sending: "Rapor gönderiliyor…", report_ok_t: "Rapor gönderildi", report_ok: "{n} numaralı rapor gönderildi. Teşekkürler!", report_fail_t: "Rapor gönderilemedi", report_fail: "Gönderilemedi ({error}). Bu cihazın internetini kontrol edin veya \"Günlüğü kopyala\" ile başka yoldan gönderin.", sha_label: "SHA-256 (isteğe bağlı)", sha_invalid: "SHA-256 değeri 64 karakter (0-9, a-f) olmalıdır.", sha_checking: "SHA-256 kontrol ediliyor…", sha_ok: "SHA-256 eşleşiyor.", sha_bad: "SHA-256 farklı: dosya bozuk olabilir.",
     auto_label: "Bittiğinde: çıkar ve kur", auto_pw: "Arşiv şifresi (varsa)", auto_del: "Çıkardıktan sonra arşivi sil",
     auto_hint: ".pkg dosyası doğrudan kurulur. Arşiv yanındaki yeni klasöre çıkarılır (tüm parçaları bitince) ve içindeki PKG'ler sırayla kurulur: oyun, güncelleme, DLC.",
     auto_marked: "Bittiğinde: çıkar ve kur.",
@@ -1561,7 +1562,7 @@ function renderUpdate() {
   if (u.state === "newer" || u.state === "error") {
     card.appendChild(el("h2", "", t("upd_new", { v: u.latest })));
     card.appendChild(el("p", "hint", t("upd_have", { v: u.current, size: u.size > 0 ? fmtBytes(u.size) : "?" })));
-    if (u.notes) card.appendChild(notesView(u.notes));
+    if (u.notes) card.appendChild(notesView(notesFor(u.notes, lang)));
     card.appendChild(el("p", "hint", t("upd_fallback")));
     if (u.state === "error") card.appendChild(el("p", "msg bad", t("upd_error", { error: trErr(u.error) })));
     row.appendChild(actionBtn(u.state === "error" ? t("upd_retry") : t("upd_get"), function () {
@@ -1597,6 +1598,25 @@ function mdInline(parent, text) {
     last = re.lastIndex;
   }
   if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+/* 0.16.59 (a tester with the app in English got the news in Portuguese): only the part in the page's language, as
+ * upd_notes_pick in src/update.c does for the TV. "## <flag> ..." starts a language; before it, Portuguese */
+function notesFor(md, want) {
+  const flags = { BR: "pt", PT: "pt", US: "en", GB: "en", TR: "tr" };
+  let cur = "pt", any = false;
+  const part = {}, titled = {};
+  md.replace(/\r/g, "").split("\n").forEach(function (l) {
+    const f = /^## ([\u{1F1E6}-\u{1F1FF}])([\u{1F1E6}-\u{1F1FF}])/u.exec(l);
+    if (f) {
+      const a = function (c) { return String.fromCharCode(65 + c.codePointAt(0) - 0x1F1E6); };
+      any = true; cur = flags[a(f[1]) + a(f[2])] || "?"; part[cur] = []; titled[cur] = true; return;
+    }
+    if (/^---/.test(l)) return;
+    if (/^## /.test(l)) titled[cur] = true;
+    (part[cur] = part[cur] || []).push(l);
+  });
+  const get = function (k) { return any && titled[k] && part[k].length ? part[k].join("\n") : ""; };
+  return get(want) || get("en") || md;
 }
 function notesView(md) {
   const box = el("div", "notes md");
@@ -3211,7 +3231,9 @@ async function loadLog(reset) {
   try {
     const r = await fetch("/api/log" + (reset ? "" : "?since=" + logOffset), { cache: "no-store" });
     const text = await r.text();
-    logOffset = parseInt(r.headers.get("X-Log-Offset") || "0", 10);
+    const off = parseInt(r.headers.get("X-Log-Offset") || "0", 10);
+    if (off < logOffset) reset = true; /* cleared (or started over) since the last look: what came is the whole log */
+    logOffset = off;
     const pre = $("log");
     const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
     if (reset) pre.textContent = text; else pre.textContent += text;
@@ -3220,6 +3242,10 @@ async function loadLog(reset) {
   } catch (e) { /* offline */ }
 }
 $("log-refresh").onclick = function () { loadLog(true); };
+$("log-clear").onclick = async function () {
+  const ok = await modal({ title: t("clear_log_t"), text: t("clear_log_text"), yes: t("h_clear_yes"), no: t("back"), danger: true });
+  if (ok) act(async function () { await api("DELETE", "/api/log"); await loadLog(true); });
+};
 $("exit").onclick = async function () {
   const ok = await modal({ title: t("confirm_exit_t"), text: t("confirm_exit"), yes: t("yes_exit"), danger: true });
   if (!ok) return;

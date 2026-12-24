@@ -200,10 +200,11 @@ düğmesi görünür. Yalnızca gerektiğinde ortaya çıkar.
 
 ### TorBox
 - API anahtarınızı (`torbox.app` → *Settings* → *API key*) TorBox kartına kaydedin.
-- Bağlantı kutusunun altında **TorBox kullan** seçeneği görünür. TorBox o siteyi destekliyorsa otomatik işaretli gelir.
-- **Otomatik geçiş** (*Seçenekler*'de, varsayılan olarak açık): bir bağlantı web sayfası açarsa veya kalan boyut
-  fazlayken 1 MB/s altına düşerse, TorBox o siteyi destekliyorsa indirme otomatik olarak TorBox'a aktarılır.
-  Anahtar kayıtlı değilse hiçbir şey değişmez.
+- Bağlantı kutusunun altında **TorBox kullan** seçeneği görünür. TorBox o siteyi destekliyorsa bir ipucu gösterilir
+  (kutu kendiliğinden işaretlenmez: seçimi siz yaparsınız).
+- **Otomatik geçiş** (*Seçenekler*'de, 0.16.58'den beri varsayılan olarak kapalı): bir bağlantı web sayfası açarsa
+  veya kalan boyut fazlayken 1 MB/s altına düşerse, TorBox o siteyi destekliyorsa indirme otomatik olarak TorBox'a
+  aktarılır. Anahtar kayıtlı değilse hiçbir şey değişmez.
 
 ### Çıkarma ve kurulum
 - **"Bittiğinde: çıkar ve kur"** seçeneğini işaretleyin. `.pkg` dosyası doğrudan kurulur. Arşiv yeni bir klasöre
@@ -327,6 +328,9 @@ Evet, PS4 her açıldığında veya yeniden başlatıldığında ve uygulamayı 
 başlamaz ve uygulama hata ile kapanabilir.
 
 ## Sorun mu var? Rapor gönderin
+Bir hata mesajı veya numarası mı (ör. **403** veya **404**) gördünüz? Önce
+**[Hata mesajları: ne anlama gelir ve ne yapmalı](docs/ERROS.md)** sayfasına (Portekizce, İngilizce özetli) bakın.
+
 Sayfada **Günlük** sekmesini açıp **Rapor gönder**'e dokunun (0.16.55 ve üzeri): ne olduğunu kısaca yazıp **Gönder**'e
 basın. Sürüm, firmware, model, boş alan ve **temizlenmiş** günlükler gönderilir (bağlantılarda sadece site ve dosya
 adı kalır; dış IP'ler, şifreler, çerezler ve anahtarlar silinir). Rapor, geliştiricinin Cloudflare servisi üzerinden

@@ -19,7 +19,7 @@ function markDown() { downUntil = Date.now() + 60000; }
 function markUp() { downUntil = 0; waiting = 0; }
 function failMsg(e) {
   waiting++;
-  const more = waiting > 1 ? " " + (PT ? "(" + waiting + " downloads esperando)" : "(" + waiting + " downloads waiting)") : "";
+  const more = waiting > 1 ? " " + tr("(" + waiting + " downloads esperando)", "(" + waiting + " downloads waiting)", "(" + waiting + " indirme bekliyor)") : "";
   return e.message + more;
 }
 

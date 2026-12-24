@@ -331,8 +331,8 @@ başlamaz ve uygulama hata ile kapanabilir.
 Bir hata mesajı veya numarası mı (ör. **403** veya **404**) gördünüz? Önce
 **[Hata mesajları: ne anlama gelir ve ne yapmalı](docs/ERROS.md)** sayfasına (Portekizce, İngilizce özetli) bakın.
 
-Sayfada **Günlük** sekmesini açıp **Rapor gönder**'e dokunun (0.16.55 ve üzeri): ne olduğunu kısaca yazıp **Gönder**'e
-basın. Sürüm, firmware, model, boş alan ve **temizlenmiş** günlükler gönderilir (bağlantılarda sadece site ve dosya
+Sayfada **Günlük** sekmesini açıp **Rapor gönder**'e dokunun (0.16.55 ve üzeri): ne olduğunu kısaca (**mümkünse
+İngilizce**) yazıp **Gönder**'e basın. Sürüm, firmware, model, boş alan ve **temizlenmiş** günlükler gönderilir (bağlantılarda sadece site ve dosya
 adı kalır; dış IP'ler, şifreler, çerezler ve anahtarlar silinir). Rapor, geliştiricinin Cloudflare servisi üzerinden
 **özel** bir GitHub deposuna issue olarak düşer: yalnızca geliştirici görür ve siz **Gönder**'e dokunmadan hiçbir şey
 gönderilmez. Yanıt isterseniz isteğe bağlı iletişim alanına X @kullanıcıadınızı veya e-postanızı yazabilirsiniz

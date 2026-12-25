@@ -2,20 +2,34 @@
 const DEFAULTS = { addr: "http://192.168.1.80:8130", code: "", dir: "/data/Homebrew", conns: 0, mode: "off",
   /* 1.2.0: what the PS4 does when the download ends, as the page's "When done: extract and install" */
   after: false, after_del: false, after_pw: "" };
-const PT = /^pt/i.test(navigator.language || "");
+const _navLang = String(navigator.language || "").toLowerCase();
+const LANG = _navLang.startsWith("pt") ? "pt" : _navLang.startsWith("tr") ? "tr" : "en";
+const PT = LANG === "pt";
+const TR = LANG === "tr";
+function tr(pt, en, trText) { return LANG === "pt" ? pt : LANG === "tr" ? trText : en; }
 const TXT = {
-  sent: PT ? "Enviado ao PS4" : "Sent to the PS4",
-  failed: PT ? "Não foi possível enviar ao PS4" : "Could not send it to the PS4",
+  sent: tr("Enviado ao PS4", "Sent to the PS4", "PS4'e gönderildi"),
+  failed: tr("Não foi possível enviar ao PS4", "Could not send it to the PS4", "PS4'e gönderilemedi"),
   /* 1.1.0: a download that could not go to the PS4 waits, paused, instead of filling the PC */
-  paused: PT ? "O download ficou pausado no PC. Abra o app no PS4 e tente de novo, ou retome no navegador para baixar aqui."
-             : "The download is paused on the PC. Open the app on the PS4 and try again, or resume it in the browser to download here.",
-  cancelled: PT ? "O download foi cancelado no PC. Abra o app no PS4 e tente de novo."
-                : "The download was cancelled on the PC. Open the app on the PS4 and try again.",
+  paused: tr(
+    "O download ficou pausado no PC. Abra o app no PS4 e tente de novo, ou retome no navegador para baixar aqui.",
+    "The download is paused on the PC. Open the app on the PS4 and try again, or resume it in the browser to download here.",
+    "İndirme bilgisayarda duraklatıldı. PS4'teki uygulamayı açıp tekrar deneyin veya buraya indirmek için tarayıcıda devam ettirin."
+  ),
+  cancelled: tr(
+    "O download foi cancelado no PC. Abra o app no PS4 e tente de novo.",
+    "The download was cancelled on the PC. Open the app on the PS4 and try again.",
+    "İndirme bilgisayarda iptal edildi. PS4'teki uygulamayı açıp tekrar deneyin."
+  ),
   /* 1.1.1 */
-  offline: PT ? "O PS4 não respondeu (o app PS4DM está aberto no PS4?)." : "The PS4 did not answer (is the PS4DM app open on the PS4?).",
-  menu: PT ? "Enviar link para o PS4" : "Send link to the PS4",
-  on: PT ? "Modo PS4 ligado: os downloads vão para o PS4" : "PS4 mode on: downloads go to the PS4",
-  off: PT ? "Modo PS4 desligado: os downloads ficam neste computador" : "PS4 mode off: downloads stay on this computer",
+  offline: tr(
+    "O PS4 não respondeu (o app PS4DM está aberto no PS4?).",
+    "The PS4 did not answer (is the PS4DM app open on the PS4?).",
+    "PS4 yanıt vermedi (PS4DM uygulaması PS4'te açık mı?)."
+  ),
+  menu: tr("Enviar link para o PS4", "Send link to the PS4", "Bağlantıyı PS4'e gönder"),
+  on: tr("Modo PS4 ligado: os downloads vão para o PS4", "PS4 mode on: downloads go to the PS4", "PS4 modu açık: indirmeler PS4'e gönderilir"),
+  off: tr("Modo PS4 desligado: os downloads ficam neste computador", "PS4 mode off: downloads stay on this computer", "PS4 modu kapalı: indirmeler bu bilgisayarda kalır"),
 };
 
 async function getCfg() {
@@ -53,7 +67,7 @@ async function ps4Fetch(cfg, path, body) {
   } finally { clearTimeout(timer); }
   let j = null;
   try { j = await r.json(); } catch (e) { /* not JSON */ }
-  if (r.status === 401) throw new Error(PT ? "código da TV errado ou faltando" : "wrong or missing TV code");
+  if (r.status === 401) throw new Error(tr("código da TV errado ou faltando", "wrong or missing TV code", "TV kodu yanlış veya eksik"));
   if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || "HTTP " + r.status);
   return j;
 }

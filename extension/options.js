@@ -1,4 +1,5 @@
 const $ = function (id) { return document.getElementById(id); };
+document.documentElement.lang = LANG === "pt" ? "pt-BR" : LANG === "tr" ? "tr" : "en";
 const T = PT ? {
   conf: "Configuração", intro: "Ligue o Modo PS4 no ícone da extensão. Depois, quando você clicar em baixar num site (depois dos anúncios e do captcha), o download é cancelado aqui e enviado ao PS4. Também há \"Enviar link para o PS4\" no botão direito de um link.",
   addr: "Endereço do PS4", code: "Código da TV", hcode: "Os 4 dígitos que aparecem na tela do PS4. Deixe vazio se a proteção da página estiver desligada.",
@@ -8,6 +9,15 @@ const T = PT ? {
   pick: "📁 Escolher pasta", use: "Usar esta pasta", close: "Fechar", drives: "Discos do PS4", internal: "HD interno", free: "livres",
   nofolders: "Nenhuma pasta aqui. Você pode usar esta mesma.", loading: "Carregando…",
   save: "Salvar e testar", saved: "Salvo. PS4 conectado.", bad: "Salvo, mas sem conexão com o PS4: ",
+} : TR ? {
+  conf: "Ayarlar", intro: "Eklenti simgesinden PS4 modunu açın. Ardından bir sitede indirmeye tıkladığınızda (reklam ve captcha sonrası), indirme burada iptal edilip PS4'e gönderilir. Ayrıca bir bağlantıya sağ tıklayarak \"Bağlantıyı PS4'e gönder\" seçeneğini kullanabilirsiniz.",
+  addr: "PS4 adresi", code: "TV kodu", hcode: "PS4 ekranında görünen 4 haneli kod. Sayfa koruması kapalıysa boş bırakın.",
+  dir: "PS4'teki klasör", hdir: "Örneğin /data/Homebrew", conns: "Bağlantı sayısı", hconns: "0 uygulamanın ayarını kullanır (1 ila 32).",
+  tafter: "İndirme tamamlandığında", after: "PS4'te çıkar ve kur", afterdel: "Çıkardıktan sonra arşivi sil",
+  afterpw: "Arşiv şifresi (varsa)", hafterpw: "Gönderilen tüm indirmelerde kullanılır. Bir dosyanın farklı şifresi varsa çıkarırken uygulamanın Dosyalar sekmesinde girin.",
+  pick: "📁 Klasör seç", use: "Bu klasörü kullan", close: "Kapat", drives: "PS4 diskleri", internal: "Dahili disk", free: "boş",
+  nofolders: "Burada klasör yok. Bu klasörü kullanabilirsiniz.", loading: "Yükleniyor…",
+  save: "Kaydet ve test et", saved: "Kaydedildi. PS4 bağlandı.", bad: "Kaydedildi, ancak PS4 bağlantısı yok: ",
 } : {
   conf: "Settings", intro: "Turn PS4 mode on from the extension icon. Then, when you press download on a site (after the ads and the captcha), the download is cancelled here and sent to the PS4. There is also \"Send link to the PS4\" in the right-click menu of a link.",
   addr: "PS4 address", code: "TV code", hcode: "The 4 digits on the PS4's screen. Leave empty when the page protection is off.",
@@ -28,7 +38,7 @@ $("save").onclick = async function () {
   const cfg = { addr: $("addr").value.trim(), code: $("code").value.trim(), dir: $("dir").value.trim() || DEFAULTS.dir, conns: Math.min(32, Math.max(0, parseInt($("conns").value, 10) || 0)),
     after: $("after").checked, after_del: $("after-del").checked, after_pw: $("after-pw").value };
   await chrome.storage.local.set(cfg);
-  const m = $("msg"); m.className = "status"; m.textContent = PT ? "Testando…" : "Testing…";
+  const m = $("msg"); m.className = "status"; m.textContent = tr("Testando…", "Testing…", "Test ediliyor…");
   try { await ps4Fetch(Object.assign({}, DEFAULTS, cfg), "/api/state"); m.className = "status ok"; m.textContent = T.saved; }
   catch (e) { m.className = "status bad"; m.textContent = T.bad + e.message; }
 };
@@ -37,7 +47,7 @@ $("save").onclick = async function () {
 $("pick").textContent = T.pick; $("pk-use").textContent = T.use; $("pk-close").textContent = T.close;
 let pkCur = null, pkRoot = true;
 function pkCfg() { return Object.assign({}, DEFAULTS, { addr: $("addr").value.trim(), code: $("code").value.trim() }); }
-function gb(n) { return (n / 1073741824).toFixed(1).replace(".", PT ? "," : ".") + " GB"; }
+function gb(n) { return (n / 1073741824).toFixed(1).replace(".", PT || TR ? "," : ".") + " GB"; }
 function pkItem(text, note, onclick) {
   const b = document.createElement("button"); b.type = "button"; b.className = "pk-item";
   const t = document.createElement("span"); t.textContent = text; b.appendChild(t);

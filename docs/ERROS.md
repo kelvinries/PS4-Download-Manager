@@ -6,7 +6,7 @@ mensagens mais comuns em palavras simples e diz o que fazer em cada caso.
 > **Antes de tudo:** a maioria dos erros de download **é do link, não do app**. Cole o link na caixa da página e
 > leia o **teste automático** embaixo dela: ele já diz se o link está bom, quebrado ou bloqueado.
 
-*English summary at the end of the page.*
+*English summary at the end of the page.* · 🇹🇷 [Türkçe (ERROS.tr.md)](ERROS.tr.md)
 
 **Onde as mensagens aparecem:**
 - **Teste do link**, embaixo da caixa onde você cola o link (começa com ✅, ❌, 🚫, ⏳, ⚠️, 📄 ou 🔒).

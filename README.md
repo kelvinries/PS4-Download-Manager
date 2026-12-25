@@ -246,7 +246,7 @@ Depois, instale o `.pkg` ou extraia o compactado pela aba **Arquivos** ou pela a
 - **Tela na TV** com QR code, downloads (tamanho, velocidade e "faltam X min"), extração e rede
   (cabo ou Wi-Fi, com o nome da rede).
 - **Proteção da página** com o código de 4 dígitos da TV (dá para desligar).
-- Página, TV e avisos em **português, inglês e turco** (turco por [korayaclan](https://github.com/korayaclan)). Quer o app no seu idioma? Veja a [Issue #10](https://github.com/kelvinries/PS4-Download-Manager/issues/10).
+- Página, TV e avisos em **português, inglês, turco e espanhol** (turco por [korayaclan](https://github.com/korayaclan)). Quer o app no seu idioma? Veja a [Issue #10](https://github.com/kelvinries/PS4-Download-Manager/issues/10).
 
 ## Limites conhecidos
 - **Captcha não é contornado** (é de propósito). Use o TorBox, a extensão do PC ou o link final.

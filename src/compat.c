@@ -64,6 +64,19 @@ char *realpath(const char *path, char *resolved)
 }
 #endif
 
+/* 0.16.60: lstat() of OpenOrbis's C library ends in an fstatat() that is an empty stub (always ENOSYS), so inside the app
+ * every file "did not exist": a resumed download started over from zero, and a taken name was not seen (reports 3, 4, 6
+ * and 27, all with no background service). The kernel's stat() works there. It follows links, which is all the callers
+ * need: they only ask whether a name is taken. */
+#if defined(PS4DM_NEED_LIBC_SHIMS) || defined(PS4DM_TEST_LSTAT)
+#include <sys/stat.h>
+
+int lstat(const char *restrict path, struct stat *restrict st)
+{
+    return stat(path, st);
+}
+#endif
+
 /* The ps4-payload-dev/sdk toolchain's libc has the getentropy() *symbol* missing entirely (not just
  * undeclared -- it does not link), unlike OpenOrbis's, which has a working one already: only the
  * daemon's Makefile defines PS4DM_NEED_GETENTROPY_SHIM, never build-ps4.sh. Backed by /dev/urandom,

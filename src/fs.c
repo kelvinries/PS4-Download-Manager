@@ -171,6 +171,7 @@ static int space_ok(long long bsize, long long blocks, long long bfree, long lon
 
 static int space_of(const char *path, long long *freeb, long long *total)
 {
+#ifndef PS4DM_NEED_LIBC_SHIMS /* 0.16.60: the app's C library says "ok" and fills nothing: 150 million GB free (report 27) */
     struct statvfs sv;
     if (statvfs(path, &sv) == 0 && sv.f_blocks != 0) {
         /* The PS4 Storage screen hides a reserved area: its "total" is the raw partition minus the blocks
@@ -183,6 +184,7 @@ static int space_of(const char *path, long long *freeb, long long *total)
         *total = (long long)sv.f_blocks * (long long)sv.f_frsize - reserved;
         return 0;
     }
+#endif
     /* the console's statvfs may answer zeros: try statfs, and log the raw numbers once per path */
     long long bsize = 0, blocks = 0, bfree = 0, bavail = 0;
     static char logged[MAX_ROOTS][FS_PATH_MAX];

@@ -140,6 +140,11 @@ if ! make EXTRAFLAGS="$FLAGS $SCREEN_FLAG $NETCTL_FLAG $SYSSVC_FLAG $PAD_FLAG $T
         exit 1
     fi
 fi
+# 0.16.60: fstatat() is an empty stub in the toolchain's C library: linked in, some lstat/fstatat call always fails
+if nm "$SRC/x64/Debug/ps4dm.elf" | grep -q ' fstatat$'; then
+    echo "ERROR: the app links the C library's empty fstatat() -- see lstat() in src/compat.c"
+    exit 1
+fi
 ls -la ./*.pkg
 # The pkg itself always keeps the same name (its CONTENT_ID, which must stay fixed so installing a
 # new build updates the same app on the PS4 instead of installing a second copy) -- so also leave a

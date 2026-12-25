@@ -49,6 +49,9 @@ test: $(GEN)/web_index.h $(GEN)/certs_pem.h
 	$(CC) $(CFLAGS) $(CORE) tests/test_dl_local.c $(LIBS) -o $(BUILD)/test_dl_local
 	./$(BUILD)/test_dl_local > $(BUILD)/test_dl_local.out || (grep -E "FAIL|checks" $(BUILD)/test_dl_local.out; false)
 	grep checks $(BUILD)/test_dl_local.out
+	$(CC) $(CFLAGS) -DPS4DM_TEST_LSTAT $(CORE) tests/test_dl_local.c $(LIBS) -o $(BUILD)/test_dl_lstat
+	./$(BUILD)/test_dl_lstat > $(BUILD)/test_dl_lstat.out || (grep -E "FAIL|checks" $(BUILD)/test_dl_lstat.out; false)
+	grep checks $(BUILD)/test_dl_lstat.out
 	$(CC) $(CFLAGS) $(CORE) tests/test_dl_passive.c $(LIBS) -o $(BUILD)/test_dl_passive
 	./$(BUILD)/test_dl_passive > $(BUILD)/test_dl_passive.out || (cat $(BUILD)/test_dl_passive.out; false)
 	grep checks $(BUILD)/test_dl_passive.out

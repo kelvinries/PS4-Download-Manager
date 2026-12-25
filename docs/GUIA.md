@@ -30,6 +30,7 @@ estão **em negrito**, exatamente como aparecem na página em português.
 19. [Problemas comuns](#19-problemas-comuns)
 20. [Perguntas frequentes](#20-perguntas-frequentes)
 21. [Como pedir ajuda (mandar o log)](#21-como-pedir-ajuda-mandar-o-log)
+22. [Apps da comunidade](#22-apps-da-comunidade)
 
 ---
 
@@ -610,6 +611,24 @@ Os logs completos também ficam no PS4, em `/data/ps4dm/ps4dm.txt` (app) e `/dat
 
 **Limpar log** (0.16.59 em diante) esvazia os logs do app e do serviço de fundo. Downloads, arquivos e configurações
 ficam. Se você teve um problema, envie o relatório **antes** de limpar.
+
+## 22. Apps da comunidade
+
+Além da extensão de PC, pessoas da comunidade criaram apps que se conectam ao PS4DM pelo **endereço e o código da TV** (a mesma porta 8130). **Não são feitos por mim** — são projetos de terceiros, de código aberto; use por sua conta, como qualquer app de fora da loja.
+
+### PS4DM Companion (Android)
+Um app de Android que funciona como um "navegador pega-link": você abre o site de hospedagem dentro dele, passa pelos
+passos do site e ele **captura o link final e manda pro PS4**, que baixa sozinho. Também dá para **compartilhar** um link
+de outro app (WhatsApp, navegador…) direto para ele. É o equivalente da extensão de PC, só que no celular.
+
+- **Feito por:** [sgs2ofameer](https://github.com/sgs2ofameer) · **Página:** [PS4DM-Companion-App](https://github.com/sgs2ofameer/PS4DM-Companion-App)
+- **Precisa de:** Android 7 ou mais novo, e o PS4 com o PS4DM aberto **na mesma rede de casa**.
+- **Como usar:** baixe o APK na [página de versões](https://github.com/sgs2ofameer/PS4DM-Companion-App/releases/latest) e instale; abra o app, toque em **Find my PS4** (ou digite o endereço), ponha o **código da TV** e salve; depois é só navegar e enviar.
+
+> Ele só envia para endereços da **rede local** (o código da TV e os cookies não saem para a internet). Se o app pedir
+> **câmera, microfone ou localização**, é só quando um site aberto dentro dele pede — não é obrigatório para o envio funcionar.
+
+---
 
 ## Créditos
 PS4 Download Manager criado por **Kelvin Ries** (2026). No X: [@KelvinRies_](https://x.com/KelvinRies_).

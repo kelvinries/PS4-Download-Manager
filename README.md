@@ -120,7 +120,7 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 > - PS4 Pro, firmware **13.04** (console do autor);
 > - PS4 Slim, firmware **14.02** (usuário, [Issue #2](../../issues/2));
 > - PS4 Pro, firmware **14.04** (usuário, [Issue #1](../../issues/1));
-> - PS4, firmware **14.05** (usuário, desde a 0.16.61: o serviço de fundo inicia; downloads com o app fechado e instalação ainda em teste).
+> - PS4, firmware **14.05** (usuário, desde a 0.16.61).
 >
 > 14.xx funciona desde a 0.16.53. Em outras firmwares e modelos o app ainda não foi testado: pode funcionar, mas
 > não há garantia.

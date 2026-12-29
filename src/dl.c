@@ -2420,13 +2420,39 @@ int dl_daemon_diag(char *detail, size_t n)
 
 /* After a send that gave no heartbeat: did the daemon write its log at all (else it never got to main(),
  * e.g. the loader refused it), and if it did, what was its last line? */
+/* 0.0.119: the stages the daemon went through before main() ("start 0", "klog 0", "kernel -78"...), written by the kit's
+ * crt1.o, in one line. "" when there is no file: it never started, or could not write it. Returns 1 when its last
+ * stage is the kernel one, failed: a firmware the kit does not know, where sending it again changes nothing. */
+static int __attribute__((unused)) boot_trace_read(const char *state_dir, char *out, size_t n)
+{
+    char path[FS_PATH_MAX + 32];
+    out[0] = 0;
+    snprintf(path, sizeof(path), "%s/daemon-boot.txt", state_dir);
+    char *s = read_file(path);
+    if (!s) return 0;
+    snprintf(out, n, "%s", s);
+    free(s);
+    size_t k = strlen(out);
+    while (k && (out[k - 1] == '\n' || out[k - 1] == '\r')) out[--k] = 0;
+    char *last = strrchr(out, '\n');
+    last = last ? last + 1 : out;
+    int kernel = !strncmp(last, "kernel ", 7) && atoi(last + 7) != 0;
+    for (char *p = out; *p; p++)
+        if (*p == '\n') *p = ',';
+        else if ((unsigned char)*p < 0x20 || (unsigned char)*p > 0x7e || *p == '"' || *p == '\\') *p = '?';
+    return kernel;
+}
+
 static void __attribute__((unused)) diag_after_send(const char *state_dir, time_t sent_at)
 {
     char path[FS_PATH_MAX + 32];
     struct stat st;
     snprintf(path, sizeof(path), "%s/daemon.txt", state_dir);
     if (stat(path, &st) != 0 || st.st_mtime + 2 < sent_at) {
-        set_diag(DL_DIAG_NOT_STARTED, "GoldHEN took it, but it wrote nothing to daemon.txt");
+        char boot[120];
+        boot_trace_read(state_dir, boot, sizeof(boot));
+        if (boot[0]) set_diag(DL_DIAG_NOT_STARTED, "GoldHEN took it, but it stopped at: %s", boot);
+        else set_diag(DL_DIAG_NOT_STARTED, "GoldHEN took it, but it wrote nothing (no start record)");
         return;
     }
     FILE *f = fopen(path, "r");
@@ -2460,8 +2486,9 @@ static void __attribute__((unused)) diag_after_send(const char *state_dir, time_
  * off to GoldHEN's loader (not proof it actually started -- just that the send succeeded), 0
  * otherwise, with a reason in err/errn either way (err may be NULL, e.g. the boot-time caller in
  * dl_init() below does not need one). */
-static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
+static int self_load_once(const char *state_dir, int wait_ms, char *err, size_t errn)
 {
+    (void)wait_ms;
 #ifdef PS4DM_APP
     if (DAEMON_ELF_LEN == 0) {
         log_line("dl: self-load: no daemon build is embedded in this app, skipping");
@@ -2497,6 +2524,9 @@ static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
         close(fd);
         return 0;
     }
+    char boot[120];
+    snprintf(boot, sizeof(boot), "%.90s/daemon-boot.txt", state_dir);
+    unlink(boot); /* only what this send writes counts */
     size_t sent = 0;
     while (sent < DAEMON_ELF_LEN) {
         ssize_t n = send(fd, DAEMON_ELF + sent, DAEMON_ELF_LEN - sent, 0);
@@ -2517,7 +2547,7 @@ static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
     long long t0 = now_ms();
     sleep_ms(1500);
     while (!daemon_alive(state_dir)) {
-        if (now_ms() - t0 > 12000) {
+        if (now_ms() - t0 > wait_ms) {
             log_line("dl: self-load: no heartbeat from the daemon %lld s after the send", (now_ms() - t0) / 1000);
             diag_after_send(state_dir, sent_at);
             return 1;
@@ -2525,6 +2555,8 @@ static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
         sleep_ms(500);
     }
     log_line("dl: self-load: the daemon answered after %lld.%lld s", (now_ms() - t0) / 1000, (now_ms() - t0) % 1000 / 100);
+    boot_trace_read(state_dir, boot, sizeof(boot));
+    log_line("dl: self-load: start record: %s", boot[0] ? boot : "none");
     set_diag(DL_DIAG_OK, "build %d", heartbeat_build(state_dir));
     return 1;
 #else
@@ -2532,6 +2564,35 @@ static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
     if (err) snprintf(err, errn, "not built into this binary");
     return 0;
 #endif
+}
+
+static int dl_self_load_daemon(const char *state_dir, char *err, size_t errn)
+{
+    return self_load_once(state_dir, 12000, err, errn);
+}
+
+/* 0.0.119, only while the app starts (before it decides who downloads): up to 3 sends. On a 12.02 the first gave nothing
+ * and the next opening of the app, a minute later, worked (report 29). A daemon that comes late and one from the next
+ * send do not both stay: the newer asks the older to step down (daemon_request_takeover). */
+static void self_load_at_start(const char *state_dir)
+{
+    for (int i = 1; i <= 3; i++) {
+        self_load_once(state_dir, i == 1 ? 12000 : 8000, NULL, 0);
+        if (dl_daemon_diag(NULL, 0) != DL_DIAG_NOT_STARTED) return;
+        char boot[120];
+        if (boot_trace_read(state_dir, boot, sizeof(boot))) {
+            log_line("dl: self-load: the daemon does not know this firmware: not trying again");
+            return;
+        }
+        if (i == 3) break;
+        sleep_ms(2000);
+        if (daemon_alive(state_dir)) {
+            log_line("dl: self-load: the daemon was only late");
+            set_diag(DL_DIAG_OK, "build %d", heartbeat_build(state_dir));
+            return;
+        }
+        log_line("dl: self-load: sending it again (try %d of 3)", i + 1);
+    }
 }
 
 /* Public: lets the web page (the "Carregar daemon" button) ask for the same self-load on demand,
@@ -2799,7 +2860,7 @@ int dl_init(const char *state_dir)
      * below. See dl_self_load_daemon(). */
     int seen_alive = 0;
     if (!g_is_daemon) {
-        if (!daemon_alive(state_dir)) dl_self_load_daemon(state_dir, NULL, 0);
+        if (!daemon_alive(state_dir)) self_load_at_start(state_dir);
         else {
             seen_alive = 1;
             set_diag(DL_DIAG_OK, "build %d, already running", heartbeat_build(state_dir));

@@ -6,7 +6,7 @@
 bağlantıyı yapıştırırsınız; konsol dosyayı aynı anda birden fazla bağlantıyla kendisi indirir. Ayrıca sıkıştırılmış
 arşivleri çıkarır ve içindeki PKG dosyalarını otomatik olarak kurar.
 
-PS4 sürümü **Kelvin Ries** (X'te [@KelvinRies_](https://x.com/KelvinRies_)) tarafından geliştirilmiştir. Güncel sürüm: **0.16.60** (`src/version.h` dosyasına bakın).
+PS4 sürümü **Kelvin Ries** (X'te [@KelvinRies_](https://x.com/KelvinRies_)) tarafından geliştirilmiştir. Güncel sürüm: **0.16.61** (`src/version.h` dosyasına bakın).
 
 - **Uygulamayı indir (her zaman en güncel sürüm):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [son sürüm sayfası](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Kullanıcılar için tam kılavuz (Portekizce):** [`docs/GUIA.md`](docs/GUIA.md)
@@ -118,7 +118,8 @@ Uygulama **arka planda** çalışır. İndirmeyi gönderdikten sonra PS düğmes
 > - firmware **9.00** (kullanıcı);
 > - PS4 Pro, firmware **13.04** (geliştirici konsolu);
 > - PS4 Slim, firmware **14.02** (kullanıcı, [Issue #2](../../issues/2));
-> - PS4 Pro, firmware **14.04** (kullanıcı, [Issue #1](../../issues/1)).
+> - PS4 Pro, firmware **14.04** (kullanıcı, [Issue #1](../../issues/1));
+> - PS4, firmware **14.05** (kullanıcı, 0.16.61).
 >
 > 14.xx desteği 0.16.53 sürümünden beri mevcuttur. Diğer firmware ve modellerde henüz test edilmemiştir; çalışabilir
 > ancak garanti edilmez. Test ederseniz model, firmware ve sonucu bir [Issue](../../issues/new/choose) açarak paylaşabilirsiniz.

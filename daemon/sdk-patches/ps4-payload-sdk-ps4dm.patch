@@ -1,0 +1,118 @@
+--- a/crt/kernel.c
++++ b/crt/kernel.c
+@@ -1002,6 +1002,15 @@
+     KERNEL_OFFSET_VMSPACE_P_ROOT = 0; // TODO
+     break;
+ 
++  case 0x14050000:
++    KERNEL_ADDRESS_IMAGE_BASE = lstar - 0x000001C0;
++    KERNEL_ADDRESS_TARGETID   = KERNEL_ADDRESS_IMAGE_BASE + 0x021CC60D;
++    KERNEL_ADDRESS_COPYIN     = KERNEL_ADDRESS_IMAGE_BASE + 0x002BE4A0;
++    KERNEL_ADDRESS_COPYOUT    = KERNEL_ADDRESS_IMAGE_BASE + 0x002BE3B0;
++
++    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; // TODO
++    break;
++
+   default:
+     if(fw < 0x14040000) {
+       return -ENOSYS;
+--- a/crt/patch.c
++++ b/crt/patch.c
+@@ -376,6 +376,11 @@
+     patch2 = 0x003B3BA0;
+     patch3 = 0x001FCB71;
+     break;
++  case 0x1405:
++    patch1 = 0x003B46B0;
++    patch2 = 0x003B46D0;
++    patch3 = 0x001FD361;
++    break;
+   default:
+     klog_printf("Unsupported firmware %x\n", fw);
+   }
+--- a/crt/crt.c
++++ b/crt/crt.c
+@@ -65,24 +65,77 @@
+ 
+ 
+ /**
++ * PS4DM (0.0.119): the stages before main() go to a small file, since a payload that stops here leaves
++ * no trace. Only system calls and no tables of pointers: the ELF is not relocated yet. The whole text is
++ * written again each time, so what could not be written before the sandbox is left comes later.
++ **/
++static char boot_text[0x100];
++static unsigned long boot_len;
++
++static void
++boot_putc(char c) {
++  if(boot_len < sizeof(boot_text)) {
++    boot_text[boot_len++] = c;
++  }
++}
++
++static void
++boot_trace(const char *stage, int err) {
++  char digits[12];
++  unsigned int v = err < 0 ? -(unsigned int)err : (unsigned int)err;
++  int n = 0;
++  long fd;
++
++  while(*stage) {
++    boot_putc(*stage++);
++  }
++  boot_putc(' ');
++  if(err < 0) {
++    boot_putc('-');
++  }
++  do {
++    digits[n++] = '0' + v % 10;
++    v /= 10;
++  } while(v);
++  while(n) {
++    boot_putc(digits[--n]);
++  }
++  boot_putc('\n');
++
++  // open(O_WRONLY | O_CREAT | O_TRUNC), write, close
++  fd = __syscall(5, "/data/ps4dm/daemon-boot.txt", 0x601, 0666);
++  if(fd >= 0) {
++    __syscall(4, fd, boot_text, boot_len);
++    __syscall(6, fd);
++  }
++}
++
++
++/**
+  * Initialize the payload.
+  **/
+ static int
+ payload_init(void) {
+   int err = 0;
+ 
+-  if((err=__klog_init())) {
+-    return err;
+-  }
+-  if((err=__kernel_init())) {
++  boot_trace("start", 0);
++  err = __klog_init();
++  boot_trace("klog", err);
++  if(err) {
+     return err;
+   }
+-  if((err=__rtld_init())) {
++  err = __kernel_init();
++  boot_trace("kernel", err);
++  if(err) {
+     return err;
+   }
+-  if((err=__patch_init())) {
++  err = __rtld_init();
++  boot_trace("rtld", err);
++  if(err) {
+     return err;
+   }
++  err = __patch_init();
++  boot_trace("patch", err);
+ 
+   return err;
+ }

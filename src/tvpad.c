@@ -84,6 +84,28 @@ static void circle(int st, const char *ver)
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
 
+/* 0.0.118: the user, for the daemon's installs when it cannot ask (src/pkg_probe.c). 0.0.119: written when the app starts --
+ * the controller is only opened for the update card, so the file was hardly ever there */
+static void keep_user(int32_t user)
+{
+    static int32_t kept = -1;
+    if (user <= 0 || user == kept) return;
+    FILE *f = fopen("/data/ps4dm/user_id", "w");
+    if (!f) return;
+    fprintf(f, "%d\n", (int)user);
+    fclose(f);
+    kept = user;
+}
+
+static void keep_user_at_start(void)
+{
+    int32_t user = -1;
+    sceUserServiceInitialize(NULL);
+    int r = sceUserServiceGetInitialUser(&user);
+    if (r == 0) keep_user(user);
+    log_line("tvpad: user for the installs: 0x%x, id %d", (unsigned)r, (int)user);
+}
+
 static int open_pad(void)
 {
     static int said;
@@ -92,6 +114,7 @@ static int open_pad(void)
     int r2 = scePadInit();
     int r3 = sceUserServiceGetInitialUser(&user);
     int h = r3 == 0 ? scePadOpen(user, 0, 0, NULL) : -1;
+    if (r3 == 0) keep_user(user);
     if (h >= 0 || !said) {
         log_line("tvpad: controller %s (userservice 0x%x, pad init 0x%x, user 0x%x id %d, handle %d)", h >= 0 ? "open" : "NOT open",
                  (unsigned)r1, (unsigned)r2, (unsigned)r3, (int)user, h);
@@ -129,6 +152,9 @@ static void *pad_main(void *arg)
     int h = -1, tries = 0, fresh = 1;
     long prev = 0;
     long long next_try = 0, quiet = 0, held_since = 0, next_rep = 0;
+#if HAVE_PAD
+    keep_user_at_start();
+#endif
     while (g_run) {
         char ver[24];
         int st = upd_screen_view(ver, sizeof(ver), NULL, 0, NULL, 0);

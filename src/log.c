@@ -174,7 +174,8 @@ void notify_ps5(const char *fmt, ...)
 #endif
 }
 
-#ifndef PS4DM_ORBIS
+/* 0.0.118: also in the PS4 daemon (its kit has sigaction): on a 12.52 it died in every install and the log said nothing */
+#if !defined(PS4DM_ORBIS) || defined(PS4DM_DAEMON)
 static const char *signal_name(int sig)
 {
     switch (sig) {
@@ -210,7 +211,11 @@ static void on_crash(int sig, siginfo_t *info, void *uc)
     }
 #endif
     signal(sig, SIG_DFL);
+#ifdef PS4DM_DAEMON
+    kill(getpid(), sig); /* not raise(): a function no daemon has needed yet, and one missing on a PS4 stops it from starting */
+#else
     raise(sig);
+#endif
 }
 
 void log_catch_crashes(const char *crash_text)

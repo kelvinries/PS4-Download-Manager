@@ -15,6 +15,7 @@
 
 #include "log.h"
 #include "util.h"
+#include "version.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -262,6 +263,7 @@ static void install_done(const char *pkg, const char *name)
 static void step(const char *s)
 {
     snprintf(g_probe_step, sizeof(g_probe_step), "%s", s);
+    log_step(g_probe_step); /* told in a crash line */
     log_line("pkg_probe: -> entering %s", s);
 }
 
@@ -322,25 +324,89 @@ static int read_probe(const char *state_dir, struct probe_arg *a)
     return 1;
 }
 
+/* 0.0.118 (report 33, 12.52): the service died in all 7 installs right after sceBgftServiceIntInit, where the user is
+ * asked for. A mark is kept in the state folder while that step runs; found there at the next install, the step killed
+ * the service, and it is skipped from then on (by this build: a newer one tries again). */
+static void user_step_path(char *out, size_t n)
+{
+    snprintf(out, n, "%s/install_user.trying", g_pkg_state_dir);
+}
+
+static void user_step_mark(int on)
+{
+    char p[256];
+    if (!g_pkg_state_dir[0]) return;
+    user_step_path(p, sizeof(p));
+    if (!on) {
+        unlink(p);
+        return;
+    }
+    FILE *f = fopen(p, "w");
+    if (!f) return;
+    fprintf(f, "%d\n", PSDM_BUILD);
+    fclose(f);
+}
+
+static int user_step_died(void)
+{
+    char p[256];
+    int build = 0;
+    if (!g_pkg_state_dir[0]) return 0;
+    user_step_path(p, sizeof(p));
+    FILE *f = fopen(p, "r");
+    if (!f) return 0;
+    if (fscanf(f, "%d", &build) != 1) build = 0;
+    fclose(f);
+    return build == PSDM_BUILD;
+}
+
+/* The user the app saw (src/tvpad.c writes it), or 1, the usual first user */
+static int32_t app_user_id(void)
+{
+    char p[256];
+    int id = 0;
+    snprintf(p, sizeof(p), "%s/user_id", g_pkg_state_dir);
+    FILE *f = fopen(p, "r");
+    if (!f) return 1;
+    if (fscanf(f, "%d", &id) != 1) id = 0;
+    fclose(f);
+    return id > 0 ? id : 1;
+}
+
 /* The foreground user id, needed for a BGFT task. Falls back to 1 (the usual first user) if the user
  * service will not answer. Keeps the module loaded. */
 static int32_t bgft_foreground_user(void)
 {
-    int32_t uid = 1;
+    int32_t uid = app_user_id();
+    if (user_step_died()) {
+        log_line("pkg_probe: asking the PS4 for the user ended this service in an earlier install: not asking, using user %d (%s)",
+                 (int)uid, uid == 1 ? "fallback" : "from the app");
+        return uid;
+    }
+    user_step_mark(1);
+    step("dlopen libSceUserService");
     void *hu = dlopen(USERSVC_SPRX, RTLD_LAZY);
     if (!hu) {
+        user_step_mark(0);
         log_line("pkg_probe: dlopen(%s) failed: %s -- using fallback user %d", USERSVC_SPRX, dlerror(), (int)uid);
         return uid;
     }
+    log_line("pkg_probe: libSceUserService loaded (%p)", hu);
     int (*p_uinit)(const void *) = (int (*)(const void *))dlsym(hu, "sceUserServiceInitialize");
     int (*p_fg)(int32_t *) = (int (*)(int32_t *))dlsym(hu, "sceUserServiceGetForegroundUser");
-    if (p_uinit) p_uinit(NULL);
+    if (p_uinit) {
+        step("sceUserServiceInitialize");
+        int ri = p_uinit(NULL);
+        log_line("pkg_probe: sceUserServiceInitialize() = 0x%x", ri);
+    }
     if (p_fg) {
         int32_t u = -1;
+        step("sceUserServiceGetForegroundUser");
         int rc = p_fg(&u);
         log_line("pkg_probe: sceUserServiceGetForegroundUser() = 0x%x, userId=%d", rc, (int)u);
         if (rc == 0 && u > 0) uid = u;
     }
+    user_step_mark(0);
     return uid;
 }
 
@@ -413,6 +479,7 @@ static int bgft_install_local(const char *pkg_in)
 
     int32_t uid = bgft_foreground_user();
 
+    step("size of the pkg");
     /* the size from the end of the file, not stat's st_size (wrong in the app's sandbox, see pkg.c): since 0.16.50
      * "done" waits for this many bytes, so a wrong size would make an install look unfinished */
     uint64_t sz = 0;
@@ -708,6 +775,7 @@ struct install_job {
 static void *install_thread(void *arg)
 {
     struct install_job *j = arg;
+    log_thread_name("install");
     if (!j->path[0]) { /* started by a new request: let the rest of its row come in, then the first in order goes */
         sleep(INSTALL_GATHER_S);
         pthread_mutex_lock(&g_iq_lock);

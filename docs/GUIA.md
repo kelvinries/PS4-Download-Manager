@@ -3,7 +3,7 @@
 Guia passo a passo, do zero ao primeiro download, e depois cada recurso do app. Os nomes de botões
 estão **em negrito**, exatamente como aparecem na página em português.
 
-> Versão do app neste guia: **0.16.60**.
+> Versão do app neste guia: **0.16.61**.
 
 ---
 
@@ -56,10 +56,10 @@ aberto: ela fica dentro do app, então com ele fechado não abre. Abra o app de 
 
 ## 2. O que você precisa
 
-- [ ] **PS4 com GoldHEN.** Testado e funcionando na 9.00, no PS4 Pro 13.04, no PS4 Slim 14.02 e no PS4 Pro 14.04.
+- [ ] **PS4 com GoldHEN.** Testado e funcionando na 9.00, no PS4 Pro 13.04, no PS4 Slim 14.02 e no PS4 Pro 14.04. Na 14.05, use a 0.16.61 ou mais nova.
       Outras versões com GoldHEN devem funcionar, mas ainda não foram confirmadas.
 - [ ] **Celular ou PC na mesma rede Wi‑Fi/cabo** do PS4.
-- [ ] **O arquivo do app:** `PS4DM-0.16.60.pkg`.
+- [ ] **O arquivo do app:** `PS4DM-0.16.61.pkg`.
 - [ ] Um jeito de levar o pkg ao PS4: **pendrive** (formatado em exFAT ou FAT32) **ou** FTP pelo
       GoldHEN.
 - [ ] *(Opcional)* **Conta no TorBox**, um serviço pago que baixa por você de sites difíceis ou lentos.
@@ -85,11 +85,11 @@ sozinho, sem PC.
 ## 4. Instalar o app
 
 ### Pelo pendrive
-1. No PC, copie o `PS4DM-0.16.60.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
+1. No PC, copie o `PS4DM-0.16.61.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
 2. Ligue o pendrive no PS4.
 3. Abra **Configurações → Debug Settings → Game → Package Installer** (ou o instalador de pacotes do
    GoldHEN).
-4. Escolha o `PS4DM-0.16.60.pkg` e confirme.
+4. Escolha o `PS4DM-0.16.61.pkg` e confirme.
 5. Espere terminar. O ícone **PS4 Download Manager** aparece na tela inicial.
 
 ### Por FTP (sem pendrive)

@@ -6,7 +6,7 @@ Gerenciador de downloads para **PS4 com GoldHEN**. Você abre uma página no cel
 link e o próprio console baixa o arquivo, com várias conexões ao mesmo tempo. Ele também extrai
 arquivos compactados e instala os PKGs de dentro, sozinho.
 
-Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.60** (veja `src/version.h`).
+Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.61** (veja `src/version.h`).
 
 - **Baixar o app (sempre a versão mais nova):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [página da última versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
@@ -119,7 +119,8 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 > - firmware **9.00** (usuário);
 > - PS4 Pro, firmware **13.04** (console do autor);
 > - PS4 Slim, firmware **14.02** (usuário, [Issue #2](../../issues/2));
-> - PS4 Pro, firmware **14.04** (usuário, [Issue #1](../../issues/1)).
+> - PS4 Pro, firmware **14.04** (usuário, [Issue #1](../../issues/1));
+> - PS4, firmware **14.05** (usuário, desde a 0.16.61: o serviço de fundo inicia; downloads com o app fechado e instalação ainda em teste).
 >
 > 14.xx funciona desde a 0.16.53. Em outras firmwares e modelos o app ainda não foi testado: pode funcionar, mas
 > não há garantia.
@@ -362,7 +363,7 @@ PS4DM_HOME=$HOME/ps4dm-teste ./build/host/ps4dm_host   # abre http://127.0.0.1:8
 
 ### Gerar o pkg do PS4
 ```
-cd daemon/ps4dm-daemon && PS4_PAYLOAD_SDK=/opt/ps4-payload-sdk/ps4-payload-sdk make   # o daemon
+cd daemon/ps4dm-daemon && PS4_PAYLOAD_SDK=/opt/ps4-payload-sdk/ps4-payload-sdk make   # o daemon (SDK com daemon/sdk-patches)
 cd ~/PS4-Download-Manager && sh tools/build-ps4.sh                                     # o app, com o daemon embutido
 ```
 

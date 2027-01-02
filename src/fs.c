@@ -269,6 +269,38 @@ long long fs_free_bytes(const char *path)
     return space_of(path, &f, &t) == 0 ? f : -1; /* unknown: callers go ahead instead of refusing */
 }
 
+#define UPDATE_MARGIN (256LL << 20) /* what the PS4 writes besides the pkg itself */
+
+long long fs_update_short(long long pkg, int copies, long long free_b)
+{
+    if (pkg <= 0 || free_b < 0) return 0;
+    long long need = pkg * copies + UPDATE_MARGIN;
+    return need > free_b ? need - free_b : 0;
+}
+
+long long fs_space_json_free(const char *json)
+{
+    const char *p = json ? strstr(json, "\"path\":\"/data\"") : NULL;
+    const char *end = p ? strchr(p, '}') : NULL, *f = p ? strstr(p, "\"free\":") : NULL;
+    const char *t = p ? strstr(p, "\"total\":") : NULL;
+    if (!end || !f || !t || f > end || t > end) return -1;
+    if (strtoll(t + 8, NULL, 10) <= 0) return -1; /* written as 0 of 0 when the size could not be read */
+    long long v = strtoll(f + 7, NULL, 10);
+    return v < 0 ? -1 : v;
+}
+
+long long fs_test_free(const char *dir, const char *name)
+{
+    char fp[FS_PATH_MAX], b[32] = "";
+    snprintf(fp, sizeof(fp), "%s/%s", dir, name);
+    FILE *f = fopen(fp, "rb");
+    if (!f) return -1;
+    size_t n = fread(b, 1, sizeof(b) - 1, f);
+    fclose(f);
+    b[n] = 0;
+    return b[0] >= '0' && b[0] <= '9' ? strtoll(b, NULL, 10) << 20 : -1;
+}
+
 /* The console's screen asks for this twice a second, so it only reads two numbers; fs_refresh_space (called every few seconds
  * from the download scheduler, never from the screen's thread) is what asks the console. */
 static long long g_main_free, g_main_total;

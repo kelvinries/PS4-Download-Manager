@@ -868,6 +868,7 @@ const I18N = {
     tb_bad_key: "TorBox did not accept this key.", tb_not_key: "This is not a TorBox key. It is at torbox.app, Settings, API key.",
     tb_gone: "This torrent is no longer in your TorBox account.",
     upd_fallback: "If the update fails, install the pkg with GoldHEN → Debug Settings → Package Installer.", upd_new: "Version {v} is out", upd_have: "You have {v}. Size: {size}.", upd_get: "Download the update", upd_later: "Later",
+    upd_prep: "Preparing version {v}…", upd_prep_text: "Checking the file. It takes a few seconds.",
     upd_dl: "Downloading version {v}…", upd_ready: "Version {v} is downloaded and checked", upd_ready_text: "When you tap Install, the app closes and the daemon swaps the old version for the new one. Your downloads, settings and history stay. Wait for the PS4 notification \"PS4DM updated\" (about a minute), then open the app again.",
     upd_install: "Install now", upd_installing: "Installing version {v}. The app is closing — wait for the PS4 notification, then open it again.",
     upd_error: "Update: {error}", upd_retry: "Try again", upd_check: "Look for an update", upd_latest: "You have the latest version ({v}).", upd_off: "This build does not look for updates.", upd_checking: "Looking…",
@@ -1000,6 +1001,7 @@ const I18N = {
     tb_bad_key: "O TorBox não aceitou essa chave.", tb_not_key: "Isso não é uma chave do TorBox. Ela fica em torbox.app, Settings, API key.",
     tb_gone: "Este torrent não está mais na sua conta do TorBox.",
     upd_fallback: "Se a atualização falhar, instale o pkg pelo GoldHEN → Debug Settings → Package Installer.", upd_new: "Versão {v} disponível", upd_have: "Você tem a {v}. Tamanho: {size}.", upd_get: "Baixar a atualização", upd_later: "Depois",
+    upd_prep: "Preparando a versão {v}…", upd_prep_text: "Conferindo o arquivo. Leva alguns segundos.",
     upd_dl: "Baixando a versão {v}…", upd_ready: "Versão {v} baixada e conferida", upd_ready_text: "Ao tocar em Instalar, o app fecha e o daemon troca a versão antiga pela nova. Seus downloads, configurações e histórico continuam. Espere a notificação do PS4 \"PS4DM atualizado\" (cerca de 1 minuto) e abra o app de novo.",
     upd_install: "Instalar agora", upd_installing: "Instalando a versão {v}. O app está fechando — espere a notificação do PS4 e abra de novo.",
     upd_error: "Atualização: {error}", upd_retry: "Tentar de novo", upd_check: "Procurar atualização", upd_latest: "Você já tem a versão mais nova ({v}).", upd_off: "Esta versão não procura atualizações.", upd_checking: "Procurando…",
@@ -1132,6 +1134,7 @@ const I18N = {
     tb_bad_key: "TorBox bu anahtarı kabul etmedi.", tb_not_key: "Bu bir TorBox anahtarı değil. torbox.app, Settings, API key bölümündedir.",
     tb_gone: "Bu torrent artık TorBox hesabınızda değil.",
     upd_fallback: "Güncelleme başarısız olursa pkg dosyasını GoldHEN → Debug Settings → Package Installer ile kurun.", upd_new: "Sürüm {v} çıktı", upd_have: "Mevcut sürüm: {v}. Boyut: {size}.", upd_get: "Güncellemeyi indir", upd_later: "Sonra",
+    upd_prep: "Sürüm {v} hazırlanıyor…", upd_prep_text: "Dosya kontrol ediliyor. Birkaç saniye sürer.",
     upd_dl: "Sürüm {v} indiriliyor…", upd_ready: "Sürüm {v} indirildi ve doğrulandı", upd_ready_text: "Kur'a dokunduğunuzda uygulama kapanır ve arka plan servisi eski sürümü yenisiyle değiştirir. İndirmeleriniz, ayarlarınız ve geçmişiniz korunur. \"PS4DM güncellendi\" bildirimini bekleyip (yaklaşık bir dakika) uygulamayı yeniden açın.",
     upd_install: "Şimdi kur", upd_installing: "Sürüm {v} kuruluyor. Uygulama kapanıyor — PS4 bildirimini bekleyip yeniden açın.",
     upd_error: "Güncelleme: {error}", upd_retry: "Tekrar dene", upd_check: "Güncelleme kontrol et", upd_latest: "En güncel sürümü kullanıyorsunuz ({v}).", upd_off: "Bu sürüm güncelleme kontrolü yapmaz.", upd_checking: "Kontrol ediliyor…",
@@ -1717,7 +1720,7 @@ function renderUpdate() {
   const key = lang + JSON.stringify([u.state, u.latest, u.error, pct, skip]);
   if (key === updShown) return;
   updShown = key;
-  const show = u.state === "downloading" || u.state === "ready" || u.state === "installing" ||
+  const show = u.state === "downloading" || u.state === "ready" || u.state === "installing" || u.state === "preparing" ||
     (u.state === "newer" && skip !== u.latest) || (u.state === "error" && u.latest && u.latest !== u.current && skip !== u.latest);
   card.hidden = !show;
   card.innerHTML = "";
@@ -1736,6 +1739,9 @@ function renderUpdate() {
   } else if (u.state === "downloading") {
     card.appendChild(el("h2", "", t("upd_dl", { v: u.latest }) + (pct ? " " + pct : "")));
     const bar = el("div", "bar"), fill = el("div"); fill.style.width = pct || "0%"; bar.appendChild(fill); card.appendChild(bar);
+  } else if (u.state === "preparing") {
+    card.appendChild(el("h2", "", t("upd_prep", { v: u.latest })));
+    card.appendChild(el("p", "hint", t("upd_prep_text")));
   } else if (u.state === "ready") {
     card.appendChild(el("h2", "", t("upd_ready", { v: u.latest })));
     card.appendChild(el("p", "", t("upd_ready_text")));

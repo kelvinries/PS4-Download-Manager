@@ -29,6 +29,14 @@ int fs_is_root(const char *resolved);
 
 /* Free bytes on the drive holding path, or -1. */
 long long fs_free_bytes(const char *path);
+/* The app's update (0.16.63): bytes missing for `copies` more copies of a pkg plus a margin, with free_b free; 0 when it
+ * fits or when one of the numbers is unknown. copies: 2 before the download (the file, then the installed app), 1 before
+ * the install. What the old version gives back is not counted. */
+long long fs_update_short(long long pkg, int copies, long long free_b);
+/* Free bytes of "/data" in the daemon's space.json text; -1 when it is not there */
+long long fs_space_json_free(const char *json);
+/* Tests (the throwaway app only, and PC builds): a file with the free MB to pretend; -1 without it */
+long long fs_test_free(const char *dir, const char *name);
 
 /* 1 when name is usable as a file name on every drive (exFAT rules). */
 int fs_name_ok(const char *name);

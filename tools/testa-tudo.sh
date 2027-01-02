@@ -4,12 +4,12 @@
 #   bash tools/testa-tudo.sh [name...]      (no name: all)
 cd "$(dirname "$0")/.." || exit 1
 H=build/host; L=build/tlog; mkdir -p $L build/tmp; export TMPDIR=$PWD/build/tmp
-ALL="arc dl_local1 dl_local2 dl_local3 dl_lstat1 dl_lstat2 dl_lstat3 view features zip upload torbox_web auth theme dl_passive dl_daemon torbox auto parse resolve fs update usage settings pkgdel gcm x509 i18n"
+ALL="arc espaco dl_local1 dl_local2 dl_local3 dl_lstat1 dl_lstat2 dl_lstat3 view features zip upload torbox_web auth theme dl_passive dl_daemon torbox auto parse resolve fs update usage settings pkgdel gcm x509 i18n"
 one() {
     case $1 in
         dl_local?|dl_lstat?) P=${1: -1}; C="PS4DM_TEST_PART=$P/3 $H/test_${1%?}" ;;
         view) C="sh tests/view_e2e.sh $H/ps4dm_host $H/view_host" ;;
-        arc|features|zip|upload|torbox_web|auth|theme) C="sh tests/$1_e2e.sh $H/ps4dm_host" ;;
+        arc|features|zip|upload|torbox_web|auth|theme|espaco) C="sh tests/$1_e2e.sh $H/ps4dm_host" ;;
         i18n) C="python3 tools/check_i18n.py" ;;
         x509) C="make -s test-x509" ;;
         *) C="$H/test_$1" ;;

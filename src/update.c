@@ -1,5 +1,6 @@
 /* See update.h. The update notice: check GitHub's latest release, download the pkg, hand the install to the daemon. */
 #include "update.h"
+#include "fs.h"
 
 #include "crypt.h"
 #include "dl.h"
@@ -30,13 +31,15 @@
 #define EVERY_MS       (6LL * 3600 * 1000)
 #define ANSWER_MAX     (256 * 1024)
 
-enum { U_OFF, U_IDLE, U_CHECKING, U_LATEST, U_NEWER, U_DOWNLOADING, U_READY, U_INSTALLING, U_ERROR };
-static const char *const k_state[] = { "off", "idle", "checking", "latest", "newer", "downloading", "ready", "installing", "error" };
+enum { U_OFF, U_IDLE, U_CHECKING, U_LATEST, U_NEWER, U_DOWNLOADING, U_READY, U_INSTALLING, U_ERROR, U_PREPARING };
+static const char *const k_state[] = { "off", "idle", "checking", "latest", "newer", "downloading", "ready", "installing", "error", "preparing" };
 
 static struct {
     pthread_mutex_t lock;
     pthread_t th;
     int started, stop, asked, exit_asked;
+    char good[512];     /* the pkg whose SHA-256 matched since the app opened: "try again" does not read it again */
+    int get;            /* the user said yes: the update's thread starts the download (0.16.63) */
     int state;
     char error[192];
     upd_release_t rel;
@@ -209,10 +212,15 @@ int upd_file_sha256(const char *path, char *hex65)
     if (!f) return 0;
     sha256_t c;
     sha256_init(&c);
-    static unsigned char buf[64 * 1024]; /* only the update thread uses it */
+    unsigned char *buf = malloc(64 * 1024); /* its own: two threads may check a file at the same time */
+    if (!buf) {
+        fclose(f);
+        return 0;
+    }
     size_t n;
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) sha256_update(&c, buf, n);
+    while ((n = fread(buf, 1, 64 * 1024, f)) > 0) sha256_update(&c, buf, n);
     int bad = ferror(f);
+    free(buf);
     fclose(f);
     if (bad) return 0;
     uint8_t d[32];
@@ -295,6 +303,42 @@ static void set_error(const char *fmt, const char *arg)
     snprintf(U.error, sizeof(U.error), fmt, arg ? arg : "");
     pthread_mutex_unlock(&U.lock);
     log_line("update: %s", U.error);
+}
+
+/* Free bytes where the app is installed, -1 unknown. The app's own statfs is refused on the console: the daemon's space.json
+ * says it there. */
+static long long free_now(void)
+{
+    long long v = test_source_allowed() ? fs_test_free(U.state_dir, "teste-livre-app.txt") : -1;
+    if (v >= 0) return v;
+    v = fs_free_bytes(U.pkg_dir);
+    if (v >= 0) return v;
+    char fp[300], buf[4096];
+    snprintf(fp, sizeof(fp), "%s/space.json", U.state_dir);
+    FILE *f = fopen(fp, "rb");
+    if (!f) return -1;
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    return fs_space_json_free(buf);
+}
+
+/* 1 when the update fits (or nobody knows); 0 with err, also shown on the TV's card and on the page */
+static int space_for(long long pkg, int copies, char *err, size_t errn)
+{
+    long long have = free_now(), miss = fs_update_short(pkg, copies, have);
+    log_line("update: space: %lld bytes free, %d more copies of %lld bytes: %s", have, copies, pkg,
+             have < 0 ? "not known, going on" : miss ? "NOT enough" : "ok");
+    if (!miss) return 1;
+    char gb[24];
+    snprintf(gb, sizeof(gb), "%.1f GB", (double)(miss + 99999999) / 1e9);
+    set_error(tr_msg("not enough space to update: free up %s more on the PS4's internal storage",
+                     "falta espaço para atualizar: libere mais %s no armazenamento interno do PS4",
+                     "güncelleme için yeterli alan yok: PS4'ün dahili depolamasında %s daha yer açın"), gb);
+    pthread_mutex_lock(&U.lock);
+    snprintf(err, errn, "%s", U.error);
+    pthread_mutex_unlock(&U.lock);
+    return 0;
 }
 
 /* A small text file (the .sha256), following GitHub's redirects to its storage */
@@ -454,7 +498,16 @@ static void watch_download(void)
         return;
     }
     char got[65];
-    if (!upd_file_sha256(path, got)) return; /* still being written? next look */
+    /* reading 466 MB takes some 8 s on the console: the card says so, not "downloading, 100 %" */
+    pthread_mutex_lock(&U.lock);
+    U.state = U_PREPARING;
+    pthread_mutex_unlock(&U.lock);
+    if (!upd_file_sha256(path, got)) { /* still being written? next look */
+        pthread_mutex_lock(&U.lock);
+        U.state = U_DOWNLOADING;
+        pthread_mutex_unlock(&U.lock);
+        return;
+    }
     if (sha[0] && strcmp(got, sha)) {
         unlink(path);
         set_error(tr_msg("the downloaded file does not match (other SHA-256): deleted, try again%s",
@@ -465,6 +518,7 @@ static void watch_download(void)
     pthread_mutex_lock(&U.lock);
     if (!sha[0]) snprintf(U.rel.sha, sizeof(U.rel.sha), "%s", got);
     U.state = U_READY;
+    snprintf(U.good, sizeof(U.good), "%s", U.pkg_path);
     pthread_mutex_unlock(&U.lock);
     log_line("update: %s downloaded%s", path, sha[0] ? ", SHA-256 matches" : " (no SHA-256 published to compare)");
     notify_ps5(tr_msg("Update %s downloaded. Confirm on the page to install.",
@@ -473,6 +527,8 @@ static void watch_download(void)
                U.rel.version);
 }
 
+static void start_download(void);
+
 static void *thread_main(void *arg)
 {
     (void)arg;
@@ -480,12 +536,16 @@ static void *thread_main(void *arg)
     long long next = now_ms() + FIRST_CHECK_MS, last_watch = 0;
     int first = 1;
     while (!U.stop) {
-        sleep_ms(500);
+        for (int i = 0; i < 10 && !U.stop && !__atomic_load_n(&U.get, __ATOMIC_RELAXED); i++) sleep_ms(50);
         long long now = now_ms();
         pthread_mutex_lock(&U.lock);
-        int asked = U.asked, st = U.state;
-        U.asked = 0;
+        int asked = U.asked, st = U.state, get = U.get;
+        U.asked = U.get = 0;
         pthread_mutex_unlock(&U.lock);
+        if (get) {
+            start_download();
+            continue;
+        }
         if (st == U_DOWNLOADING) {
             if (now - last_watch >= 2000) {
                 last_watch = now;
@@ -557,6 +617,7 @@ int upd_screen_view(char *ver, size_t vn, char *err, size_t en, char *file, size
     else if (st == U_READY) r = 3;
     else if (st == U_INSTALLING) r = 4;
     else if (st == U_ERROR && newer) r = 5;
+    else if (st == U_PREPARING) r = 6;
     if (ver && vn) snprintf(ver, vn, "%s", U.rel.version);
     if (err && en) snprintf(err, en, "%s", U.error);
     if (file && fn) {
@@ -581,6 +642,8 @@ void upd_check_now(void)
     if (U.state == U_ERROR) U.state = U_IDLE;
     pthread_mutex_unlock(&U.lock);
 }
+
+static void pkg_place(const upd_release_t *r, char *name, size_t nn, char *path, size_t pn);
 
 static int download_rel(upd_release_t *r, char *err, size_t errn)
 {
@@ -613,26 +676,27 @@ static int download_rel(upd_release_t *r, char *err, size_t errn)
         snprintf(U.pkg_path, sizeof(U.pkg_path), "%s", fpath);
         if (!U.rel.sha[0]) snprintf(U.rel.sha, sizeof(U.rel.sha), "%s", got);
         U.state = U_READY;
+    snprintf(U.good, sizeof(U.good), "%s", U.pkg_path);
         pthread_mutex_unlock(&U.lock);
         log_line("update: test file %s checked, ready to install", fpath);
         return 1;
     }
     mkdir(U.pkg_dir, 0777);
-    /* a name of its own, so an older file of the same version never gets in the way */
-    char name[160], path[512];
-    snprintf(name, sizeof(name), "PS4DM-%s-update-%.8s.pkg", r->version, r->sha[0] ? r->sha : "nosha000");
-    snprintf(path, sizeof(path), "%s/%s", U.pkg_dir, name);
+    char name[160], path[1100];
+    pkg_place(r, name, sizeof(name), path, sizeof(path));
     struct stat st_;
     char got[65];
     if (stat(path, &st_) == 0 && r->sha[0] && upd_file_sha256(path, got) && !strcmp(got, r->sha)) {
         pthread_mutex_lock(&U.lock);
         snprintf(U.pkg_path, sizeof(U.pkg_path), "%s", path);
         U.state = U_READY;
+    snprintf(U.good, sizeof(U.good), "%s", U.pkg_path);
         pthread_mutex_unlock(&U.lock);
         log_line("update: %s was already downloaded and matches", path);
         return 1;
     }
     unlink(path);
+    if (!space_for(r->pkg_size, 2, err, errn)) return 0; /* a file of the right size that did not match is gone now */
     int id = dl_add(r->pkg_url, U.pkg_dir, name, 8, 0, NULL, err, errn);
     if (!id) return 0;
     if (id < 0) {
@@ -651,16 +715,65 @@ static int download_rel(upd_release_t *r, char *err, size_t errn)
     return 1;
 }
 
+/* In the update's thread: looks for the file already there (reads all of it) or asks the service for the download. Both take
+ * seconds, and the TV's controller and the page waited for them with nothing new on the screen (Kelvin, 01/01/2027). */
+static void start_download(void)
+{
+    char err[192] = "";
+    upd_release_t *r = malloc(sizeof(*r)); /* its notes are too big for a thread's stack */
+    if (!r) snprintf(err, sizeof(err), "no memory");
+    int ok = r && download_rel(r, err, sizeof(err));
+    free(r);
+    if (ok) return;
+    pthread_mutex_lock(&U.lock);
+    int said = U.state == U_ERROR;
+    pthread_mutex_unlock(&U.lock);
+    if (!said) set_error("%s", err[0] ? err : "the download did not start");
+}
+
+/* Where the new pkg goes: a name of its own, so an older file of the same version never gets in the way. With U.lock held or
+ * with a copy of the release. */
+static void pkg_place(const upd_release_t *r, char *name, size_t nn, char *path, size_t pn)
+{
+    if (!strncmp(r->pkg_url, "file:///", 8)) { /* test source: already on the console */
+        snprintf(name, nn, "%s", r->pkg_name);
+        snprintf(path, pn, "%s", r->pkg_url + 7);
+        return;
+    }
+    snprintf(name, nn, "PS4DM-%s-update-%.8s.pkg", r->version, r->sha[0] ? r->sha : "nosha000");
+    snprintf(path, pn, "%s/%s", U.pkg_dir, name);
+}
+
+/* Answers at once: what can be said now (nothing new, no room) or "preparing", and the update's thread does the rest */
 int upd_download(char *err, size_t errn)
 {
-    upd_release_t *r = malloc(sizeof(*r)); /* its notes are too big for a thread's stack */
-    if (!r) {
-        snprintf(err, errn, "no memory");
+    char name[160], path[1100];
+    pthread_mutex_lock(&U.lock);
+    int st = U.state, newer = U.rel.pkg_url[0] && upd_version_cmp(U.rel.version, PSDM_VERSION) > 0;
+    long long size = U.rel.pkg_size;
+    pkg_place(&U.rel, name, sizeof(name), path, sizeof(path));
+    pthread_mutex_unlock(&U.lock);
+    if (st == U_DOWNLOADING || st == U_READY || st == U_PREPARING || st == U_INSTALLING) return 1;
+    if (!newer) {
+        snprintf(err, errn, "%s", tr_msg("there is no new version to download",
+                                         "não há versão nova para baixar",
+                                         "indirilecek yeni bir sürüm yok"));
         return 0;
     }
-    int ok = download_rel(r, err, errn);
-    free(r);
-    return ok;
+    /* the file is already there: only the app itself still needs room */
+    if (!space_for(size, size > 0 && file_size_of(path) == size ? 1 : 2, err, errn)) return 0;
+    int there = size > 0 && file_size_of(path) == size;
+    pthread_mutex_lock(&U.lock);
+    U.error[0] = 0;
+    if (there && !strcmp(U.good, path) && !strcmp(U.pkg_path, path)) {
+        U.state = U_READY;
+        pthread_mutex_unlock(&U.lock);
+        return 1;
+    }
+    U.state = U_PREPARING;
+    __atomic_store_n(&U.get, 1, __ATOMIC_RELAXED);
+    pthread_mutex_unlock(&U.lock);
+    return 1;
 }
 
 int upd_install(char *err, size_t errn)
@@ -671,6 +784,7 @@ int upd_install(char *err, size_t errn)
     snprintf(path, sizeof(path), "%s", U.pkg_path);
     snprintf(sha, sizeof(sha), "%s", U.rel.sha);
     snprintf(ver, sizeof(ver), "%s", U.rel.version);
+    long long size = U.rel.pkg_size;
     pthread_mutex_unlock(&U.lock);
     if (st != U_READY) {
         snprintf(err, errn, "%s", tr_msg("the update has not been downloaded yet",
@@ -684,8 +798,10 @@ int upd_install(char *err, size_t errn)
                                    "arka plan servisi çalışmıyor: %s dosyasını GoldHEN Package Installer ile kurun"), path);
         return 0;
     }
-    char got[65];
-    if (!upd_file_sha256(path, got) || (sha[0] && strcmp(got, sha))) {
+    /* not read whole again here (8 s with nothing on the screen): it was checked when it got ready, and the service checks its
+     * SHA-256 once more before the old version goes */
+    long long have = file_size_of(path);
+    if (have <= 0 || (size > 0 && have != size) || !sha[0]) {
         snprintf(err, errn, "%s", tr_msg("the update file changed or is gone: download it again",
                                          "o arquivo da atualização mudou ou sumiu: baixe de novo",
                                          "güncelleme dosyası değişti veya silindi: tekrar indirin"));
@@ -694,7 +810,8 @@ int upd_install(char *err, size_t errn)
         pthread_mutex_unlock(&U.lock);
         return 0;
     }
-    if (!dl_relay_selfupdate(path, PSDM_TITLE_ID, ver, got, (int)getpid(), err, errn)) return 0;
+    if (!space_for(have, 1, err, errn)) return 0;
+    if (!dl_relay_selfupdate(path, PSDM_TITLE_ID, ver, sha, (int)getpid(), err, errn)) return 0;
     pthread_mutex_lock(&U.lock);
     U.state = U_INSTALLING;
     U.exit_asked = 1;

@@ -48,7 +48,7 @@ int upd_download(char *err, size_t errn);
 int upd_install(char *err, size_t errn);
 
 /* For the TV's update card (0.16.50): 0 nothing to show, 1 a newer version, 2 downloading it, 3 downloaded and
- * checked, 4 installing, 5 an error while a newer version is known. ver gets that version, err the error, file the
+ * checked, 4 installing, 5 an error while a newer version is known, 6 preparing (its file is being read and checked). ver gets that version, err the error, file the
  * pkg's file name (to find its download's progress). */
 /* The release's text (markdown), for the TV card */
 void upd_notes_view(char *out, size_t n);

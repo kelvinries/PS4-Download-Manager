@@ -1,5 +1,6 @@
 /* The update notice (src/update.c): versions, GitHub's release answer, the .sha256 file, a file's SHA-256 */
 #include "update.h"
+#include "fs.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -117,8 +118,25 @@ static void test_notes(void)
     check(strlen(s) == 7, "notes: cut to the room there is");
 }
 
+static void test_space(void)
+{
+    const long long pkg = 465895424, m = 256LL << 20;
+    check(fs_update_short(pkg, 1, pkg + m) == 0, "space: exactly enough to install");
+    check(fs_update_short(pkg, 1, pkg + m - 1) == 1, "space: one byte short");
+    check(fs_update_short(pkg, 2, pkg + m) == pkg, "space: the download needs room for the file and for the app");
+    check(fs_update_short(pkg, 1, 0) == pkg + m, "space: a full drive");
+    check(fs_update_short(pkg, 1, -1) == 0 && fs_update_short(-1, 1, 5) == 0 && fs_update_short(0, 2, 5) == 0, "space: unknown never refuses");
+    check(fs_space_json_free("{\"roots\":[{\"path\":\"/data\",\"free\":62674984960,\"total\":872769454080},{\"path\":\"/mnt/usb0\",\"free\":5,\"total\":9}]}") == 62674984960LL,
+          "space.json: /data's free bytes");
+    check(fs_space_json_free("{\"roots\":[{\"path\":\"/mnt/usb0\",\"free\":5,\"total\":9},{\"path\":\"/data\",\"free\":7,\"total\":9}]}") == 7, "space.json: /data after another drive");
+    check(fs_space_json_free("{\"roots\":[{\"path\":\"/data\",\"free\":0,\"total\":0}]}") == -1, "space.json: 0 of 0 is unknown");
+    check(fs_space_json_free("{\"roots\":[{\"path\":\"/data\"},{\"path\":\"/mnt/usb0\",\"free\":5,\"total\":9}]}") == -1, "space.json: another drive's numbers are not taken");
+    check(fs_space_json_free("{\"roots\":[]}") == -1 && fs_space_json_free("") == -1 && fs_space_json_free(NULL) == -1, "space.json: empty");
+}
+
 int main(void)
 {
+    test_space();
     test_notes();
     test_versions();
     test_release();

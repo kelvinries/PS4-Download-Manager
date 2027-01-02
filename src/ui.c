@@ -323,7 +323,7 @@ typedef struct {
 enum { S_TITLE, S_OPEN, S_SCAN, S_STEP1, S_STEP2, S_STEP3, S_NET, S_ONLINE, S_OFFLINE, S_NOIP, S_ACTIVE, S_SPEED, S_DOWNLOADS, S_NONE, S_NONE2,
        S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_INSTALLING, S_INSTALLED, S_INST_QUEUE, S_PW_WAIT, S_PW_HOW, S_PW_MORE, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD,
        S_AP_HINT, S_AP_T, S_AP_TEXT, S_AP_1, S_AP_2, S_AP_3, S_AP_CLOSE,
-       S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT, S_U_SCROLL, S_U_FALLBACK,
+       S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT, S_U_PREP, S_U_PREP2, S_U_SCROLL, S_U_FALLBACK,
        S_DM_NO_IP, S_DM_NO_GOLDHEN, S_DM_SEND, S_DM_NOT_STARTED, S_DM_STOPPED, S_DM_LATE, S_DM_NO_ELF, S_REST };
 static const str_t T[] = {
     [S_TITLE] = { "PS4 Download Manager", "PS4 Download Manager", "PS4 Download Manager" },
@@ -384,6 +384,8 @@ static const str_t T[] = {
     [S_U_NEW] = { "Versão %s disponível", "Version %s is out", "Sürüm %s mevcut" },
     [S_U_HAVE] = { "Você tem a %s. Seus downloads e configurações continuam.", "You have %s. Your downloads and settings stay.", "Mevcut sürüm: %s. İndirmeleriniz ve ayarlarınız korunur." },
     [S_U_DL] = { "Baixando a versão %s", "Downloading version %s", "Sürüm %s indiriliyor" },
+    [S_U_PREP] = { "Preparando a versão %s…", "Preparing version %s…", "Sürüm %s hazırlanıyor…" },
+    [S_U_PREP2] = { "Conferindo o arquivo. Leva alguns segundos.", "Checking the file. It takes a few seconds.", "Dosya kontrol ediliyor. Birkaç saniye sürer." },
     [S_U_READY] = { "Versão %s baixada", "Version %s downloaded", "Sürüm %s indirildi" },
     [S_U_READY2] = { "Conferida. Ao instalar, o app fecha e volta atualizado.", "Checked. To install, the app closes and comes back updated.", "Doğrulandı. Kurulurken uygulama kapanır ve güncel açılır." },
     [S_U_INST] = { "Instalando a versão %s…", "Installing version %s…", "Sürüm %s kuruluyor…" },
@@ -719,6 +721,7 @@ static void draw_update(cv_t *c, const ui_state_t *s, int part)
     case 2: title = S_U_DL; line2 = S_U_WAIT; break;
     case 3: title = S_U_READY; line2 = S_U_READY2; break;
     case 4: title = S_U_INST; line2 = S_U_INST2; break;
+    case 6: title = S_U_PREP; line2 = S_U_PREP2; break;
     default: title = S_U_NEW; line2 = S_U_ERR; line2col = C_RED; break;
     }
     snprintf(buf, sizeof(buf), TX(s, title), s->upd_ver);

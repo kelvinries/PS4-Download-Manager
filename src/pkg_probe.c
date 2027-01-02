@@ -901,6 +901,7 @@ void pkg_probe_run(const char *state_dir)
  * new one through the same BGFT path as the Install button. The result goes to state_dir/selfupdate.json and to a PS4
  * notification. If anything fails after the uninstall, the pkg stays in /data/pkg for GoldHEN's Package Installer. */
 #include "crypt.h"
+#include "fs.h"
 #include "ui_text.h"
 #include <signal.h>
 
@@ -1063,6 +1064,26 @@ static void *selfupdate_thread(void *arg)
         su_fail(j, su_tr("no memory to install; restart the PS4 and update again",
                          "sem memória para instalar; reinicie o PS4 e atualize de novo",
                          "kurulum için bellek yetersiz; PS4'ü yeniden başlatıp tekrar güncelleyin"), 0);
+        goto out;
+    }
+    /* 0.16.63: room for the new version, or the app would be gone with nothing in its place */
+    off_t pkg_size = -1;
+    int sfd = open(j->path, O_RDONLY);
+    if (sfd >= 0) {
+        pkg_size = lseek(sfd, 0, SEEK_END);
+        close(sfd);
+    }
+    long long free_b = strcmp(j->title, "BREW00084") ? fs_test_free(g_pkg_state_dir, "teste-livre-servico.txt") : -1;
+    if (free_b < 0) free_b = fs_free_bytes("/data");
+    long long miss = fs_update_short((long long)pkg_size, 1, free_b);
+    log_line("selfupdate: space: %lld bytes free, the pkg has %lld: %s", free_b, (long long)pkg_size,
+             free_b < 0 || pkg_size < 0 ? "not known, going on" : miss ? "NOT enough" : "ok");
+    if (miss) {
+        char why[128];
+        snprintf(why, sizeof(why), su_tr("not enough space, free up %.1f GB more",
+                                         "falta espaço, libere mais %.1f GB",
+                                         "yeterli alan yok, %.1f GB daha yer açın"), (double)(miss + 99999999) / 1e9);
+        su_fail(j, why, 0);
         goto out;
     }
     log_line("selfupdate: the install is ready (BGFT and its heap): uninstalling the old version");

@@ -40,7 +40,7 @@ if [ -n "$PSDM_SFO_VER" ]; then
     echo "pkg version (APP_VER): $PSDM_SFO_VER"
 fi
 mkdir -p "$HERE/build/host/gen"
-python3 "$HERE/tools/embed_web.py" "$HERE/web/index.html" "$HERE/build/host/gen/web_index.h" HTML_INDEX
+python3 "$HERE/tools/embed_themes.py" "$HERE/web" "$HERE/build/host/gen/web_themes.h"
 python3 "$HERE/tools/gen_sce_dyn.py"
 SRC="$PROJ/ps4dm"
 rm -f "$SRC"/*.c "$SRC"/*.cpp "$SRC"/*.h
@@ -48,13 +48,16 @@ rm -rf "$SRC/x64/Debug"
 mkdir -p "$SRC/x64/Debug"
 python3 "$HERE/tools/embed_web.py" "$HERE/certs/mozilla-roots.pem" "$HERE/build/host/gen/certs_pem.h" CERTS_PEM
 cp "$HERE/build/host/gen/certs_pem.h" "$SRC/"
-# The daemon's own compiled .elf, embedded into the app so it can load one itself straight from the
-# console with no PC involved (see dl_self_load_daemon() in src/dl.c) -- --optional means an app
-# built before the daemon's own .elf has ever been built just gets an empty (0-length) one instead of
-# failing, so this step never blocks a build that does not care about that feature.
-python3 "$HERE/tools/embed_web.py" --optional "$HERE/daemon/ps4dm-daemon/ps4dm-daemon.elf" "$HERE/build/host/gen/daemon_elf.h" DAEMON_ELF
+# The daemon's own compiled .elf goes in the package as a file (servico.elf, below), so the app can load one itself straight from the
+# console with no PC involved (see dl_self_load_daemon() in src/dl.c). Not inside the program since 0.0.156: past some size (text over
+# 0x2c4000) the PS4 does not open it. The app knows how long the file must be.
+DAEMON="$HERE/daemon/ps4dm-daemon/ps4dm-daemon.elf"
+[ -s "$DAEMON" ] || { echo "ERROR: build the background service first (daemon/ps4dm-daemon)"; exit 1; }
+echo "#define DAEMON_ELF_LEN $(stat -c %s "$DAEMON")u" > "$HERE/build/host/gen/daemon_elf.h"
 cp "$HERE/build/host/gen/daemon_elf.h" "$SRC/"
-cp "$HERE"/src/*.c "$HERE"/src/*.h "$HERE/build/host/gen/web_index.h" "$SRC/"
+cp "$HERE"/src/*.c "$HERE"/src/*.h "$HERE/build/host/gen/web_themes.h" "$SRC/"
+rm -f "$SRC/view.c" "$SRC/view.h" # the background service's only (daemon/ps4dm-daemon)
+rm -f "$SRC/ui_vidro.c" "$SRC/ui_vidro.h" # the glass theme: kept in the project, not in the app (0.0.160)
 cd "$PROJ"
 rm -f eboot.bin pkg.gp4 ./*.pkg
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
@@ -87,7 +90,8 @@ echo "PKG install and the browser test are both removed from this build (see src
 # The tile icon of the package (512x512): the project's own, with the original kept as icon0.png.orig
 if [ -f "$HERE/assets/icon0.png" ] && [ -d "$PROJ/sce_sys" ]; then
     [ -f "$PROJ/sce_sys/icon0.png.orig" ] || cp "$PROJ/sce_sys/icon0.png" "$PROJ/sce_sys/icon0.png.orig" 2>/dev/null
-    cp "$HERE/assets/icon0.png" "$PROJ/sce_sys/icon0.png" && echo "tile icon: assets/icon0.png"
+    ICON="$HERE/assets/icon0.png"
+    cp "$ICON" "$PROJ/sce_sys/icon0.png" && echo "tile icon: ${ICON#$HERE/}"
 fi
 # 0.16.56: the picture the PS4 shows while the app opens (sce_sys/pic1.png, 1920x1080), in English. The system
 # shows it before the app runs and ignores per-language pic1_XX.png (tried on the console, 20/12), so there is one.
@@ -121,15 +125,26 @@ fi
 # since 0.16.58; PS4DM_INTRO=0 leaves it out.
 INTRO_FLAG=""
 sed -i "s/ -lSceAudioOut//" "$PROJ/Makefile"
-rm -f "$SRC/intro_bin.h" "$PROJ"/assets/videos/intro*.bin
+rm -f "$SRC/intro_bin.h" "$PROJ"/assets/videos/intro*.bin "$PROJ"/assets/videos/tema_*.bin
 if [ "${PS4DM_INTRO:-1}" = "1" ] && [ -n "$SCREEN_FLAG" ] && [ -f "$HERE/assets/intro_pt.bin" ] && [ -f "$OO_PS4_TOOLCHAIN/lib/libSceAudioOut.so" ]; then
-    # a file in the package (/app0/assets/videos/intro_<language>.bin), read when the app opens: the 1080p animation is too big to
+    # files in the package (/app0/assets/videos/tema_<theme>.bin; intro_pt.bin is the old one, for when a theme's is missing), read when the app opens: the 1080p animation is too big to
     # build into the program
-    mkdir -p "$PROJ/assets/videos" && cp "$HERE"/assets/intro_*.bin "$PROJ/assets/videos/"
+    mkdir -p "$PROJ/assets/videos" && cp "$HERE/assets/intro_pt.bin" "$HERE"/assets/temas/tema_*.bin "$PROJ/assets/videos/"
+    rm -f "$PROJ/assets/videos/tema_glass.bin" # the glass theme gave its place to the anime one (0.0.160)
     sed -i "s/-lkernel/-lkernel -lSceAudioOut/" "$PROJ/Makefile"
     INTRO_FLAG="-DPS4DM_INTRO"
     echo "INTRO ANIMATION: on (-lSceAudioOut)"
 fi
+# the letters of the themes' pages (send_font() in src/webio.c) and of the gold's and the ruby's TV (face_of() in src/type.c)
+mkdir -p "$PROJ/assets/videos" && cp "$HERE"/web/fontes/*.woff "$HERE/assets/fontes/letras.bin" "$PROJ/assets/videos/" && cp "$DAEMON" "$PROJ/assets/videos/servico.elf"
+# the anime theme: its page's scene (send_scene() in src/webio.c), its TV and its intro (src/tvfilme.c; made by assets/intro-src/anime-filme)
+for f in "$HERE"/web/cena/*; do cp "$f" "$PROJ/assets/videos/cena-$(basename "$f")"; done
+rm -f "$PROJ/assets/videos/som_anime.pcm" # the shout in its intro; without the file the common sound plays
+[ "${PS4DM_GRITO:-1}" = "1" ] && [ -f "$HERE/assets/temas/som_anime.pcm" ] && cp "$HERE/assets/temas/som_anime.pcm" "$PROJ/assets/videos/"
+for f in filme_anime filme_intro; do
+    [ -s "$HERE/assets/temas/$f.bin" ] || { echo "ERROR: assets/temas/$f.bin is missing"; exit 1; }
+    cp "$HERE/assets/temas/$f.bin" "$PROJ/assets/videos/"
+done
 if ! make EXTRAFLAGS="$FLAGS $SCREEN_FLAG $NETCTL_FLAG $SYSSVC_FLAG $PAD_FLAG $TEST_FLAGS $INTRO_FLAG"; then
     if [ -n "$SCREEN_FLAG" ]; then
         echo "The build with the console screen failed: trying again without it"
@@ -140,6 +155,18 @@ if ! make EXTRAFLAGS="$FLAGS $SCREEN_FLAG $NETCTL_FLAG $SYSSVC_FLAG $PAD_FLAG $T
         exit 1
     fi
 fi
+# The most the PS4 has opened (0.0.140 was past it and closed at the start, CE-34878-0): text up to 0x2c4000, memory up to 0xbb5d38
+python3 - "$SRC/x64/Debug/ps4dm.oelf" <<'PY' || exit 1
+import struct, sys
+b = open(sys.argv[1], "rb").read()
+at, size, n = struct.unpack_from("<Q", b, 32)[0], *struct.unpack_from("<HH", b, 54)
+load = [struct.unpack_from("<IIQQQQQQ", b, at + i * size) for i in range(n)]
+load = [p for p in load if p[0] == 1]
+text, end = load[0][3] + load[0][6], max(p[3] + p[6] for p in load)
+print(f"program: text {text:#x} of 0x2c4000, memory {end:#x} of 0xbb5d38")
+if text > 0x2c4000 or end > 0xbb5d38:
+    sys.exit("ERROR: the program is past the size that the PS4 opens: put data in files of the package")
+PY
 # 0.16.60: fstatat() is an empty stub in the toolchain's C library: linked in, some lstat/fstatat call always fails
 if nm "$SRC/x64/Debug/ps4dm.elf" | grep -q ' fstatat$'; then
     echo "ERROR: the app links the C library's empty fstatat() -- see lstat() in src/compat.c"

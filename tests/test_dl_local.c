@@ -17,13 +17,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
 #include <strings.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #define FILE_SIZE (12LL * 1024 * 1024 + 777)
 
+static long long g_size = FILE_SIZE; /* what the server serves */
 static int g_checks, g_failures;
 static char g_root[256], g_state[300], g_dl_dir[300];
 static int g_port;
@@ -37,6 +40,7 @@ static struct {
     long long cut_after; /* bytes sent before a cut */
     int slow_us;         /* pause per 8 KB sent */
     int seed;            /* the file's content and ETag */
+    int peak;            /* the most answered at once */
     int open;            /* connections being answered */
     long long sent;      /* body bytes sent in total */
     int leaked, right;   /* requests to the other host with the login, and as they should be */
@@ -104,6 +108,13 @@ static void *serve_one(void *arg)
         close(fd);
         return NULL;
     }
+    if (!strncmp(path, "/huge", 5)) { /* 0.0.136: a 10.6 GB file; only its size matters */
+        int k = snprintf(hdr, sizeof(hdr), "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-0/10630044057\r\nContent-Length: 1\r\n"
+                         "Content-Disposition: attachment; filename=\"huge.rar\"\r\nConnection: close\r\n\r\nR");
+        send_all(fd, hdr, (size_t)k);
+        close(fd);
+        return NULL;
+    }
     if (!strncmp(path, "/away", 5)) {
         int k = snprintf(hdr, sizeof(hdr), "HTTP/1.1 302 Found\r\nLocation: http://localhost:%d/files/leak.bin\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", g_port);
         send_all(fd, hdr, (size_t)k);
@@ -115,6 +126,7 @@ static void *serve_one(void *arg)
     long long cut = -1;
     if (!full) {
         S.open++;
+        if (S.open > S.peak) S.peak = S.open;
         if (S.cut_left > 0) {
             S.cut_left--;
             cut = S.cut_after;
@@ -142,23 +154,23 @@ static void *serve_one(void *arg)
         /* 0.16.59: a PKG renamed by a group: its name says nothing, its head has the content id */
         int ph = !strncmp(path, "/pkghead", 8);
         static const char head_cid[] = "EP0000-CUSA00042_00-RENAMEDBYGROUP00";
-        long long start = 0, end = FILE_SIZE - 1;
+        long long start = 0, end = g_size - 1;
         int partial = 0;
         char *r = strcasestr(req, "\r\nRange: bytes=");
         if (r && ranges) {
             start = strtoll(r + 15, &r, 10);
             if (*r == '-' && r[1] >= '0' && r[1] <= '9') end = strtoll(r + 1, NULL, 10);
-            if (end >= FILE_SIZE) end = FILE_SIZE - 1;
+            if (end >= g_size) end = g_size - 1;
             partial = 1;
         }
         int n;
         if (partial)
             n = snprintf(hdr, sizeof(hdr), "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes %lld-%lld/%lld\r\n"
                          "Content-Length: %lld\r\nETag: \"v%d\"\r\nContent-Disposition: attachment; filename=\"%s\"\r\n"
-                         "%sConnection: close\r\n\r\n", start, end, FILE_SIZE, end - start + 1, seed, ph ? "jogo_top_final.pkg" : "game.bin", type);
+                         "%sConnection: close\r\n\r\n", start, end, g_size, end - start + 1, seed, ph ? "jogo_top_final.pkg" : "game.bin", type);
         else
             n = snprintf(hdr, sizeof(hdr), "HTTP/1.1 200 OK\r\nContent-Length: %lld\r\nETag: \"v%d\"\r\n"
-                         "Content-Disposition: attachment; filename=\"game.bin\"\r\n%sConnection: close\r\n\r\n", FILE_SIZE, seed, type);
+                         "Content-Disposition: attachment; filename=\"game.bin\"\r\n%sConnection: close\r\n\r\n", g_size, seed, type);
         send_all(fd, hdr, (size_t)n);
         char buf[4096];
         long long sent = 0;
@@ -283,7 +295,7 @@ static int file_matches(const char *name, int seed)
         i++;
     }
     fclose(f);
-    return ok && i == FILE_SIZE;
+    return ok && i == g_size;
 }
 
 static int exists_in_dl(const char *name)
@@ -943,6 +955,133 @@ static void test_dl_same_link_again_goes_on_with_the_part_on_disk(void)
     remove_file("game (1).bin");
 }
 
+/* 0.0.137 (Kelvin): 64 really opens 64; 32 stays 32; with two together each has its half */
+static void test_dl_64_connections_are_real(void)
+{
+    static const int ask[] = { 64, 32 };
+    char what[100];
+    g_size = 100LL * 1024 * 1024 + 5;
+    for (int i = 0; i < 2; i++) {
+        server(1, 0, 0, 1500);
+        int id = add("/files/game.bin", ask[i]);
+        view_t v = wait_for(id, 0);
+        snprintf(what, sizeof(what), "%d asked: %d open at once, bytes match", ask[i], v.accepted);
+        check(!strcmp(v.state, "done") && v.accepted == ask[i] && file_matches("game.bin", 0), what);
+        dl_remove(id);
+        remove_file("game.bin");
+    }
+    settings_apply("{\"parallel\":2}");
+    server(1, 0, 0, 12000);
+    S.peak = 0;
+    int a = add("/files/game.bin", 64);
+    wait_for(a, 1024 * 1024);
+    int b = add("/files/game.bin", 64);
+    wait_for(b, 1024 * 1024);
+    view_t vb = wait_for(b, 0), va = wait_for(a, 0);
+    printf("two with 64: %d + %d, peak %d\n", va.accepted, vb.accepted, S.peak);
+    check(!strcmp(va.state, "done") && !strcmp(vb.state, "done"), "two with 64: both done");
+    check(S.peak > 64 && vb.accepted == 32, "two with 64: the second one gets half");
+    settings_apply("{\"parallel\":1}");
+    dl_remove(a);
+    dl_remove(b);
+    remove_file("game.bin");
+    remove_file("game (1).bin");
+    g_size = FILE_SIZE;
+}
+
+/* 0.0.136 (Kelvin, 30/12): a 10.6 GB part on a FAT32 drive stopped at 4 GB */
+static void test_dl_fat32_refuses_a_big_file_before_starting(void)
+{
+    server(1, 0, 0, 0);
+    setenv("PS4DM_TEST_FAT32", g_dl_dir, 1);
+    int big = add("/huge", 4);
+    view_t v = wait_for(big, 0);
+    check(!strcmp(v.state, "failed") && strstr(v.error, "FAT32"), "fat32: the big file is refused, saying why");
+    check(!exists_in_dl("huge.rar.part") && !exists_in_dl("huge.rar"), "fat32: nothing was written");
+    dl_remove(big);
+    int small = add("/files/game.bin", 4);
+    v = wait_for(small, 0);
+    check(!strcmp(v.state, "done") && file_matches("game.bin", 0), "fat32: a small file downloads as before");
+    dl_remove(small);
+    remove_file("game.bin");
+    unsetenv("PS4DM_TEST_FAT32");
+}
+
+/* When the drive does not say it is FAT32, the write that passes the limit does (EFBIG, made here with a limit of 5 MB) */
+static void test_dl_file_too_big_for_the_drive_says_fat32(void)
+{
+    struct rlimit was, lim;
+    server(1, 0, 0, 0);
+    signal(SIGXFSZ, SIG_IGN);
+    getrlimit(RLIMIT_FSIZE, &was);
+    lim = was;
+    lim.rlim_cur = 5 * 1024 * 1024;
+    setrlimit(RLIMIT_FSIZE, &lim);
+    int id = add("/files/game.bin", 1);
+    view_t v = wait_for(id, 0);
+    setrlimit(RLIMIT_FSIZE, &was);
+    check(!strcmp(v.state, "failed") && strstr(v.error, "FAT32"), "too big: the message says FAT32");
+    dl_remove(id);
+    remove_file("game.bin.part");
+    remove_file("game.bin.part.json");
+}
+
+static void drive(int out)
+{
+    char a[700], b[700];
+    static const char *const f[] = { "game.bin.part", "game.bin.part.json" };
+    for (int i = 0; i < 2; i++) {
+        snprintf(a, sizeof(a), "%s/%s", g_dl_dir, f[i]);
+        snprintf(b, sizeof(b), "%s/%s", g_root, f[i]);
+        check(rename(out ? a : b, out ? b : a) == 0, "drive: files moved");
+    }
+    if (out) setenv("PS4DM_TEST_NO_DRIVE", g_dl_dir, 1);
+    else unsetenv("PS4DM_TEST_NO_DRIVE");
+}
+
+/* how: 0 the service goes on, 1 it starts again without the drive, 2 the file came back shorter than its notes say */
+static void test_dl_drive_out_keeps_what_was_done(int how)
+{
+    char what[120], part[700];
+    server(1, 0, 0, 1000);
+    int id = add("/files/game.bin", 1);
+    wait_for(id, FILE_SIZE * 2 / 3);
+    dl_pause(id);
+    wait_state(id, "paused");
+    drive(1);
+    if (how == 1) {
+        dl_stop();
+        dl_init(g_state);
+    }
+    for (int i = 0; i < 2; i++) { /* tried twice without it */
+        dl_retry(id, -1, NULL);
+        view_t v = wait_for(id, 0);
+        snprintf(what, sizeof(what), "drive out (%d): says it is not connected, not that there is no space", how);
+        check(!strcmp(v.state, "failed") && strstr(v.error, "not connected"), what);
+    }
+    drive(0);
+    snprintf(part, sizeof(part), "%s/game.bin.part", g_dl_dir);
+    if (how == 2) check(truncate(part, FILE_SIZE / 2) == 0, "drive: cut");
+    server(1, 0, 0, 0);
+    dl_retry(id, -1, NULL);
+    view_t v = wait_for(id, 0);
+    snprintf(what, sizeof(what), "drive back (%d): done and bytes match", how);
+    check(!strcmp(v.state, "done") && file_matches("game.bin", 0), what);
+    snprintf(what, sizeof(what), "drive back (%d): it went on, not from the beginning", how);
+    check(S.sent < FILE_SIZE - 1024 * 1024, what);
+    dl_remove(id);
+    remove_file("game.bin");
+}
+
+/* PS4DM_TEST_PART="1/3" runs a third of the tests, so the parts can run side by side; without it, all */
+static int mine(void)
+{
+    static int n;
+    int k, of;
+    const char *t = getenv("PS4DM_TEST_PART");
+    return !t || sscanf(t, "%d/%d", &k, &of) != 2 || of < 1 || n++ % of == k - 1;
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/ps5dm_dl_XXXXXX";
@@ -965,27 +1104,31 @@ int main(void)
         return 1;
     }
 
-    test_dl_ranges_eight_connections_file_matches();
-    test_dl_no_ranges_one_connection_file_matches();
-    test_dl_server_limits_connections_goes_on_with_accepted();
-    test_dl_cut_connections_retry_file_matches();
-    test_dl_redirect_followed_file_matches();
-    test_dl_reuses_the_link_box_file_link();
-    test_dl_pause_restart_resume_keeps_what_was_done();
-    test_dl_pending_name_reads_a_renamed_pkg_head();
-    test_dl_file_changed_on_server_starts_over();
-    test_dl_paused_part_holds_the_extraction_but_not_the_files();
-    test_dl_cancel_deletes_temporary_files();
-    test_history_move_delete_cancel_follow_the_file();
-    test_dl_page_link_refused_keeps_part();
-    test_dl_page_link_just_given_fails_at_once();
-    test_dl_dead_failed_card_gives_its_name_to_a_new_download();
-    test_dl_speed_limit_holds_and_comes_off();
-    test_dl_headers_go_to_own_host_only();
-    test_dl_add_outside_roots_refused();
-    test_dl_clear_finished();
-    test_dl_damaged_list_comes_back_from_its_copy();
-    test_dl_same_link_again_goes_on_with_the_part_on_disk();
+    if (mine()) test_dl_ranges_eight_connections_file_matches();
+    if (mine()) test_dl_no_ranges_one_connection_file_matches();
+    if (mine()) test_dl_server_limits_connections_goes_on_with_accepted();
+    if (mine()) test_dl_cut_connections_retry_file_matches();
+    if (mine()) test_dl_redirect_followed_file_matches();
+    if (mine()) test_dl_reuses_the_link_box_file_link();
+    if (mine()) test_dl_pause_restart_resume_keeps_what_was_done();
+    if (mine()) test_dl_pending_name_reads_a_renamed_pkg_head();
+    if (mine()) test_dl_file_changed_on_server_starts_over();
+    if (mine()) test_dl_paused_part_holds_the_extraction_but_not_the_files();
+    if (mine()) test_dl_cancel_deletes_temporary_files();
+    if (mine()) test_history_move_delete_cancel_follow_the_file();
+    if (mine()) test_dl_page_link_refused_keeps_part();
+    if (mine()) test_dl_page_link_just_given_fails_at_once();
+    if (mine()) test_dl_dead_failed_card_gives_its_name_to_a_new_download();
+    if (mine()) test_dl_speed_limit_holds_and_comes_off();
+    if (mine()) test_dl_headers_go_to_own_host_only();
+    if (mine()) test_dl_add_outside_roots_refused();
+    if (mine()) test_dl_clear_finished();
+    if (mine()) test_dl_64_connections_are_real();
+    if (mine()) test_dl_fat32_refuses_a_big_file_before_starting();
+    if (mine()) test_dl_file_too_big_for_the_drive_says_fat32();
+    for (int how = 0; how < 3; how++) if (mine()) test_dl_drive_out_keeps_what_was_done(how);
+    if (mine()) test_dl_damaged_list_comes_back_from_its_copy();
+    if (mine()) test_dl_same_link_again_goes_on_with_the_part_on_disk();
     dl_stop();
 
     char cmd[400];

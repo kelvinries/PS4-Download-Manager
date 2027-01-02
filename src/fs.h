@@ -102,6 +102,10 @@ int fs_path_busy(const char *path);
 
 /* 1 when path is on a FAT32 drive. */
 int fs_is_fat32(const char *path);
+int fs_boot_is_fat32(const unsigned char *sector); /* 512 bytes: 1 FAT32, 0 another, -1 not known */
+
+/* 1 when path is on a USB/external drive that is not connected now */
+int fs_drive_missing(const char *path);
 
 /* A name for base that is free in dir. */
 void fs_free_name(const char *dir, const char *base, char *out, size_t n);

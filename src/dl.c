@@ -32,13 +32,14 @@
 #include <unistd.h>
 
 /* Only the app (OpenOrbis build, see tools/build-ps4.sh's -DPS4DM_APP) carries the daemon's own
- * compiled .elf embedded in it -- see dl_self_load_daemon() below. Neither the daemon's own build nor
+ * compiled .elf: a file of its package (servico.elf) since 0.0.156, because the program has a limit of size -- see
+ * dl_self_load_daemon() below; the header says how long it must be. Neither the daemon's own build nor
  * the host test build defines PS4DM_APP, so neither needs this generated header to exist; --optional
  * in the embed_web.py call that produces it means it is still fine (an empty, 0-length array) even
  * for an app build made before the daemon's own .elf has ever been built once. */
 #include "version.h"
 #ifdef PS4DM_APP
-#include "daemon_elf.h" /* generated from daemon/ps4dm-daemon/ps4dm-daemon.elf by tools/embed_web.py */
+#include "daemon_elf.h" /* DAEMON_ELF_LEN, written by tools/build-ps4.sh */
 #endif
 
 #define MAX_DL        64
@@ -578,7 +579,8 @@ static long long split_ahead(const dl_t *d)
     const char *t = getenv("PS4DM_SPLIT_AHEAD"); /* tests: small files, the same rule */
     if (t && atoll(t) > 0) return atoll(t);
 #endif
-    return !strncmp(d->dir, "/mnt/", 5) ? SPLIT_AHEAD : 0;
+    /* with more than 32 connections half as far, so together they still reach at most 2 GB ahead */
+    return strncmp(d->dir, "/mnt/", 5) ? 0 : d->conns > 32 ? SPLIT_AHEAD / 2 : SPLIT_AHEAD;
 }
 
 /* A segment for worker idx: one nobody works on, or a split of the largest one left (its second half, or on an
@@ -642,6 +644,12 @@ static void backoff(dl_t *d, int sec)
     for (int i = 0; i < sec * 10 && !d->stop; i++) sleep_ms(100);
 }
 
+/* 0.0.136 (Kelvin, 30/12): a 10.6 GB file stopped at 4 GB on a FAT32 drive with "File too large", and a retry with the
+ * drive taken out said "0.00 GB free" and forgot what was done */
+#define FAT32_MAX 4294967295LL
+#define FAT32_MSG "this drive is FAT32 and does not take a file larger than 4 GB"
+#define NO_DRIVE_MSG "the USB/external drive is not connected"
+
 static int write_at(dl_t *d, const char *buf, long long len, long long off)
 {
     long long w = 0;
@@ -649,7 +657,8 @@ static int write_at(dl_t *d, const char *buf, long long len, long long off)
         ssize_t k = pwrite(d->fd, buf + w, (size_t)(len - w), (off_t)(off + w));
         if (k <= 0) {
             char msg[192];
-            snprintf(msg, sizeof(msg), "cannot write the file: %s", errno == ENOSPC ? "drive full" : strerror(errno));
+            snprintf(msg, sizeof(msg), "%s%s", errno == EFBIG ? "" : "cannot write the file: ",
+                     errno == EFBIG ? FAT32_MSG : errno == ENOSPC ? "drive full" : strerror(errno));
             pthread_mutex_lock(&g_lock);
             snprintf(d->error, sizeof(d->error), "%s", msg);
             d->stop = STOP_FATAL;
@@ -996,6 +1005,68 @@ static int adopt_part(dl_t *d, const char *wanted, const http_info_t *info, long
     return got;
 }
 
+/* 0.0.136: the drive is back after a try without it (or the service started without it): what was done is read again
+ * from the .part.json. The drive may have been pulled out while writing, so each connection goes back a little, and
+ * nothing past the file's real end counts as done. */
+#define STEP_BACK (4LL * 1024 * 1024)
+static void reload_part(dl_t *d)
+{
+    char path[FS_PATH_MAX + 300];
+    dl_t *o = calloc(1, sizeof(*o));
+    if (!o) return;
+    snprintf(o->dir, sizeof(o->dir), "%s", d->dir);
+    snprintf(o->name, sizeof(o->name), "%s", d->name);
+    part_path(o, path, sizeof(path), ".part");
+    long long len = file_size_of(path);
+    if (len >= 0) load_part(o);
+    int ok = o->nseg > 0 && o->ranges && o->size > 0 && o->done > 0 && o->done <= o->size;
+    long long first = o->size, last = 0, left = 0;
+    for (int k = 0; k < o->nseg && ok; k++) {
+        seg_t *s = &o->seg[k];
+        ok = s->start >= 0 && s->pos >= s->start && s->end < o->size && s->pos <= s->end + 1;
+        if (s->pos > s->start && s->pos > last) last = s->pos;
+        if (s->pos <= s->end) {
+            if (s->pos < first) first = s->pos;
+            s->pos = s->pos - s->start > STEP_BACK ? s->pos - STEP_BACK : s->start;
+        }
+        left += s->end - s->pos + 1;
+    }
+    if (ok && last > len) { /* the file is shorter than its notes say: only its beginning is sure */
+        if (first > len) first = len;
+        first = first > STEP_BACK ? first - STEP_BACK : 0;
+        o->nseg = 1;
+        o->seg[0].start = o->seg[0].pos = first;
+        o->seg[0].end = o->size - 1;
+        o->seg[0].owner = -1;
+        left = o->size - first;
+    }
+    if (ok) {
+        pthread_mutex_lock(&g_lock);
+        memcpy(d->seg, o->seg, sizeof(d->seg));
+        d->nseg = o->nseg;
+        d->size = o->size;
+        d->done = o->size - left;
+        d->ranges = o->ranges;
+        snprintf(d->etag, sizeof(d->etag), "%s", o->etag);
+        snprintf(d->lastmod, sizeof(d->lastmod), "%s", o->lastmod);
+        if (!d->final_url[0]) snprintf(d->final_url, sizeof(d->final_url), "%s", o->final_url);
+        if (!d->link[0]) snprintf(d->link, sizeof(d->link), "%s", o->link);
+        g_dirty = 1;
+        pthread_mutex_unlock(&g_lock);
+        log_line("dl %d: the unfinished file is on the drive: going on with it from %lld of %lld", d->id, d->done, d->size);
+    }
+    free(o);
+}
+
+/* The drive is out: the download fails, and the next try reads what was done from the drive itself (reload_part) */
+static void fail_no_drive(dl_t *d)
+{
+    pthread_mutex_lock(&g_lock);
+    d->nseg = 0;
+    pthread_mutex_unlock(&g_lock);
+    fail(d, NO_DRIVE_MSG, 0);
+}
+
 static void delete_files(const char *dir, const char *name)
 {
     char path[FS_PATH_MAX + 300];
@@ -1316,6 +1387,13 @@ static void check_sha(dl_t *d, const char *path);
 /* Connections this download may open: what it asked for, but all the downloads running together share TOTAL_CONNS (many
  * handshakes at once make servers close the connection and the console's network time out) */
 #define TOTAL_CONNS 32
+/* 0.0.137 (Kelvin): 64 is back, for a download that asks for more than 32 (the choice stays at 32 unless changed). Its
+ * share comes from 64 instead of 32, so all together never pass 64. */
+static int total_for(int conns)
+{
+    return conns > TOTAL_CONNS ? DL_MAX_CONNS : TOTAL_CONNS;
+}
+
 /* the downloads running now (a plain read of the states: called with and without g_lock) */
 static int running_now(void)
 {
@@ -1330,7 +1408,7 @@ static int conns_cap(const dl_t *d)
     /* 0.16.54 (Kelvin): shared among the downloads running now, not among "how many at once". With 3 at once and
      * one download, it got 10 of 32 connections (the Naruto's "10 accepted" was this cap, not the server). */
     int running = running_now();
-    int cap = TOTAL_CONNS / (running > 0 ? running : 1);
+    int cap = total_for(d->conns) / (running > 0 ? running : 1);
     if (cap < 1) cap = 1;
     return d->conns < cap ? d->conns : cap;
 }
@@ -1349,6 +1427,12 @@ static void run(dl_t *d)
     http_url_for_log(d->url, where, sizeof(where));
     host_of(d->url, host, sizeof(host));
     log_line("dl %d: starting %s, %d connection(s)%s", d->id, where, d->conns, d->insecure ? ", certificate not checked" : "");
+
+    if (fs_drive_missing(d->dir)) { /* before the site is asked: its link may work only once */
+        fail_no_drive(d);
+        return;
+    }
+    if (d->nseg == 0 && d->name[0] && !d->wanted[0]) reload_part(d);
 
     /* 1. Probe. 0.16.54: a download that goes on (part on disk, its file's link known) asks that link first: the
      * site's page link may work only once (AkiraBox /download/e1...: asked again, it wanted a captcha and the
@@ -1419,6 +1503,13 @@ static void run(dl_t *d)
         d->page_error = 1;
         if (d->stop) finish_stopped(d, d->stop);
         else fail(d, PAGE_MSG, 0);
+        return;
+    }
+
+    /* also before anything on disk is touched */
+    if (size > FAT32_MAX && fs_is_fat32(d->dir)) {
+        if (d->stop) finish_stopped(d, d->stop);
+        else fail(d, FAT32_MSG, 0);
         return;
     }
 
@@ -1689,8 +1780,13 @@ static void run(dl_t *d)
         finish_stopped(d, stop);
         return;
     }
+    if (stop == STOP_FATAL && fs_drive_missing(d->dir)) {
+        fail_no_drive(d);
+        return;
+    }
     if (stop == STOP_FATAL) {
-        fail(d, d->error, 0);
+        snprintf(msg, sizeof(msg), "%s", d->error); /* 0.0.136: fail() writes d->error: from itself, it could come out empty */
+        fail(d, msg, 0);
         return;
     }
     fail(d, d->werr[0] ? d->werr : "the server stopped sending", 0);
@@ -2469,9 +2565,22 @@ static void __attribute__((unused)) diag_after_send(const char *state_dir, time_
     set_diag(DL_DIAG_STOPPED, "%.140s", msg[0] ? msg : "?");
 }
 
+/* The daemon's .elf from the package, whole, or NULL: a piece of it must never be sent */
+__attribute__((unused)) static char *service_file(const char *path, size_t len)
+{
+    FILE *f = fopen(path, "rb");
+    char *b = f ? malloc(len + 1) : NULL;
+    const size_t n = b ? fread(b, 1, len + 1, f) : 0;
+    if (f) fclose(f);
+    if (b && n == len && len > 64 && !memcmp(b, "\177ELF", 4)) return b;
+    log_line("dl: self-load: %s was not read: %s, %zu of %zu byte(s)", path, f ? "opened" : strerror(errno), n, len);
+    free(b);
+    return NULL;
+}
+
 /* Only meaningful in the app build (see PS4DM_APP above) and only called when daemon_alive() just
  * said no: tries to start a daemon itself, from the console alone, with no PC involved at all. Sends
- * the daemon's own .elf -- embedded into this very binary at build time -- straight to GoldHEN's own
+ * the daemon's own .elf -- a file of this app's package -- straight to GoldHEN's own
  * PayLoader (port 9090, confirmed on 08/12 to already be listening the moment GoldHEN itself is
  * activated, through its own webkit exploit run in the console's browser -- also no PC needed for
  * that part). This is the exact same port a PC's "nc -q0 <ip> 9090 < ps4dm-daemon.elf" has always
@@ -2490,12 +2599,6 @@ static int self_load_once(const char *state_dir, int wait_ms, char *err, size_t 
 {
     (void)wait_ms;
 #ifdef PS4DM_APP
-    if (DAEMON_ELF_LEN == 0) {
-        log_line("dl: self-load: no daemon build is embedded in this app, skipping");
-        set_diag(DL_DIAG_NO_ELF, NULL);
-        if (err) snprintf(err, errn, "no daemon build is embedded in this app");
-        return 0;
-    }
     char ip[INET_ADDRSTRLEN];
     if (!local_ipv4(ip, sizeof(ip))) {
         log_line("dl: self-load: no local IP yet, cannot reach GoldHEN's loader");
@@ -2524,23 +2627,32 @@ static int self_load_once(const char *state_dir, int wait_ms, char *err, size_t 
         close(fd);
         return 0;
     }
+    char *elf = service_file("/app0/assets/videos/servico.elf", DAEMON_ELF_LEN);
+    if (!elf) {
+        set_diag(DL_DIAG_NO_ELF, NULL);
+        if (err) snprintf(err, errn, "the daemon's file is missing from this app");
+        close(fd);
+        return 0;
+    }
     char boot[120];
     snprintf(boot, sizeof(boot), "%.90s/daemon-boot.txt", state_dir);
     unlink(boot); /* only what this send writes counts */
     size_t sent = 0;
     while (sent < DAEMON_ELF_LEN) {
-        ssize_t n = send(fd, DAEMON_ELF + sent, DAEMON_ELF_LEN - sent, 0);
+        ssize_t n = send(fd, elf + sent, DAEMON_ELF_LEN - sent, 0);
         if (n <= 0) {
             log_line("dl: self-load: send() failed after %zu/%u byte(s): %s", sent, DAEMON_ELF_LEN, strerror(errno));
             set_diag(DL_DIAG_SEND_FAILED, "%zu of %u bytes: %s", sent, DAEMON_ELF_LEN, strerror(errno));
             if (err) snprintf(err, errn, "send() failed after %zu/%u byte(s): %s", sent, DAEMON_ELF_LEN, strerror(errno));
             close(fd);
+            free(elf);
             return 0;
         }
         sent += (size_t)n;
     }
     close(fd);
-    log_line("dl: self-load: sent the embedded daemon (%u byte(s)) to GoldHEN's loader, waiting for it to start", DAEMON_ELF_LEN);
+    free(elf);
+    log_line("dl: self-load: sent the daemon (%u byte(s)) to GoldHEN's loader, waiting for it to start", DAEMON_ELF_LEN);
     /* 0.16.54: up to 12 s, not a fixed 3 s -- a slower console (6.72 Fat) may need more to start it, and the
      * app decides only once whether it downloads itself */
     time_t sent_at = time(NULL);
@@ -2991,7 +3103,7 @@ int dl_add(const char *url, const char *dir, const char *name, int conns, int in
     }
     if (conns <= 0) conns = settings_conns(); /* 0.16.54: the Options choice (32 unless changed) */
     if (conns <= 0) conns = DEFAULT_CONNS;
-    if (conns > TOTAL_CONNS) conns = TOTAL_CONNS; /* 0.16.54: more never opened (the shared total is 32) */
+    if (conns > DL_MAX_CONNS) conns = DL_MAX_CONNS;
 
     if (g_passive) {
         /* The daemon owns queue.json; relay the request and hand back a negative "pending" id --
@@ -3496,7 +3608,7 @@ int dl_pause(int id)
 int dl_set_conns(int id, int n)
 {
     if (n < 1) return 0;
-    if (n > TOTAL_CONNS) n = TOTAL_CONNS; /* 64 asked = the 32 the shared total allows (0.16.54) */
+    if (n > DL_MAX_CONNS) n = DL_MAX_CONNS;
     if (g_passive) {
         char j[80];
         if (id <= 0) return 0;

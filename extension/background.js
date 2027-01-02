@@ -36,7 +36,7 @@ chrome.contextMenus.onClicked.addListener(async function (info, tab) {
     await sendToPs4(info.linkUrl, info.pageUrl || (tab && tab.url) || "");
     markUp();
     say(TXT.sent, info.linkUrl, "ps4dm-sent");
-  } catch (e) { markDown(); say(TXT.failed, e.message, "ps4dm-fail"); }
+  } catch (e) { if (!e.answered) markDown(); say(TXT.failed, e.message, "ps4dm-fail"); }
 });
 
 /* PS4 mode: a download that the browser starts is cancelled here and sent to the PS4 */
@@ -62,11 +62,11 @@ chrome.downloads.onCreated.addListener(async function (item) {
     chrome.downloads.cancel(item.id, function () { chrome.downloads.erase({ id: item.id }); });
     say(TXT.sent, url, "ps4dm-sent");
   } catch (e) {
-    markDown();
-    if (paused) say(TXT.failed, failMsg(e) + " " + TXT.paused, "ps4dm-fail"); /* waits on the PC: resume it there if wanted */
+    if (!e.answered) markDown(); /* 1.2.1: only a PS4 that did not answer; the reason it gave stays on the next downloads too */
+    if (paused) say(TXT.failed, failMsg(e) + " " + (e.answered ? TXT.waits : TXT.paused), "ps4dm-fail"); /* waits on the PC: resume it there if wanted */
     else { /* the site does not let it pause: it would download whole here */
       chrome.downloads.cancel(item.id);
-      say(TXT.failed, failMsg(e) + " " + TXT.cancelled, "ps4dm-fail");
+      say(TXT.failed, failMsg(e) + " " + (e.answered ? TXT.gone : TXT.cancelled), "ps4dm-fail");
     }
   }
 });

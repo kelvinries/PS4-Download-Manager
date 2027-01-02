@@ -11,11 +11,11 @@
     <p class="intro" id="intro"></p>
     <label id="l-addr" for="addr"></label><input id="addr" placeholder="http://192.168.1.80:8130">
     <div class="grid2">
-      <div><label id="l-code" for="code"></label><input id="code" inputmode="numeric" maxlength="8" placeholder="1234"><small id="h-code"></small></div>
+      <div id="code-box" hidden><label id="l-code" for="code"></label><input id="code" inputmode="numeric" maxlength="8" placeholder="1234"><small id="h-code"></small></div>
       <div><label id="l-conns" for="conns"></label><input id="conns" type="number" min="0" max="32" placeholder="0"><small id="h-conns"></small></div>
     </div>
     <label id="l-dir" for="dir"></label>
-    <div class="dirrow"><input id="dir" placeholder="/data/Homebrew"><button class="btn" id="pick" type="button"></button></div>
+    <div class="dirrow"><input id="dir" placeholder="/data"><button class="btn" id="pick" type="button"></button></div>
     <small id="h-dir"></small>
     <div class="picker" id="picker" hidden>
       <div class="pk-head"><button class="btn sm" id="pk-up" type="button">&larr;</button><span class="pk-path" id="pk-path"></span></div>

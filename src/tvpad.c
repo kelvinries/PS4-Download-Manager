@@ -1,6 +1,9 @@
 #include "tvpad.h"
+#include "theme.h"
+#include "ui_text.h"
 
 #include "log.h"
+#include "screen.h"
 #include "update.h"
 #include "util.h"
 
@@ -17,6 +20,7 @@ static volatile int g_run;
 static pthread_t g_th;
 static int g_started;
 static int g_scroll, g_scroll_max;
+static int g_apoio; /* the support window is open */
 static volatile int g_rstick_y = 128; /* the right stick, up/down: 0 top, 128 centre, 255 bottom */
 
 int tvpad_scroll(void)
@@ -42,6 +46,26 @@ static void scroll_by(int d)
     if (g_scroll > g_scroll_max) g_scroll = g_scroll_max;
     if (g_scroll < 0) g_scroll = 0;
     pthread_mutex_unlock(&g_lock);
+}
+
+/* Pix is only for Brazil, so the support is on the TV only in Portuguese (Kelvin, 01/01/2027) */
+static int apoio_lang(void) { return !strcmp(ui_lang_code(), "pt") && theme_get() != THEME_ANIME; } /* nor in the theme with other people's characters */
+
+int tvpad_apoio(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int v = g_usable && apoio_lang() ? 1 + g_apoio : 0;
+    pthread_mutex_unlock(&g_lock);
+    return v;
+}
+
+static void apoio(int on, const char *why)
+{
+    pthread_mutex_lock(&g_lock);
+    int was = g_apoio;
+    g_apoio = on;
+    pthread_mutex_unlock(&g_lock);
+    if (was != on) log_line("tvpad: the support window %s (%s)", on ? "opens" : "closes", why);
 }
 
 void tvpad_view(char *dismissed, size_t n, int *usable)
@@ -134,6 +158,7 @@ static long read_buttons(int h)
 }
 #define B_CROSS  ORBIS_PAD_BUTTON_CROSS
 #define B_CIRCLE ORBIS_PAD_BUTTON_CIRCLE
+#define B_TRI    ORBIS_PAD_BUTTON_TRIANGLE
 #define B_UP     ORBIS_PAD_BUTTON_UP
 #define B_DOWN   ORBIS_PAD_BUTTON_DOWN
 #define HAVE_PAD 1
@@ -141,6 +166,7 @@ static long read_buttons(int h)
 #define HAVE_PAD 0
 #define B_CROSS  0x4000
 #define B_CIRCLE 0x2000
+#define B_TRI    0x1000
 #define B_UP     0x0010
 #define B_DOWN   0x0040
 #endif
@@ -151,7 +177,8 @@ static void *pad_main(void *arg)
     log_thread_name("tvpad");
     int h = -1, tries = 0, fresh = 1;
     long prev = 0;
-    long long next_try = 0, quiet = 0, held_since = 0, next_rep = 0;
+    long long next_try = 0, quiet = 0, held_since = 0, next_rep = 0, look = 0, opened = 0;
+    int hidden = 0;
 #if HAVE_PAD
     keep_user_at_start();
 #endif
@@ -164,11 +191,18 @@ static void *pad_main(void *arg)
         if (!wants) {
             if (!fresh) scroll_by(-100000); /* the next card starts at the top */
             fresh = 1;
-            sleep_ms(300); /* nothing on the card: the controller is not read at all */
-            continue;
-        }
+        } else apoio(0, "the update card");
 #if HAVE_PAD
         long long now = now_ms();
+        if (!wants && now >= look) { /* behind a game or the PS4's menu the controller is not ours: not read at all */
+            look = now + 500;
+            hidden = screen_hidden();
+        }
+        if (!wants && hidden) {
+            prev = -1; /* what is held when the app comes back does not count */
+            sleep_ms(300);
+            continue;
+        }
         if (h < 0) {
             if (tries < 6 && now >= next_try) {
                 h = open_pad();
@@ -190,6 +224,20 @@ static void *pad_main(void *arg)
         }
         long pressed = b & ~prev;
         prev = b;
+        if (!wants) { /* the app's own screen: only Triangle, and Circle to close */
+            if (!apoio_lang()) { /* no line and no window in this language: the button does nothing */
+                apoio(0, "the language");
+                prev = -1;
+                sleep_ms(300);
+                continue;
+            }
+            int open = tvpad_apoio() == 2;
+            if (pressed & B_TRI) { apoio(!open, "Triangle"); opened = now; }
+            else if (open && (pressed & B_CIRCLE)) apoio(0, "Circle");
+            else if (open && now - opened > 180000) apoio(0, "3 minutes");
+            sleep_ms(50);
+            continue;
+        }
         if (fresh) { /* the card just came up: a button already held does not count */
             fresh = 0;
             quiet = now + 400;
@@ -220,7 +268,7 @@ static void *pad_main(void *arg)
         }
         sleep_ms(50);
 #else
-        (void)h; (void)tries; (void)fresh; (void)prev; (void)next_try; (void)quiet; (void)held_since; (void)next_rep;
+        (void)h; (void)tries; (void)fresh; (void)prev; (void)look; (void)opened; (void)hidden; (void)next_try; (void)quiet; (void)held_since; (void)next_rep;
         sleep_ms(300);
 #endif
     }

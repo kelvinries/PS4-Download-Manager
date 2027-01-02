@@ -8,14 +8,14 @@ async function draw() {
   const st2 = document.createElement("small"); st2.textContent = on ? tr("clique para desligar", "click to turn off", "kapatmak için tıklayın") : tr("clique para ligar", "click to turn on", "açmak için tıklayın");
   b.append(st1, st2);
   b.className = cfg.mode === "on" ? "btn primary" : "btn";
-  $("opts").textContent = tr("Configurar endereço e código", "Set the address and code", "Adres ve kodu ayarla");
+  $("opts").textContent = tr("Configurar", "Settings", "Ayarlar");
   const st = $("st");
   st.className = "status"; st.textContent = tr("Verificando o PS4…", "Checking the PS4…", "PS4 kontrol ediliyor…");
   try {
     await ps4Fetch(cfg, "/api/state");
     st.className = "status ok"; st.textContent = tr("PS4 conectado: ", "PS4 connected: ", "PS4 bağlandı: ") + baseUrl(cfg.addr);
   } catch (e) {
-    st.className = "status bad"; st.textContent = tr("Sem conexão com o PS4: ", "No connection to the PS4: ", "PS4 bağlantısı yok: ") + e.message;
+    st.className = "status bad"; st.textContent = e.answered ? e.message : tr("Sem conexão com o PS4: ", "No connection to the PS4: ", "PS4 bağlantısı yok: ") + e.message;
   }
 }
 $("mode").onclick = async function () {

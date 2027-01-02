@@ -86,6 +86,14 @@ void log_thread_name(const char *name)
 void log_step(const char *step)
 {
     g_step = step;
+    if (g_log_fd >= 0) return;
+    /* before the log is open: a fall here left no trace (Teste 0.0.140, 01/01/2027). Straight to the system, no buffers. */
+    static int begun;
+    int fd = open("/data/ps4dm/start.txt", O_WRONLY | O_CREAT | (begun ? O_APPEND : O_TRUNC), 0644);
+    if (fd < 0) return;
+    begun = 1;
+    if (write(fd, step, strlen(step)) < 0 || write(fd, "\n", 1) < 0) { /* nothing to do about it */ }
+    close(fd);
 }
 
 const char *log_current_step(void)

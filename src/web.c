@@ -1,4 +1,5 @@
 #include "web.h"
+#include "bs.h"
 #include "dl.h"
 #include "errtr.h"
 #include "exhistory.h"
@@ -15,7 +16,11 @@
 #include "update.h"
 #include "util.h"
 #include "version.h"
-#include "web_index.h"  /* generated from web/index.html by tools/embed_web.py */
+#include "viewkey.h"
+#include "webio.h"
+#include "theme.h"
+#include "usage.h"
+#include "web_themes.h" /* the themes' styles and scripts (web/tema-*.css, .js), by tools/embed_themes.py */
 
 #include <ctype.h>
 #include <dirent.h>
@@ -49,35 +54,6 @@ static struct {
     long long phone;            /* when a phone last asked for the state */
 } g_web = { .fd = -1 };
 
-static void write_all(int fd, const void *buf, size_t len)
-{
-    const char *p = buf;
-    while (len > 0) {
-        ssize_t w = write(fd, p, len);
-        if (w <= 0) return;
-        p += w;
-        len -= (size_t)w;
-    }
-}
-
-static void respond(int fd, int code, const char *type, const char *extra, const void *body, size_t len)
-{
-    char hdr[512];
-    const char *text = code == 200 ? "OK" : code == 401 ? "Unauthorized" : code == 403 ? "Forbidden" : code == 404 ? "Not Found" : code == 409 ? "Conflict" : "Bad Request";
-    int n = snprintf(hdr, sizeof(hdr),
-                     "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %zu\r\nCache-Control: no-store\r\n"
-                     "%sConnection: close\r\n\r\n",
-                     code, text, type, len, extra ? extra : "");
-    write_all(fd, hdr, (size_t)n);
-    if (len) write_all(fd, body, len);
-}
-
-static void respond_json(int fd, int code, jb_t *b)
-{
-    if (b->failed) respond(fd, 500, "text/plain", NULL, "out of memory", 13);
-    else respond(fd, code, "application/json", NULL, b->buf, b->len);
-}
-
 /* {"ok":true} or {"ok":false,"error":"..."} */
 static void respond_result(int fd, int ok, const char *err)
 {
@@ -92,33 +68,6 @@ static void respond_result(int fd, int ok, const char *err)
     }
     respond_json(fd, ok ? 200 : 409, &b);
     jb_free(&b);
-}
-
-/* The value of key in a query string, URL-decoded */
-static int query_get(const char *query, const char *key, char *out, size_t cap)
-{
-    size_t klen = strlen(key);
-    for (const char *p = query; p && *p;) {
-        if (!strncmp(p, key, klen) && p[klen] == '=') {
-            p += klen + 1;
-            size_t o = 0;
-            while (*p && *p != '&' && o + 1 < cap) {
-                if (*p == '%' && p[1] && p[2]) {
-                    char hex[3] = { p[1], p[2], 0 };
-                    out[o++] = (char)strtol(hex, NULL, 16);
-                    p += 3;
-                } else {
-                    out[o++] = *p == '+' ? ' ' : *p;
-                    p++;
-                }
-            }
-            out[o] = 0;
-            return 1;
-        }
-        p = strchr(p, '&');
-        if (p) p++;
-    }
-    return 0;
 }
 
 #define PHONE_MS 6000
@@ -186,6 +135,52 @@ static void emit_roots(jb_t *b)
     fs_roots_json(b);
 }
 
+/* a theme's style or script, opened into o; 0 when it cannot be (no memory) */
+typedef struct { bs_t b; const unsigned char *p; size_t left; } part_src_t;
+static long part_read(bs_t *b, uint8_t *buf, size_t n)
+{
+    part_src_t *m = (part_src_t *)b;
+    if (n > m->left) n = m->left;
+    memcpy(buf, m->p, n);
+    m->p += n;
+    m->left -= n;
+    return (long)n;
+}
+static void part_close(bs_t *b) { (void)b; } /* on the stack */
+static int open_part(const theme_part_t *v, char *o)
+{
+    part_src_t m = { .b = { .read = part_read, .close = part_close }, .p = v->z, .left = v->zlen };
+    bs_t *in = inflate_open(&m.b);
+    size_t k = 0;
+    long r;
+    if (!in) return 0;
+    while (k < v->len && (r = in->read(in, (uint8_t *)o + k, v->len - k)) > 0) k += (size_t)r;
+    bs_close(in);
+    return k == v->len;
+}
+
+/* The page in the theme in use: its style goes at the end of <head>, its script at the end of <body> */
+static void send_page(int fd)
+{
+    const int th = theme_get();
+    const theme_part_t *part[5] = { &PAGE[0], &THEME_CSS[th], &PAGE[1], &THEME_JS[th], &PAGE[2] };
+    static const char *const before[5] = { "", "<style>\n", "</style>\n", "<script>\n", "</script>\n" };
+    size_t n = 64, o = 0;
+    for (int i = 0; i < 5; i++) n += part[i]->len;
+    char *p = malloc(n);
+    int ok = p != NULL;
+    for (int i = 0; i < 5 && ok; i++) {
+        size_t l = strlen(before[i]);
+        memcpy(p + o, before[i], l);
+        o += l;
+        ok = open_part(part[i], p + o);
+        o += part[i]->len;
+    }
+    if (ok) respond(fd, 200, "text/html; charset=utf-8", NULL, p, o);
+    else respond(fd, 503, "text/plain", NULL, "no memory for the page, try again", 33);
+    free(p);
+}
+
 static void send_state(int fd, const char *head)
 {
     char agent[256];
@@ -196,11 +191,12 @@ static void send_state(int fd, const char *head)
     char ip[64] = "", address[96] = "";
     if (local_ipv4(ip, sizeof(ip))) snprintf(address, sizeof(address), "http://%s:%d", ip, g_web.port);
     jb_init(&b);
-    jb_printf(&b, "{\"version\":\"%s\",\"build\":%d,\"lang\":\"%s\",\"lang_choice\":\"%s\",\"uptime\":%lld,\"roots_loaded\":%d,\"phone\":%s,\"address\":", PSDM_VERSION,
-              PSDM_BUILD, ui_lang_code(), ui_lang_choice(), (now_ms() - g_web.started) / 1000, http_roots_loaded(),
+    jb_printf(&b, "{\"version\":\"%s\",\"build\":%d,\"lang\":\"%s\",\"lang_choice\":\"%s\",\"theme\":\"%s\",\"uptime\":%lld,\"roots_loaded\":%d,\"phone\":%s,\"address\":", PSDM_VERSION,
+              PSDM_BUILD, ui_lang_code(), ui_lang_choice(), theme_name(theme_get()), (now_ms() - g_web.started) / 1000, http_roots_loaded(),
               g_web.phone && now_ms() - g_web.phone < PHONE_MS ? "true" : "false");
     jb_str(&b, address);
     jb_printf(&b, ",");
+    if (usage_available()) jb_printf(&b, "\"usage\":%s,", usage_on() ? "true" : "false");
     dl_state_json(&b);
     jb_printf(&b, ",");
     settings_refresh(); /* the daemon may have changed them (a renamed favourite folder) -- 0.16.30 */
@@ -222,6 +218,23 @@ static void send_state(int fd, const char *head)
     jb_printf(&b, "}");
     respond_json(fd, 200, &b);
     jb_free(&b);
+}
+
+/* What the background service needs to let this person follow the downloads with the app closed (view.c): the TV's code,
+ * told again whenever it changes, and the lasting key (kept here for GET /api/view) */
+static char g_view_key[VIEWKEY_LEN + 1];
+
+static void share_code(void)
+{
+    static char told[16];
+    char code[16], dir[300];
+    settings_code(code, sizeof(code));
+    if (!strcmp(code, told)) return;
+    snprintf(dir, sizeof(dir), "%s", g_web.log_path);
+    char *sl = strrchr(dir, '/');
+    if (sl) *sl = 0;
+    viewkey_publish(dir, code, g_view_key);
+    snprintf(told, sizeof(told), "%s", code);
 }
 
 static char g_info[1536];
@@ -425,7 +438,7 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
     } else if (!strcmp(action, "/resume")) {
         respond_result(fd, dl_resume(id), NULL);
     } else if (!strcmp(action, "/conns")) {
-        respond_result(fd, dl_set_conns(id, (int)json_num(body, "connections", 0)), "connections: 1 to 32");
+        respond_result(fd, dl_set_conns(id, (int)json_num(body, "connections", 0)), "connections: 1 to 64");
     } else if (!strcmp(action, "/retry")) {
         char pass[128];
         int has_pass = json_get(body, "password") && json_str(body, "password", pass, sizeof(pass));
@@ -741,33 +754,6 @@ static int from_our_page(const char *head)
     return strcasecmp(origin, ours) == 0;
 }
 
-/* "Authorization: Basic ..." carries user:password in base64; the user name is not looked at */
-static int password_given(const char *head, char *pass, size_t n)
-{
-    char auth[400];
-    if (!http_header(head, strlen(head), "Authorization", auth, sizeof(auth)) || strncasecmp(auth, "Basic ", 6)) return 0;
-    unsigned acc = 0;
-    int bits = 0;
-    char plain[300];
-    size_t k = 0;
-    for (const char *c = auth + 6; *c && *c != '='; c++) {
-        const char *al = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        const char *at = strchr(al, *c);
-        if (!at || !*c) continue;
-        acc = (acc << 6) | (unsigned)(at - al);
-        bits += 6;
-        if (bits >= 8) {
-            bits -= 8;
-            if (k + 1 < sizeof(plain)) plain[k++] = (char)((acc >> bits) & 0xff);
-        }
-    }
-    plain[k] = 0;
-    char *colon = strchr(plain, ':');
-    if (!colon) return 0;
-    snprintf(pass, n, "%s", colon + 1);
-    return 1;
-}
-
 /* ---------------------------------------------------------------- uploads from the PC
  * PUT /api/upload?dir=<folder>&name=<file> with the file as the body. It goes into <name>.ps4dm-part and takes its name when
  * all Content-Length bytes have come, so an upload that stops halfway never leaves a file that looks whole. */
@@ -1002,6 +988,7 @@ static int handle(int fd)
     if (settings_guard_on() && !strncmp(target, "/api/", 5)) {
         char given[200] = "";
         if (!password_given(head, given, sizeof(given)) || !settings_code_ok(given)) {
+            share_code(); /* 5 wrong ones made a new code */
             /* 0.16.58: said in the log (not the code itself), at most every 30 s: the PC extension keeps the code of
              * an earlier start, and its add was refused without a trace (22/12, 00:43) */
             static long long said_at;
@@ -1025,11 +1012,18 @@ static int handle(int fd)
     } else if (!strcmp(method, "PUT") && !strcmp(target, "/api/upload")) {
         handed = upload_start(fd, query);
     } else if (!strcmp(target, "/") || !strcmp(target, "/index.html")) {
-        respond(fd, 200, "text/html; charset=utf-8", NULL, HTML_INDEX, HTML_INDEX_LEN);
+        send_page(fd);
+    } else if (send_font(fd, target)) {
     } else if (!strcmp(target, "/ping")) {
         respond(fd, 200, "text/plain", "Access-Control-Allow-Origin: *\r\n", "ps4dm-ok", 8);
     } else if (!strcmp(target, "/api/state")) {
         send_state(fd, head);
+    } else if (!strcmp(target, "/api/view")) { /* the address that goes on with the app closed (view.c) */
+        jb_t b;
+        jb_init(&b);
+        jb_printf(&b, "{\"port\":%d,\"key\":\"%s\"}", PSDM_VIEW_PORT, g_view_key);
+        respond_json(fd, 200, &b);
+        jb_free(&b);
     } else if (!strcmp(target, "/api/errtr")) { /* the error messages' table, for the page's language (0.16.52) */
         jb_t b;
         jb_init(&b);
@@ -1081,26 +1075,7 @@ static int handle(int fd)
             jb_free(&b);
         }
     } else if (!strcmp(target, "/api/pkg/icon")) {
-        /* a PKG's icon from the cache the search fills (pkg.c): ?f=<16 hex>.png only, nothing else is served */
-        char f[40] = "";
-        int ok = query_get(query, "f", f, sizeof(f)) && strlen(f) == 20 && !strcmp(f + 16, ".png") && pkg_icon_dir()[0];
-        for (int i = 0; ok && i < 16; i++) ok = isxdigit((unsigned char)f[i]) != 0;
-        char full[FS_PATH_MAX + 48];
-        FILE *ic = NULL;
-        if (ok) {
-            snprintf(full, sizeof(full), "%s/%s", pkg_icon_dir(), f);
-            ic = fopen(full, "rb");
-        }
-        unsigned char *img = NULL;
-        size_t len = 0;
-        if (ic) {
-            img = malloc(1024 * 1024);
-            if (img) len = fread(img, 1, 1024 * 1024, ic);
-            fclose(ic);
-        }
-        if (img && len > 8) respond(fd, 200, "image/png", NULL, img, len);
-        else respond(fd, 404, "text/plain", NULL, "no icon", 7);
-        free(img);
+        send_pkg_icon(fd, query, NULL);
     } else if (!strcmp(target, "/api/pkg/meta")) {
         char path[FS_PATH_MAX];
         jb_t b;
@@ -1144,6 +1119,10 @@ static int handle(int fd)
         int ok = ui_lang_set(code);
         if (ok) log_line("web: language set to %s (now %s)", code, ui_lang_code());
         respond_result(fd, ok, "lang must be pt, en, tr or auto");
+    } else if (!strcmp(target, "/api/theme") && !strcmp(method, "POST")) {
+        char name[16] = "";
+        json_str(body, "theme", name, sizeof(name));
+        respond_result(fd, theme_set(name), "theme must be classic, anime, gold, blue, aurora, ruby, panel or waves");
     } else if (!strcmp(target, "/api/settings") && !strcmp(method, "POST")) {
         int ok = json_get(body, "limit") != NULL;
         if (ok) settings_set_limit(json_num(body, "limit", 0));
@@ -1174,6 +1153,9 @@ static int handle(int fd)
         int ok = json_get(body, "on") != NULL;
         if (ok) settings_set_guard(json_bool(body, "on", 1));
         respond_result(fd, ok, "on is required");
+    } else if (!strcmp(target, "/api/usage") && !strcmp(method, "POST")) {
+        int ok = json_get(body, "on") != NULL && usage_set(json_bool(body, "on", 1));
+        respond_result(fd, ok, "not saved");
     } else if (!strcmp(target, "/api/daemon/load") && !strcmp(method, "POST")) {
         char err[320] = "";
         int ok = dl_self_load_daemon_now(err, sizeof(err)); /* first: it fills in the message */
@@ -1274,6 +1256,7 @@ int web_init(int port, const char *log_path)
     g_web.fd = open_listener(0);
     if (g_web.fd < 0) return 0;
     g_web.started = now_ms();
+    share_code();
     g_web.running = 1;
     if (!thread_start(&g_web.thread, server, NULL, "web")) {
         g_web.running = 0;

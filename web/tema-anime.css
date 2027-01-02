@@ -1,0 +1,138 @@
+/* Tema Anime: a cena viva no alto (as duas imagens do Kelvin); cada download tem o seu lutador e a barra é a energia dele. Letra Saira (OFL). */
+@font-face { font-family: Saira; src: url(/fontes/saira.woff); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: Saira; src: url(/fontes/saira-italic.woff); font-weight: 500 800; font-style: italic; font-display: swap; }
+:root {
+  --bg-deep: #0c060e; --surface: #1a1020; --surface-soft: rgba(255,214,150,.1); --surface-soft-hover: rgba(255,214,150,.2);
+  --ink: #fff; --ink-dim: #ecdcc9; --ink-mute: #c9b3a4; --line: rgba(255,214,150,.15); --line-bright: rgba(255,214,120,.6);
+  --ps-blue: #f08a1c; --ps-cyan: #ffd75e; --ok: #a8f0b4; --warn: #ffd98a; --bad: #ffb0a0; --bar-bg: #0a0510;
+  --focus-ring: #fff; --focus-glow: rgba(255,200,80,.5); --acc: #ffd75e;
+  --cw: min(82vw, 1280px); --a: 24, 15, 42; --b: 60, 32, 66;
+}
+html { background: #0c060e; }
+body { position: relative; min-height: 100vh; overflow-x: hidden; background: #0c060e; padding-bottom: 50px; font-family: Saira, "Segoe UI", -apple-system, Roboto, system-ui, sans-serif; }
+#palco { position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: calc(var(--cw) * .5625 + 30px); overflow: hidden; pointer-events: none; background: linear-gradient(transparent 62%, #0c060e 90%), linear-gradient(90deg, rgb(var(--a)), rgb(var(--b)) 60%); }
+#cena { position: absolute; right: 0; top: 30px; width: var(--cw); aspect-ratio: 16 / 9; -webkit-mask: linear-gradient(90deg, transparent, #000 27%), linear-gradient(transparent, #000 12%, #000 88%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 27%), linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-composite: intersect; opacity: 0; transition: opacity .9s; }
+#cena.pronta { opacity: 1; }
+header, main, footer, .banner { position: relative; z-index: 1; }
+h1, h2, h3, .btn, nav button, .name, .badge, .lang-sel, summary, #luta { font-style: italic; }
+
+/* topo */
+header { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.head-inner { max-width: 1360px; padding: 48px 32px 8px; }
+.brand { gap: 14px; }
+.logo { width: 54px; height: 54px; background: none; box-shadow: none; border-radius: 0; overflow: visible; filter: drop-shadow(0 0 14px rgba(255,190,60,.55)); }
+.logo svg { width: 54px; height: 54px; }
+header h1 { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.2; font-size: 1.3em; font-weight: 750; letter-spacing: -.01em; }
+header h1 .ver { color: #f3dfc4; font-weight: 500; margin: 0; }
+nav { background: rgba(14,7,18,.62); border: 0; border-radius: 12px; padding: 5px; gap: 4px; transform: skewX(-9deg); }
+nav button, nav button:hover { background: none; box-shadow: none; border-radius: 8px; color: #fff0d8; font-weight: 650; }
+nav button > * { transform: skewX(9deg); }
+nav button:hover { background: rgba(255,214,120,.18); }
+nav button.sel, nav button.sel:hover { background: linear-gradient(#ffe98f, #ffb52e); color: #2a1202; box-shadow: none; }
+.lang-sel, .lang-sel:hover { background: rgba(14,7,18,.62); border: 0; border-radius: 10px; color: #fff0d8; padding: 11px 15px; }
+.lang-sel option, select option { background: #1a1020; color: #fff; }
+#apoio, #support { display: none !important; }
+
+/* a luta: o que a cena conta */
+#luta { height: calc(var(--cw) * .487 - 88px); position: relative; text-shadow: 0 2px 16px rgba(12,5,16,.75); }
+#luta .pct { position: absolute; left: 0; top: 44px; font-size: 8.6em; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: lining-nums tabular-nums; }
+#luta .pct small { font-size: .5em; font-weight: 500; margin-left: .06em; }
+#luta .txt { position: absolute; left: 3px; top: 206px; width: 30%; }
+#luta .nome { font-size: 1.32em; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#luta .mais { margin-top: 5px; font-size: 1.14em; font-weight: 600; color: #ffdf74; }
+#luta .mais + .mais { color: #fff; font-weight: 500; font-size: 1.02em; }
+#luta.vazio .pct { display: none; } #luta.vazio .txt { top: 120px; } #luta.vazio .nome { font-size: 1.7em; white-space: normal; }
+
+/* blocos */
+main { max-width: 1360px; padding: 0 32px 40px; }
+.card, .modal { border: 0; border-radius: 18px; background: linear-gradient(180deg, rgba(44,25,46,.95), rgba(26,15,32,.96) 140px, rgba(20,11,26,.97)); box-shadow: inset 0 1.5px 0 rgba(255,214,120,.42), 0 18px 40px rgba(6,2,10,.5); }
+h2 { font-weight: 750; font-size: 1.42em; color: #fff; }
+.card h2::before { display: none; }
+details.card { padding: 0; }
+details.card > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 17px 24px; font-weight: 700; cursor: pointer; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after { content: ""; width: 9px; height: 9px; border-right: 2.5px solid #ffd75e; border-bottom: 2.5px solid #ffd75e; transform: rotate(45deg); transition: transform .25s; margin: -4px 4px 0 12px; flex: none; }
+details.card[open] > summary::after { transform: rotate(-135deg); margin-top: 6px; }
+details.card[open] { padding: 0 24px 24px; }
+details.card[open] > summary { margin: 0 -24px 4px; }
+
+/* campos e botões */
+input[type=text], input[type=password], input:not([type]), select, textarea, .folder { width: 100%; font: inherit; color: #fff; background: rgba(8,3,12,.7); border: 1px solid rgba(255,214,150,.26); border-radius: 11px; padding: 12px 15px; }
+input:focus, textarea:focus, select:focus { border-color: #ffd75e; }
+::placeholder { color: #b39c94; opacity: 1; }
+.row > .folder.grow { width: auto; }
+.btn { border: 0; border-radius: 11px; background: rgba(255,214,150,.15); color: #fff0d8; box-shadow: none; font-weight: 650; }
+.btn:hover:not(:disabled) { background: rgba(255,214,150,.28); }
+.btn.primary, .btn.primary:hover:not(:disabled) { color: #2a1202; font-weight: 800; background: linear-gradient(180deg, #fff0a6, #ffc53a 52%, #ff9a1f); box-shadow: 0 4px 26px rgba(255,160,40,.38); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
+#start { padding: 16px; font-size: 1.18em; }
+.btn.danger { color: #ffc4ba; background: rgba(226,52,36,.28); }
+.fav { background: rgba(255,214,150,.13); border-color: transparent; }
+input[type=checkbox]:not(.box) { background: #0e0614; border-color: #a5773c; }
+input[type=checkbox]:not(.box)::before { background: #ecdcc9; }
+input[type=checkbox]:not(.box):checked { background: #f08a1c; border-color: #ffd75e; }
+input[type=checkbox]:not(.box):checked::before { background: #fff; }
+input.box { accent-color: #f08a1c; }
+
+/* downloads: o retrato de cada lutador e a energia dele */
+.dl-grid { gap: 20px; }
+#dl-clear-row:not(:empty) { margin-bottom: 14px; }
+.dl, .dl:first-child, .dl:last-child { --k1: #ff8a1e; --k2: #ffd24a; --rt: var(--r1); position: relative; border: 0; border-radius: 14px; padding: 16px 18px 16px 104px; margin-bottom: 12px; background: rgba(8,3,12,.5); }
+.dl:nth-child(5n+2) { --k1: #e2560c; --k2: #ffa83a; --rt: var(--r2); }
+.dl:nth-child(5n+3) { --k1: #1f56e8; --k2: #86c4ff; --rt: var(--r3); }
+.dl:nth-child(5n+4) { --k1: #c81e1e; --k2: #ff7a66; --rt: var(--r4); }
+.dl:nth-child(5n+5) { --k1: #b8480e; --k2: #ffbf52; --rt: var(--r5); }
+.dl::before { content: ""; position: absolute; left: 16px; top: 16px; width: 70px; height: 70px; border-radius: 14px; background: var(--rt) center/cover #1a1020; box-shadow: 0 0 0 2px var(--k2), 0 0 20px -2px var(--k1); }
+.dl:has(.badge.running) { background: linear-gradient(100deg, rgba(130,66,14,.5), rgba(34,16,24,.6)); }
+.dl .name { font-weight: 700; font-size: 1.1em; }
+.bar { height: 14px; border: 0; border-radius: 99px; overflow: visible; background: rgba(255,255,255,.1); }
+.bar > div, .bar.done > div, .bar.failed > div, .bar.paused > div, .bar:not(.done):not(.failed):not(.paused) > div { position: relative; overflow: visible; animation: none; height: 100%; min-width: 14px; border-radius: 99px; box-shadow: 0 0 16px 1px var(--k1); background: linear-gradient(transparent 28%, rgba(255,255,255,.85) 44% 56%, transparent 72%), linear-gradient(90deg, var(--k1), var(--k2)); }
+.bar:not(.done):not(.failed):not(.paused) > div::after { content: ""; position: absolute; left: auto; right: -13px; top: 50%; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%; transform: none; animation: ki 1.3s ease-in-out infinite alternate; background: radial-gradient(#fff 24%, var(--k2) 42%, transparent 70%); }
+@keyframes ki { from { transform: scale(.84); } to { transform: scale(1.14); } }
+.bar.paused > div { box-shadow: none; filter: saturate(.55) brightness(.85); } .bar.paused > div::after, .bar.done > div::after, .bar.failed > div::after { display: none; }
+.bar.failed { --k1: #7a1414; --k2: #ff6a58; }
+.badge { text-transform: none; letter-spacing: 0; font-weight: 700; border: 0; border-radius: 7px; background: rgba(255,214,150,.16); color: #fff0d8; }
+.badge.running, .badge.installing { background: linear-gradient(#ffe98f, #ffb52e); color: #2a1202; }
+.badge.running::before, .badge.installing::before { background: #c2410c; box-shadow: none; }
+.badge.done { background: rgba(120,220,130,.18); color: #bdf5c4; }
+.badge.failed, .badge.deleted, .badge.cancelled { background: rgba(230,60,40,.24); color: #ffc4ba; }
+.stats b { text-transform: none; letter-spacing: 0; font-weight: 500; color: #c9b3a4; }
+.speed, .stats .speed { color: #ffdf74; text-shadow: none; font-size: 1.06em; }
+footer button, footer button:hover { color: #ecdcc9; }
+.list, .pkgs li, pre.log { background: rgba(8,3,12,.5); border: 0; border-radius: 14px; }
+.roots .root-btn { border-radius: 14px; background: rgba(8,3,12,.5); border: 0; }
+.roots .root-btn.primary, .roots .root-btn.primary:hover:not(:disabled) { background: linear-gradient(120deg, #b8480e, #5a1c14); border: 0; box-shadow: none; color: #fff; }
+.roots .root-btn small, .roots .root-btn.primary small { color: #ffe6c8; }
+.bar-actions { background: rgba(26,15,32,.98); }
+.item.sel { background: rgba(240,138,28,.32); }
+
+/* fogo nos menus: as chamas ficam atrás das letras (fogo.js) */
+#fogo { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; pointer-events: none; }
+.fogo nav { background: none; }
+.fogo nav button { font-weight: 700; text-shadow: 0 1px 5px rgba(20,4,2,.9); }
+.fogo nav button:hover { background: none; color: #fff; }
+.fogo nav button.sel, .fogo nav button.sel:hover { background: none; color: #fff6de; font-weight: 800; text-shadow: 0 1px 2px rgba(40,8,0,.95), 0 0 9px rgba(50,10,0,.9); }
+.fogo nav button.sel svg { stroke-width: 2.6; opacity: 1; } .fogo nav button svg, .fogo .lang-sel svg { filter: drop-shadow(0 1px 2px rgba(40,8,0,.9)); }
+.fogo .lang-sel, .fogo .lang-sel:hover { background-color: transparent; font-weight: 700; text-shadow: 0 1px 4px rgba(20,4,2,.95); }
+
+@media (max-width: 900px) {
+  .head-inner { padding: 14px 16px 6px; }
+  nav { transform: none; } nav button > * { transform: none; }
+  #cena { top: 90px; } :root { --cw: 100vw; } #palco { height: calc(56vw + 90px); } #luta { height: calc(56vw - 60px); min-height: 330px; }
+  main { padding: 0 16px 40px; }
+}
+@media (max-width: 640px) {
+  .logo, .logo svg { width: 40px; height: 40px; }
+  header h1 { font-size: .9em; letter-spacing: -.02em; } .head-inner { gap: 8px; } .brand { gap: 9px; } .lang-sel, .lang-sel:hover { padding: 9px 9px; }
+  #palco { height: 566px; background: linear-gradient(transparent 76%, #0c060e 92%), linear-gradient(rgb(var(--a)), rgb(var(--b)) 62%); }
+  #cena { width: 119vw; right: 0; top: 246px; -webkit-mask: linear-gradient(transparent, #000 30%, #000 88%, transparent); mask: linear-gradient(transparent, #000 30%, #000 88%, transparent); }
+  #luta { height: 366px; min-height: 0; text-align: center; }
+  #luta .pct { right: 0; top: 10px; font-size: 5.4em; } #luta .txt { left: 0; right: 0; width: auto; top: 102px; }
+  #luta .nome { font-size: 1.02em; padding: 0 12px; } #luta .mais { font-size: 1em; margin-top: 2px; } #luta .mais + .mais { display: none; }
+  #luta.vazio .txt { top: 40px; } #luta.vazio .nome { font-size: 1.3em; }
+  main { padding: 0 12px 40px; }
+  .dl, .dl:first-child, .dl:last-child { padding: 13px 13px 13px 74px; }
+  .dl::before { left: 12px; top: 13px; width: 50px; height: 50px; border-radius: 11px; }
+  .dl .bar, .dl .stats, .dl .actions { margin-left: -61px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar > div::after { animation: none !important; } }

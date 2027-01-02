@@ -6,7 +6,7 @@ Gerenciador de downloads para **PS4 com GoldHEN**. Você abre uma página no cel
 link e o próprio console baixa o arquivo, com várias conexões ao mesmo tempo. Ele também extrai
 arquivos compactados e instala os PKGs de dentro, sozinho.
 
-Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.61** (veja `src/version.h`).
+Versão para PS4 criada por **Kelvin Ries** ([@KelvinRies_ no X](https://x.com/KelvinRies_)). Versão atual: **0.16.62** (veja `src/version.h`).
 
 - **Baixar o app (sempre a versão mais nova):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [página da última versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Guia completo para quem vai usar:** [`docs/GUIA.md`](docs/GUIA.md)
@@ -39,10 +39,9 @@ Os dois caminhos chegam no mesmo lugar. Siga **só o seu**, do começo ao fim.
 **3. Instale:** no PS4, **GoldHEN → Debug Settings → Package Installer** → escolha o `PS4DM.pkg`. O ícone
 **PS4 Download Manager** aparece na tela inicial.
 
-**4. Abra o app.** A TV mostra o **endereço** (por exemplo `http://192.168.1.80:8130`) e um **código de 4
-dígitos**.
+**4. Abra o app.** A TV mostra o **endereço** (por exemplo `http://192.168.1.80:8130`).
 
-**5. No PC,** digite esse endereço no navegador, digite o código e pronto: cole um link e clique em **Baixar**.
+**5. No PC,** digite esse endereço no navegador e pronto: cole um link e clique em **Baixar**.
 
 **Extras do PC:**
 - **Extensão do navegador:** manda para o PS4 os links dos sites que você abre no PC. Baixe o
@@ -68,14 +67,16 @@ dígitos**.
 **3. Instale:** no PS4, **GoldHEN → Debug Settings → Package Installer** → escolha o `PS4DM.pkg`. O ícone
 **PS4 Download Manager** aparece na tela inicial.
 
-**4. Abra o app.** A TV mostra um **QR code** e um **código de 4 dígitos**.
+**4. Abra o app.** A TV mostra um **QR code**.
 
-**5. No celular,** aponte a câmera para o QR code, toque no link, digite o código e pronto: cole um link e toque
-em **Baixar**.
+**5. No celular,** aponte a câmera para o QR code, toque no link e pronto: cole um link e toque em **Baixar**.
 
 > **Dica:** o celular precisa estar no **mesmo Wi‑Fi** do PS4, não nos dados móveis.
 
 ---
+
+> **A página pediu um código?** Digite os 4 dígitos que aparecem na TV. Isso acontece na versão 0.16.61 e
+> anteriores, ou se você ligou o código no card **Segurança**.
 
 **Nos dois caminhos:** depois de mandar o download, pode apertar o botão PS e jogar. O download, a extração e a
 instalação continuam sozinhos (veja abaixo). O passo a passo com mais detalhes está no
@@ -129,7 +130,7 @@ O app trabalha em **segundo plano**. Depois de mandar o download, aperte o botã
 ## O que ele faz
 
 ### Downloads
-- HTTP e HTTPS com até 32 conexões, **pausar e continuar** (inclusive depois de desligar o console),
+- HTTP e HTTPS com até 64 conexões (o padrão é 32), **pausar e continuar** (inclusive depois de desligar o console),
   fila, limite de velocidade, horário para começar e 1 a 3 downloads ao mesmo tempo.
 - **HTTPS leve:** a descriptografia usa as instruções AES-NI e PCLMUL do processador do PS4, cerca de 10× mais leve
   que antes. Sobra processador para o jogo aberto e para a internet rápida.
@@ -214,9 +215,11 @@ manda o link para o PS4) ou cole o link final que o navegador mostrou.
 - **Em partes** (`.part1.rar`, `.7z.001`, `.z01`…): o app espera **todas** as partes, inclusive as
   pausadas, e extrai uma vez só.
 - Formatos: **RAR5** (com senha, sólido, em volumes), **7z** (LZMA/LZMA2, BCJ/BCJ2, delta, AES-256),
-  **zip/zip64** (com senha clássica), **tar**, **tar.gz**, **tar.xz**, **gz** e **xz**. RAR4 (o formato
-  antigo) ainda não.
-- Verificado no console: RAR5 de 6,2 GB (janela de 32 MB) e RAR5 de 1,6 GB com senha.
+  **zip/zip64** (com senha clássica), **tar**, **tar.gz**, **tar.xz**, **gz** e **xz**. **RAR4**
+  (o formato antigo, também em `.rar` + `.r00`, `.r01`…) só quando o arquivo foi guardado **sem compressão** e sem
+  senha (0.16.62 em diante).
+- Verificado no console: RAR5 de 6,2 GB (janela de 32 MB), RAR5 de 1,6 GB com senha e RAR4 sem compressão de
+  31,4 GB em 90 partes.
 - **Senha pedida na hora:** se o compactado tiver senha e você não informou, a página pergunta; senha
   errada, ela avisa e pergunta de novo.
 - **Vários PKGs de uma vez (jogo + update + DLCs):** na aba **Arquivos**, marque todos e toque em
@@ -246,12 +249,17 @@ Depois, instale o `.pkg` ou extraia o compactado pela aba **Arquivos** ou pela a
 - **Extensão para Chrome/Edge/Brave** (`extension/`): você passa pelo site no PC e ela manda o link final ao PS4.
 - **Tela na TV** com QR code, downloads (tamanho, velocidade e "faltam X min"), extração e rede
   (cabo ou Wi-Fi, com o nome da rede).
-- **Proteção da página** com o código de 4 dígitos da TV (dá para desligar).
+- **8 temas** (0.16.62 em diante): Clássico, Anime, Ouro, Azul, Aurora, Rubi, Painel e Ondas. O botão **Temas** da
+  página troca a página, a TV e a abertura.
+- **Acompanhar com o app fechado** (0.16.62 em diante): a página continua mostrando o progresso, só para olhar.
+- **Proteção da página** com um código de 4 dígitos mostrado na TV (opcional, vem desligada).
 - Página, TV e avisos em **português, inglês e turco** (turco por [korayaclan](https://github.com/korayaclan)). Quer o app no seu idioma? Veja a [Issue #10](https://github.com/kelvinries/PS4-Download-Manager/issues/10).
 
 ## Limites conhecidos
 - **Captcha não é contornado** (é de propósito). Use o TorBox, a extensão do PC ou o link final.
-- A **página não usa HTTPS**: use só em rede de confiança. O código da TV só afasta curiosos.
+- A **página não usa HTTPS**: use só em rede de confiança. Quem estiver na mesma rede abre a página só com
+  o endereço. Se a rede for dividida com outras pessoas, ligue o código de 4 dígitos no card **Segurança**; ele só
+  afasta curiosos.
 - **Pastas** do Mega e do AkiraBox ainda não; cole o link de cada arquivo.
 - **Senha do 1fichier pelo TorBox** ainda não é repassada (direto pelo app funciona).
 - **Não instale pelo app o pkg do próprio PS4 Download Manager** (o app recusa). Veja "Atualizar o app".
@@ -342,12 +350,24 @@ Na página, abra a aba **Log** e toque em **Enviar relatório** (0.16.55 em dian
 aconteceu e toque em **Enviar**. Vão a versão, a firmware, o modelo, o espaço livre e os logs, **já limpos** (dos
 links ficam só o site e o nome do arquivo; IPs de fora da rede de casa, senhas, cookies e chaves são apagados).
 O relatório vai, pelo PS4, a um serviço do desenvolvedor no Cloudflare e fica numa issue de um repositório
-**privado** no GitHub: só o desenvolvedor vê, e nada é enviado sem você tocar em **Enviar**. Quer resposta?
+**privado** no GitHub: só o desenvolvedor vê, e o relatório só sai quando você toca em **Enviar**. Quer resposta?
 Deixe seu @ do X ou e-mail no campo opcional de contato (0.16.56 em diante); em branco, fica anônimo.
 [Detalhes no Guia, seção 21](docs/GUIA.md#21-como-pedir-ajuda-mandar-o-log).
 
 Prefere mandar você mesmo? **Copiar log** copia tudo (sem limpar). Os arquivos também ficam no PS4, em
 `/data/ps4dm/ps4dm.txt` (app) e `/data/ps4dm/daemon.txt` (serviço de fundo).
+
+## 🔒 Privacidade: a contagem de usuários
+A partir da **0.16.62**, o app faz uma **contagem anônima** para sabermos quantos PS4 usam o PS4DM. Ele envia só:
+- a versão do app (e se é a oficial ou a Teste);
+- a firmware do PS4;
+- a data da última contagem.
+
+**Não vão** links, nomes de jogos ou arquivos, conta da PSN nem número de série, e o app não cria nenhum código para
+identificar você. O servidor guarda só totais por dia, semana e mês.
+
+**Não quer participar?** Na página do app, abra **Segurança** e toque em **Desligar a contagem**. Tudo continua
+funcionando igual. [Detalhes no Guia, seção 17](docs/GUIA.md#contagem-anônima-de-usuários-01662-em-diante).
 
 ## Para quem desenvolve
 

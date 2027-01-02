@@ -12,3 +12,7 @@ tests/archives/
 tools/report-worker/node_modules/
 tools/report-worker/.wrangler/
 tools/report-worker/package*.json
+
+# os vídeos e sons dos temas são grandes demais para o Git: estão no PS4DM-<versão>-source.zip de cada release
+assets/temas/*.bin
+assets/temas/*.pcm

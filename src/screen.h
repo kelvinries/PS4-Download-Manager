@@ -14,5 +14,7 @@ void screen_watch(void);
 
 /* Takes the system's launch picture away (once; later calls do nothing). */
 void screen_hide_splash(const char *why);
+/* the PS4's menu or a game is in front of the app */
+int screen_hidden(void);
 
 #endif

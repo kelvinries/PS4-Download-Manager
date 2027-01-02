@@ -12,6 +12,8 @@
 #include "screen.h"
 #include "settings.h"
 #include "torbox.h"
+#include "theme.h"
+#include "usage.h"
 #include "ui_text.h"
 #include "update.h"
 #include "util.h"
@@ -63,10 +65,13 @@ static void system_info(void)
     memset(&v, 0, sizeof(v));
     v.size = sizeof(v);
     char line[160];
-    if (sceKernelGetSystemSwVersion(&v) == 0 && v.ver)
+    if (sceKernelGetSystemSwVersion(&v) == 0 && v.ver) {
+        char fw[12];
+        snprintf(fw, sizeof(fw), "%x.%02x", (unsigned)(v.ver >> 24), (unsigned)((v.ver >> 16) & 0xFF));
+        usage_firmware(fw);
         snprintf(line, sizeof(line), "Firmware: %x.%02x, console: %s", (unsigned)(v.ver >> 24), (unsigned)((v.ver >> 16) & 0xFF),
                  sceKernelHasNeoMode() ? "PS4 Pro" : "PS4 (Fat or Slim)");
-    else
+    } else
         snprintf(line, sizeof(line), "Firmware: unknown, console: %s", sceKernelHasNeoMode() ? "PS4 Pro" : "PS4 (Fat or Slim)");
     log_line("main: %s", line);
     web_info_add(line);
@@ -251,6 +256,8 @@ static int busy_path(const char *path)
 
 int main(void)
 {
+    long long began = now_ms();
+    log_step("main " PSDM_VERSION);
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
     signal(SIGPIPE, SIG_IGN);
@@ -259,8 +266,12 @@ int main(void)
     probe_start();
     log_step("paths");
     set_paths();
+    log_step("theme");
+    theme_init(STATE_DIR); /* before the intro: each theme has its own */
+    log_step("language");
     ui_lang_init(STATE_DIR); /* 0.16.54: the console's language, or the one chosen on the page */
     probe_set_log(LOG_PATH);
+    log_step("log");
     trim_log();
     log_init(LOG_PATH);
     log_thread_name("main");
@@ -279,6 +290,7 @@ int main(void)
                  tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
         web_info_add(top);
     }
+    log_line("main: %lld ms from the program's start to here", now_ms() - began);
 #if defined(PS4DM_SCREEN) && defined(PS4DM_INTRO)
     screen_intro_start(STATE_DIR); /* the intro plays during the start below, and stays until the app is ready */
 #endif
@@ -317,6 +329,7 @@ int main(void)
         upd_init(STATE_DIR, pkg_dir);
 #endif
     }
+    usage_init(STATE_DIR);
     log_step("starting the page");
     if (!web_init(PSDM_PORT, LOG_PATH)) log_line("main: the page did not start");
     log_step("starting the screen");
@@ -373,6 +386,7 @@ int main(void)
 
     log_step("stopping");
     log_line("main: shutting down");
+    usage_stop();
     upd_stop();
     tb_stop();
     screen_stop();

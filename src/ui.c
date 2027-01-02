@@ -1,7 +1,16 @@
 #include "ui.h"
 #include "dl.h"
 
+/* One copy of the letters and of the update's text for all the themes: each ui_*.c had its own (0.0.140: 8 x 140 KB) */
+#if defined(UI_THEME) && UI_THEME
+#define FONT_W 16
+#define FONT_H 32
+#define FONT_N 167
+extern const unsigned short font_cp[FONT_N];
+extern const unsigned char font_px[FONT_N][FONT_W * FONT_H];
+#else
 #include "font_data.h"
+#endif
 #include "qr.h"
 
 #include <stdio.h>
@@ -10,18 +19,137 @@
 #include <strings.h>
 
 /* ---- colours (0xAARRGGBB) */
-#define C_BG1   0x0a1020
-#define C_BG2   0x12203f
-#define C_CARD  0x15213d
-#define C_EDGE  0x25385f
-#define C_TEXT  0xe8eefc
-#define C_DIM   0x8fa1c4
-#define C_ACC   0x4cc2ff
-#define C_ACC2  0x8a6bff
-#define C_GREEN 0x3ddc97
-#define C_RED   0xff6b6b
-#define C_AMBER 0xffc857
-#define C_TRACK 0x1f3052
+/* The themes (src/theme.h): ui_anime.c, ui_ouro.c, ui_azul.c, ui_aurora.c, ui_rubi.c, ui_painel.c and ui_ondas.c include this file again with UI_THEME 1 to 7, each with
+ * its colours and its own main screen. Without it this is the Classic (src/ui_classico.h), and ui_draw() hands over to the others. */
+#ifndef UI_THEME
+#define UI_THEME 0
+#endif
+#if UI_THEME
+extern uint32_t *ui_base, *ui_still, *ui_work;
+extern int ui_own;
+#else
+uint32_t *ui_base, *ui_still, *ui_work; /* the themes' kept pictures (8 MB each), of the theme in ui_own */
+int ui_own = -1;
+void ui_draw_anime(uint32_t *px, int pitch, const ui_state_t *s);
+void ui_draw_ouro(uint32_t *px, int pitch, const ui_state_t *s);
+void ui_draw_azul(uint32_t *px, int pitch, const ui_state_t *s);
+void ui_draw_aurora(uint32_t *px, int pitch, const ui_state_t *s);
+void ui_draw_rubi(uint32_t *px, int pitch, const ui_state_t *s);
+void ui_draw_painel(uint32_t *px, int pitch, const ui_state_t *s);
+void ui_draw_ondas(uint32_t *px, int pitch, const ui_state_t *s);
+#endif
+#if UI_THEME == 1
+#define ui_draw ui_draw_anime
+#define C_BG1   0x140a18
+#define C_BG2   0x2a1626
+#define C_CARD  0x2c192e
+#define C_EDGE  0xb07a34
+#define C_TEXT  0xffffff
+#define C_DIM   0xecdcc9
+#define C_ACC   0xffb52e
+#define C_ACC2  0xffdf74
+#define C_GREEN 0xa8f0b4
+#define C_RED   0xffb0a0
+#define C_AMBER 0xffd98a
+#define C_TRACK 0x4a2c34
+#elif UI_THEME == 2
+#define ui_draw ui_draw_ouro
+#define C_BG1   0x0a0806
+#define C_BG2   0x1a140b
+#define C_CARD  0x1a150d
+#define C_EDGE  0x7a5c22
+#define C_TEXT  0xfff6e0
+#define C_DIM   0xd6c398
+#define C_ACC   0xd99a2b
+#define C_ACC2  0xffe9a8
+#define C_GREEN 0xa8e6a0
+#define C_RED   0xffa28c
+#define C_AMBER 0xffd46a
+#define C_TRACK 0x3a2e18
+#elif UI_THEME == 3
+#define ui_draw ui_draw_azul
+#define C_BG1   0x02060e
+#define C_BG2   0x03285c
+#define C_CARD  0x030f26
+#define C_EDGE  0x7fa9e6
+#define C_TEXT  0xffffff
+#define C_DIM   0xc2d6f6
+#define C_ACC   0x2f86ff
+#define C_ACC2  0x9ccaff
+#define C_GREEN 0x8ff0c8
+#define C_RED   0xffb0b0
+#define C_AMBER 0xffd98a
+#define C_TRACK 0x12315f
+#elif UI_THEME == 4
+#define ui_draw ui_draw_aurora
+#define C_BG1   0x000000
+#define C_BG2   0x0a0614
+#define C_CARD  0x07070f
+#define C_EDGE  0x4a45f5
+#define C_TEXT  0xffffff
+#define C_DIM   0xb7c0e6
+#define C_ACC   0x2a86ff
+#define C_ACC2  0xa84ff5
+#define C_GREEN 0x86f5cc
+#define C_RED   0xff9dac
+#define C_AMBER 0xffd58a
+#define C_TRACK 0x1c1f3c
+#elif UI_THEME == 5
+#define ui_draw ui_draw_rubi
+#define C_BG1   0x2b0410
+#define C_BG2   0x64203a
+#define C_CARD  0x3c0614
+#define C_EDGE  0xb73059
+#define C_TEXT  0xfff4f0
+#define C_DIM   0xf3ccd6
+#define C_ACC   0xff7ba3
+#define C_ACC2  0xf9e0db
+#define C_GREEN 0xb8f2d2
+#define C_RED   0xffb3a8
+#define C_AMBER 0xffdf9c
+#define C_TRACK 0x761735
+#elif UI_THEME == 6
+#define ui_draw ui_draw_painel
+#define C_BG1   0x050a14
+#define C_BG2   0x0c1422
+#define C_CARD  0x0c1422
+#define C_EDGE  0x3c5f9c
+#define C_TEXT  0xf4f8ff
+#define C_DIM   0xb3c2dc
+#define C_ACC   0x2b86ff
+#define C_ACC2  0x6cc0ff
+#define C_GREEN 0x5cf0a0
+#define C_RED   0xff9a9a
+#define C_AMBER 0xffd060
+#define C_TRACK 0x14233f
+#elif UI_THEME == 7
+#define ui_draw ui_draw_ondas
+#define C_BG1   0x01071c
+#define C_BG2   0x04206a
+#define C_CARD  0x04112e
+#define C_EDGE  0x4a86e0
+#define C_TEXT  0xf5f9ff
+#define C_DIM   0xbccdec
+#define C_ACC   0x2f8cff
+#define C_ACC2  0x7ccaff
+#define C_GREEN 0x6cf0b0
+#define C_RED   0xff9a9a
+#define C_AMBER 0xffcf4a
+#define C_TRACK 0x0c2458
+#else
+#define C_BG1   0x04050d
+#define C_BG2   0x0e2450
+#define C_CARD  0x0f1640
+#define C_EDGE  0x35479c
+#define C_TEXT  0xffffff
+#define C_DIM   0xb7c1ea
+#define C_ACC   0x3fa2ff
+#define C_ACC2  0x9a5cff
+#define C_GREEN 0x35dd94
+#define C_RED   0xff8b8b
+#define C_AMBER 0xffc14d
+#define C_TRACK 0x1b2054
+#endif
 
 typedef struct {
     uint32_t *px;
@@ -78,7 +206,7 @@ static void rrect_g(cv_t *c, int x, int y, int w, int h, int r, uint32_t a, uint
 
 static void rrect(cv_t *c, int x, int y, int w, int h, int r, uint32_t col) { rrect_g(c, x, y, w, h, r, col, col, 0); }
 
-static void card(cv_t *c, int x, int y, int w, int h)
+__attribute__((unused)) static void card(cv_t *c, int x, int y, int w, int h)
 {
     rrect(c, x, y, w, h, 22, C_EDGE);
     rrect(c, x + 2, y + 2, w - 4, h - 4, 20, C_CARD);
@@ -193,9 +321,10 @@ typedef struct {
 } str_t;
 
 enum { S_TITLE, S_OPEN, S_SCAN, S_STEP1, S_STEP2, S_STEP3, S_NET, S_ONLINE, S_OFFLINE, S_NOIP, S_ACTIVE, S_SPEED, S_DOWNLOADS, S_NONE, S_NONE2,
-       S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_INSTALLING, S_INSTALLED, S_INST_QUEUE, S_PW_WAIT, S_PW_HOW, S_PW_MORE, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_LOCKED, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD,
+       S_QUEUED, S_PAUSED, S_FAILED, S_DONE, S_FOOT, S_UP, S_EXTRACT, S_COPY, S_MOVE, S_DELETE, S_JOBDONE, S_JOBFAIL, S_JOBCANCEL, S_INSTALLING, S_INSTALLED, S_INST_QUEUE, S_PW_WAIT, S_PW_HOW, S_PW_MORE, S_ADDR, S_PORT, S_STATUS, S_MORE, S_PIN, S_DISK, S_FREE, S_USED, S_TB_PREP, S_TB_ADD,
+       S_AP_HINT, S_AP_T, S_AP_TEXT, S_AP_1, S_AP_2, S_AP_3, S_AP_CLOSE,
        S_U_NEW, S_U_HAVE, S_U_DL, S_U_READY, S_U_READY2, S_U_INST, S_U_INST2, S_U_ERR, S_U_GET, S_U_LATER, S_U_INSTALL, S_U_RETRY, S_U_NOPAD, S_U_WAIT, S_U_SCROLL, S_U_FALLBACK,
-       S_DM_NO_IP, S_DM_NO_GOLDHEN, S_DM_SEND, S_DM_NOT_STARTED, S_DM_STOPPED, S_DM_LATE, S_DM_NO_ELF };
+       S_DM_NO_IP, S_DM_NO_GOLDHEN, S_DM_SEND, S_DM_NOT_STARTED, S_DM_STOPPED, S_DM_LATE, S_DM_NO_ELF, S_REST };
 static const str_t T[] = {
     [S_TITLE] = { "PS4 Download Manager", "PS4 Download Manager", "PS4 Download Manager" },
     [S_OPEN] = { "ABRA NO CELULAR OU NO PC", "OPEN ON YOUR PHONE OR PC", "TELEFON VEYA PC'DE AÇIN" },
@@ -208,6 +337,8 @@ static const str_t T[] = {
     [S_DM_STOPPED] = { "Sem serviço de fundo: ele parou. Veja na página", "No background service: it stopped. See the page", "Arka plan servisi yok: durdu. Sayfaya bakın" },
     [S_DM_LATE] = { "O serviço de fundo abriu depois: abra o app de novo", "The background service started late: reopen the app", "Arka plan servisi geç başladı: uygulamayı yeniden açın" },
     [S_DM_NO_ELF] = { "Sem serviço de fundo nesta versão", "No background service in this build", "Bu sürümde arka plan servisi yok" },
+    /* 0.0.120 (Kelvin): always on the TV -- in rest mode the PS4 stops GoldHEN's payloads, and the downloads with them */
+    [S_REST] = { "Não use o modo repouso enquanto baixa", "Don't use rest mode while downloading", "İndirirken dinlenme modunu kullanmayın" },
     [S_STEP1] = { "1  Fique na mesma rede", "1  Join the same network", "1  Aynı ağa bağlanın" },
     [S_STEP2] = { "2  Abra o endereço acima", "2  Open the address above", "2  Yukarıdaki adresi açın" },
     [S_STEP3] = { "3  Cole o link e baixe", "3  Paste a link, tap Get", "3  Linki yapıştır, indir" },
@@ -244,7 +375,6 @@ static const str_t T[] = {
     [S_STATUS] = { "Estado", "Status", "Durum" },
     [S_MORE] = { "e mais %d", "and %d more", "ve %d tane daha" },
     [S_PIN] = { "Código da página", "Page code", "Sayfa kodu" },
-    [S_LOCKED] = { "Página aberta a todos", "Page open to everyone", "Sayfa herkese açık" },
     [S_DISK] = { "Disco", "Disk", "Disk" },
     [S_FREE] = { "livres", "free", "boş" },
     [S_USED] = { "usado", "used", "kullanılan" },
@@ -266,12 +396,19 @@ static const str_t T[] = {
     [S_U_INSTALL] = { "Instalar agora", "Install now", "Şimdi kur" },
     [S_U_RETRY] = { "Tentar de novo", "Try again", "Tekrar dene" },
     [S_U_NOPAD] = { "Para atualizar, abra a página no celular ou no PC.", "To update, open the page on your phone or PC.", "Güncellemek için sayfayı telefon veya PC'de açın." },
+    [S_AP_HINT] = { "Apoiar o app", "", "" },
+    [S_AP_T] = { "Apoiar o projeto", "", "" },
+    [S_AP_TEXT] = { "O PS4DM é gratuito, com tudo liberado. Se ele te ajudou, ajude a pagar as ferramentas que mantêm o app.", "", "" },
+    [S_AP_1] = { "Abra o app do seu banco", "", "" },
+    [S_AP_2] = { "Em Pix, leia o QR code", "", "" },
+    [S_AP_3] = { "Escolha o valor", "", "" },
+    [S_AP_CLOSE] = { "Fechar", "", "" },
     [S_U_WAIT] = { "Pode continuar usando o app enquanto baixa.", "You can keep using the app while it downloads.", "İndirme sürerken uygulamayı kullanmaya devam edebilirsiniz." },
 };
 #define TX(s, id) ((s)->lang == 1 ? T[id].pt : (s)->lang == 2 ? T[id].tr : T[id].en)
 
 /* ---- pieces */
-static void draw_icon(cv_t *c, int x, int y, int sz)
+__attribute__((unused)) static void draw_icon(cv_t *c, int x, int y, int sz)
 {
     rrect_g(c, x, y, sz, sz, sz / 4, C_ACC, C_ACC2, 0);
     int cx = x + sz / 2, s = sz / 100.0f > 0 ? sz : 80;
@@ -284,15 +421,43 @@ static void draw_icon(cv_t *c, int x, int y, int sz)
     rrect(c, x + s * 22 / 100, y + s * 76 / 100, s * 56 / 100, s * 7 / 100, s * 3 / 100, 0xffffff);
 }
 
+/* a beam of light: its colours run a -> b, it glows around, and its tip is lit */
 static void bar(cv_t *c, int x, int y, int w, int h, double frac, uint32_t a, uint32_t b)
 {
-    rrect(c, x, y, w, h, h / 2, C_TRACK);
+    const int G = 10;
+    float r = h / 2.0f;
     int fw = (int)(w * (frac < 0 ? 0 : frac > 1 ? 1 : frac));
-    if (fw >= h) rrect_g(c, x, y, fw, h, h / 2, a, b, 1);
-    else if (fw > 0) rrect(c, x, y, h, h, h / 2, a); /* never thinner than a dot */
+    rrect(c, x, y, w, h, h / 2, C_TRACK);
+    if (fw <= 0) return;
+    if (fw < h) fw = h;
+    for (int i = -G; i < fw + G; i++) {
+        uint32_t col = mix(a, b, i < 0 ? 0 : i >= fw ? 255 : i * 255 / fw) & 0xffffff;
+        float px = i + 0.5f, dx = px < r ? r - px : px > fw - r ? px - (fw - r) : 0;
+        for (int j = -G; j < h + G; j++) {
+            float dy = j + 0.5f - r, d = (dx > 0 ? fsqrt(dx * dx + dy * dy) : dy < 0 ? -dy : dy) - r;
+            if (d > G) continue;
+            if (d > 0.5f) {
+                float g = 1 - d / G;
+                blend(c, x + i, y + j, col, (int)(g * g * 110));
+            } else {
+                float cov = d < -0.5f ? 1 : 0.5f - d;
+                int hl = j < h / 2 ? 110 - j * 200 / h : 0;
+                blend(c, x + i, y + j, hl > 0 ? mix(col, 0xffffff, hl) & 0xffffff : col, (int)(cov * 255));
+            }
+        }
+    }
+    if (frac < 1) /* the tip */
+        for (int j = -16; j <= 16; j++)
+            for (int i = -16; i <= 16; i++) {
+                float d = fsqrt((float)(i * i + j * j));
+                if (d >= 16) continue;
+                float g = 1 - d / 16;
+                blend(c, x + fw - h / 2 + i, y + h / 2 + j, d < 6 ? 0xffffff : b, d < 6 ? 255 : (int)(g * g * 330 > 255 ? 255 : g * g * 330));
+            }
 }
 
-static void draw_qr(cv_t *c, int x, int y, int size, const char *url)
+#if UI_THEME != 7 && UI_THEME != 6 && UI_THEME != 4 && UI_THEME != 3 && UI_THEME /* they draw their own */
+__attribute__((unused)) static void draw_qr(cv_t *c, int x, int y, int size, const char *url)
 {
     uint8_t m[QR_MAX * QR_MAX];
     int n = qr_make(url, m);
@@ -303,6 +468,7 @@ static void draw_qr(cv_t *c, int x, int y, int size, const char *url)
         for (int i = 0; i < n; i++)
             if (m[j * n + i]) rect(c, x + off + i * unit, y + off + j * unit, unit, unit, 0x0b1222);
 }
+#endif
 
 /* A controller button and what it does: a round chip with X or O, then the words. Returns the width drawn. */
 static int pad_hint(cv_t *c, int x, int y, int cross, const char *label)
@@ -325,7 +491,12 @@ typedef struct {
     char t[NOTE_COLS * 4 + 8];
     unsigned char kind, indent; /* kind: 0 text, 1 heading, 2 quote, 3 blank */
 } note_line_t;
-static note_line_t g_notes[NOTE_MAX];
+#if UI_THEME
+extern note_line_t ui_notes[NOTE_MAX];
+#else
+note_line_t ui_notes[NOTE_MAX];
+#endif
+#define g_notes ui_notes
 
 static int font_has(unsigned cp)
 {
@@ -488,7 +659,11 @@ static int notes_layout(const char *md)
     return nl;
 }
 
+#if UI_THEME
+__attribute__((unused)) static int notes_lines_(const char *md)
+#else
 int ui_notes_lines(const char *md)
+#endif
 {
     return md && md[0] ? notes_layout(md) : 0;
 }
@@ -585,22 +760,40 @@ static void draw_main(uint32_t *px, int pitch, const ui_state_t *s);
 
 /* 0.16.52: with the update card up, everything but its text is drawn once and kept, so a scroll (d-pad or stick)
  * only copies it back and writes the text: the whole picture took ~320 ms on the console, too slow to scroll. */
+static void draw_support(cv_t *c, const ui_state_t *s);
 static uint32_t *g_card_cache;
 static ui_state_t g_card_key;
 
 void ui_draw(uint32_t *px, int pitch, const ui_state_t *s)
 {
+#if !UI_THEME
+    static int was;
+    if (s->theme != was) { /* the card's kept picture is of the look before */
+        was = s->theme;
+        free(g_card_cache);
+        g_card_cache = NULL;
+    }
+    if (s->theme == 1) { ui_draw_anime(px, pitch, s); return; }
+    if (s->theme == 2) { ui_draw_ouro(px, pitch, s); return; }
+    if (s->theme == 3) { ui_draw_azul(px, pitch, s); return; }
+    if (s->theme == 4) { ui_draw_aurora(px, pitch, s); return; }
+    if (s->theme == 5) { ui_draw_rubi(px, pitch, s); return; }
+    if (s->theme == 6) { ui_draw_painel(px, pitch, s); return; }
+    if (s->theme == 7) { ui_draw_ondas(px, pitch, s); return; }
+#endif
     cv_t cv = { px, pitch };
     if (!s->upd) {
         free(g_card_cache);
         g_card_cache = NULL;
         draw_main(px, pitch, s);
+        if (s->apoio == 2) draw_support(&cv, s);
         return;
     }
     ui_state_t *k = &g_card_key;
     static ui_state_t now;
     now = *s;
     now.upd_scroll = 0;
+    memset(now.hist, 0, sizeof(now.hist)); /* moves every second, and is under the card */
     size_t bytes = (size_t)UI_W * UI_H * 4;
     if (g_card_cache && pitch == UI_W && !memcmp(&now, k, sizeof(now))) {
         memcpy(px, g_card_cache, bytes);
@@ -618,269 +811,43 @@ void ui_draw(uint32_t *px, int pitch, const ui_state_t *s)
     draw_update(&cv, s, 1);
 }
 
-static void draw_main(uint32_t *px, int pitch, const ui_state_t *s)
+#include "ui_apoio.h"
+
+#if UI_THEME == 0
+#include "ui_classico.h"
+#elif UI_THEME == 1
+#include "ui_anime.h"
+#elif UI_THEME == 2
+#include "ui_ouro.h"
+#elif UI_THEME == 3
+#include "ui_azul.h"
+#elif UI_THEME == 4
+#include "ui_aurora.h"
+#elif UI_THEME == 5
+#include "ui_rubi.h"
+#elif UI_THEME == 6
+#include "ui_painel.h"
+#else
+#include "ui_ondas.h"
+#endif
+
+#if !UI_THEME
+int ui_anim_aurora(ui_anim_t *a, const ui_anim_t *old);
+int ui_anim_ouro(ui_anim_t *a, const ui_anim_t *old);
+int ui_anim_rubi(ui_anim_t *a, const ui_anim_t *old);
+void ui_anim_draw_aurora(const ui_anim_t *a, const uint32_t *pic, uint32_t *dst, ui_anim_was_t *was, long long ms);
+void ui_anim_draw_ouro(const ui_anim_t *a, const uint32_t *pic, uint32_t *dst, ui_anim_was_t *was, long long ms);
+void ui_anim_draw_rubi(const ui_anim_t *a, const uint32_t *pic, uint32_t *dst, ui_anim_was_t *was, long long ms);
+void ui_anim_draw(const ui_anim_t *a, const uint32_t *pic, uint32_t *dst, ui_anim_was_t *was, long long ms)
 {
-    cv_t cv = { px, pitch }, *c = &cv;
-    char buf[256], a[64], b[64];
-    /* background */
-    for (int y = 0; y < UI_H; y++) {
-        uint32_t col = mix(C_BG1, C_BG2, y * 255 / (UI_H - 1));
-        for (int x = 0; x < UI_W; x++) px[y * pitch + x] = col;
-    }
-    /* header */
-    draw_icon(c, 80, 40, 88);
-    text(c, 196, 36, TX(s, S_TITLE), 2, C_TEXT, 0);
-    snprintf(buf, sizeof(buf), "v%s  ·  GPL-3.0", s->version);
-    text(c, 198, 108, buf, 1, C_DIM, 0);
-    {
-        const char *st = s->have_ip ? TX(s, S_ONLINE) : TX(s, S_OFFLINE);
-        uint32_t col = s->have_ip ? C_GREEN : C_RED;
-        int w = (text_cols(st) + 3) * FONT_W + 30;
-        rrect(c, UI_W - 80 - w, 58, w, 52, 26, C_EDGE);
-        rrect(c, UI_W - 80 - w + 2, 60, w - 4, 48, 24, C_CARD);
-        rrect(c, UI_W - 80 - w + 22, 74, 20, 20, 10, col);
-        text(c, UI_W - 80 - w + 52, 66, st, 1, C_TEXT, 0);
-    }
-
-    /* the PIN for the first password, or a note that there is one; left of the network chip */
-    {
-        char tag[96];
-        if (s->pin[0]) snprintf(tag, sizeof(tag), "%s  %s", TX(s, S_PIN), s->pin);
-        else snprintf(tag, sizeof(tag), "%s", TX(s, S_LOCKED));
-        if (tag[0]) {
-            const char *st = s->have_ip ? TX(s, S_ONLINE) : TX(s, S_OFFLINE);
-            int chip = (text_cols(st) + 3) * FONT_W + 30;
-            int w = (text_cols(tag) + 3) * FONT_W + 30, x = UI_W - 80 - chip - 24 - w;
-            uint32_t col = s->pin[0] ? C_ACC : C_AMBER;
-            rrect(c, x, 58, w, 52, 26, col);
-            rrect(c, x + 2, 60, w - 4, 48, 24, C_CARD);
-            text(c, x + 30, 66, tag, 1, s->pin[0] ? C_ACC : C_AMBER, 0);
-        }
-    }
-
-    /* left column */
-    const int LX = 80, LW = 820, TOP = 200;
-    card(c, LX, TOP, LW, 450);
-    text(c, LX + 36, TOP + 28, TX(s, S_OPEN), 1, C_DIM, 0);
-    char url[96] = "";
-    if (s->have_ip) snprintf(url, sizeof(url), "http://%s:%d", s->ip, s->port);
-    if (s->have_ip) {
-        draw_qr(c, LX + 36, TOP + 86, 290, url);
-        int tx = LX + 360, tw = LW - 360 - 30;
-        text(c, tx, TOP + 92, TX(s, S_ADDR), 1, C_DIM, tw);
-        text(c, tx, TOP + 132, url, 1, C_ACC, tw);
-        text(c, tx, TOP + 196, TX(s, S_STEP1), 1, C_TEXT, tw);
-    }
-    if (s->have_ip) {
-        /* the steps wrap by hand: short lines */
-        (void)0;
-    } else {
-        text(c, LX + 36, TOP + 150, TX(s, S_NOIP), 1, C_AMBER, LW - 72);
-    }
-    if (s->have_ip) {
-        text(c, LX + 360, TOP + 242, TX(s, S_STEP2), 1, C_TEXT, LW - 390);
-        text(c, LX + 360, TOP + 288, TX(s, S_STEP3), 1, C_TEXT, LW - 390);
-        static const int dm_text[] = { [DL_DIAG_NO_IP] = S_DM_NO_IP, [DL_DIAG_NO_GOLDHEN] = S_DM_NO_GOLDHEN,
-                                       [DL_DIAG_SEND_FAILED] = S_DM_SEND, [DL_DIAG_NOT_STARTED] = S_DM_NOT_STARTED,
-                                       [DL_DIAG_STOPPED] = S_DM_STOPPED, [DL_DIAG_LATE] = S_DM_LATE, [DL_DIAG_NO_ELF] = S_DM_NO_ELF };
-        if (s->dm > DL_DIAG_OK && s->dm < (int)(sizeof(dm_text) / sizeof(dm_text[0])))
-            text(c, LX + 36, TOP + 392, TX(s, dm_text[s->dm]), 1, C_AMBER, LW - 72);
-        else text(c, LX + 36, TOP + 392, TX(s, S_SCAN), 1, C_DIM, LW - 72);
-    }
-
-    card(c, LX, 680, LW, 250);
-    text(c, LX + 36, 704, TX(s, S_NET), 1, C_DIM, 0);
-    if (s->link >= 0) {
-        /* 0.16.14: how the console is connected, and to which Wi-Fi -- on the card's title line, so the card
-         * keeps its size */
-        if (s->link == 1 && s->ssid[0]) snprintf(buf, sizeof(buf), "Wi-Fi  ·  %.32s", s->ssid);
-        else snprintf(buf, sizeof(buf), "%s", s->link == 1 ? "Wi-Fi" : s->lang == 1 ? "Cabo" : s->lang == 2 ? "Kablo" : "Cable");
-        text_right(c, LX + LW - 36, 704, buf, 1, C_ACC);
-    }
-    int ry = 748;
-    text(c, LX + 36, ry, TX(s, S_ADDR), 1, C_DIM, 0);
-    text_right(c, LX + LW - 36, ry, s->have_ip ? s->ip : "—", 1, C_TEXT);
-    ry += 44;
-    if (s->disk_total > 0) {
-        /* the drive's use, where the downloads go: the port is already in the address above */
-        double frac = (double)(s->disk_total - s->disk_free) / (double)s->disk_total;
-        /* like the console's own storage screen: used/total, one decimal */
-        snprintf(buf, sizeof(buf), "%.1f GB / %.1f GB", (double)(s->disk_total - s->disk_free) / 1e9, (double)s->disk_total / 1e9); /* decimal GB, as the PS4 storage screen and the page */
-        if (s->lang == 1 || s->lang == 2) for (char *q = buf; *q; q++) if (*q == '.') *q = ',';
-        text(c, LX + 36, ry, TX(s, S_DISK), 1, C_DIM, 0);
-        text_right(c, LX + LW - 36, ry, buf, 1, frac > 0.9 ? C_AMBER : C_TEXT);
-    } else {
-        snprintf(buf, sizeof(buf), "%d", s->port);
-        text(c, LX + 36, ry, TX(s, S_PORT), 1, C_DIM, 0);
-        text_right(c, LX + LW - 36, ry, buf, 1, C_TEXT);
-    }
-    ry += 44;
-    snprintf(buf, sizeof(buf), "%d / %d", s->active_dl, s->total_dl);
-    text(c, LX + 36, ry, TX(s, S_ACTIVE), 1, C_DIM, 0);
-    text_right(c, LX + LW - 36, ry, buf, 1, C_TEXT);
-    ry += 44;
-    fmt_bytes(s->total_speed, a, sizeof(a));
-    /* and in megabits, the unit internet plans are sold in (0.16.21) */
-    if (s->total_speed > 1) snprintf(buf, sizeof(buf), "%s/s  ·  %.0f Mbps", a, s->total_speed * 8 / 1e6);
-    else snprintf(buf, sizeof(buf), "%s/s", a);
-    text(c, LX + 36, ry, TX(s, S_SPEED), 1, C_DIM, 0);
-    text_right(c, LX + LW - 36, ry, buf, 1, s->total_speed > 1 ? C_ACC : C_TEXT);
-
-    /* right column: downloads */
-    const int RX = 940, RW = UI_W - 80 - RX;
-    card(c, RX, TOP, RW, 730);
-    text(c, RX + 36, TOP + 28, TX(s, S_DOWNLOADS), 1, C_DIM, 0);
-    if (s->total_dl > 0) {
-        snprintf(buf, sizeof(buf), "%d", s->total_dl);
-        text_right(c, RX + RW - 36, TOP + 28, buf, 1, C_DIM);
-    }
-    int y = TOP + 86, rows = s->n_dl;
-    int room = 5 - (s->job_present ? 1 : 0) - (s->inst_present ? 1 : 0);
-    if (rows > room) rows = room;
-    if (s->n_dl == 0) {
-        text(c, RX + 36, TOP + 250, TX(s, S_NONE), 2, C_TEXT, RW - 72);
-        text(c, RX + 36, TOP + 340, TX(s, S_NONE2), 1, C_DIM, RW - 72);
-    }
-    for (int i = 0; i < rows; i++) {
-        const ui_dl_t *d = &s->dl[i];
-        /* while it runs, "done / size" goes on the right of the name line: with the time left in
-         * minutes and seconds the line under the bar had no room for it (0.16.21) */
-        int namew = RW - 72;
-        if (d->state == 0) {
-            char da[24], db[24], sz[56];
-            fmt_bytes((double)d->done, da, sizeof(da));
-            if (d->size > 0) {
-                fmt_bytes((double)d->size, db, sizeof(db));
-                snprintf(sz, sizeof(sz), "%s / %s", da, db);
-            } else snprintf(sz, sizeof(sz), "%s", da);
-            text_right(c, RX + RW - 36, y, sz, 1, C_DIM);
-            namew -= (text_cols(sz) + 2) * FONT_W;
-        } else if (d->state == 5 && d->speed > 0) {
-            char sp[40], sz[56];
-            fmt_bytes(d->speed, sp, sizeof(sp));
-            snprintf(sz, sizeof(sz), "%s/s", sp); /* TorBox's speed on the right, so the line under fits */
-            text_right(c, RX + RW - 36, y, sz, 1, C_DIM);
-            namew -= (text_cols(sz) + 2) * FONT_W;
-        }
-        text(c, RX + 36, y, d->name, 1, C_TEXT, namew);
-        double frac = d->size > 0 ? (double)d->done / (double)d->size : 0;
-        uint32_t c1 = C_ACC, c2 = C_ACC2;
-        const char *st = "";
-        if (d->state == 2) { c1 = c2 = C_AMBER; st = TX(s, S_PAUSED); }
-        else if (d->state == 3) { c1 = c2 = C_RED; st = TX(s, S_FAILED); }
-        else if (d->state == 4) { c1 = c2 = C_GREEN; st = TX(s, S_DONE); frac = 1; }
-        else if (d->state == 1) { st = TX(s, S_QUEUED); }
-        else if (d->state == 5) { c1 = c2 = C_ACC2; st = TX(s, S_TB_PREP); }
-        else if (d->state == 6) { st = TX(s, S_TB_ADD); frac = 0; }
-        bar(c, RX + 36, y + 46, RW - 72, 16, frac, c1, c2);
-        fmt_bytes((double)d->done, a, sizeof(a));
-        fmt_bytes((double)d->size, b, sizeof(b));
-        if (d->state == 0) {
-            char sp[40];
-            fmt_bytes(d->speed, sp, sizeof(sp));
-            if (d->size > 0 && d->eta >= 0) {
-                char left[40];
-                fmt_time(d->eta, left, sizeof(left), s->lang == 1);
-                if (s->lang == 1) snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s  ·  faltam %s", frac * 100, sp, left);
-                else if (s->lang == 2) snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s  ·  %s kaldı", frac * 100, sp, left);
-                else snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s  ·  %s left", frac * 100, sp, left);
-            } else if (d->size > 0) snprintf(buf, sizeof(buf), "%.1f%%  ·  %s/s", frac * 100, sp);
-            else snprintf(buf, sizeof(buf), "%s/s", sp);
-        } else if (d->state == 5) {
-            /* TorBox fetching the file on its side (0.16.38) */
-            char left[40];
-            int k = snprintf(buf, sizeof(buf), "%s  ·  %.1f%%", st, frac * 100);
-            /* no size here: with "Preparando" and an hour-long time left the line was cut (0.16.39) */
-            if (d->eta >= 0 && k < (int)sizeof(buf)) {
-                fmt_time(d->eta, left, sizeof(left), s->lang == 1);
-                snprintf(buf + k, sizeof(buf) - (size_t)k, s->lang == 1 ? "  ·  faltam %s" : s->lang == 2 ? "  ·  %s kaldı" : "  ·  %s left", left);
-            }
-        } else if (d->state == 6) {
-            snprintf(buf, sizeof(buf), "%s", st);
-        } else if (d->state == 3 && d->err[0]) {
-            snprintf(buf, sizeof(buf), "%s: %s", st, d->err);
-        } else if (d->state == 4) {
-            snprintf(buf, sizeof(buf), "%s  ·  %s", st, b);
-        } else if (d->size > 0) {
-            snprintf(buf, sizeof(buf), "%s  ·  %.1f%%  ·  %s / %s", st, frac * 100, a, b);
-        } else {
-            snprintf(buf, sizeof(buf), "%s", st);
-        }
-        text(c, RX + 36, y + 72, buf, 1, d->state == 3 ? C_RED : C_DIM, RW - 72);
-        y += 118;
-    }
-    if (s->total_dl > rows && s->n_dl > 0) {
-        snprintf(buf, sizeof(buf), TX(s, S_MORE), s->total_dl - rows);
-        text(c, RX + 36, TOP + 86 + rows * 118 - 6, buf, 1, C_DIM, 0);
-    }
-    if (s->inst_present && s->inst_state == 3) { /* 0.0.103: an archive waits for its password (no install running) */
-        int iy = TOP + 730 - 118 * (s->job_present ? 2 : 1);
-        rect(c, RX + 36, iy - 18, RW - 72, 2, C_EDGE);
-        snprintf(buf, sizeof(buf), "%s  %s", TX(s, S_PW_WAIT), s->inst_name);
-        text(c, RX + 36, iy, buf, 1, C_AMBER, RW - 72);
-        bar(c, RX + 36, iy + 46, RW - 72, 16, 1.0, C_AMBER, C_AMBER);
-        int k = snprintf(buf, sizeof(buf), "%s", TX(s, S_PW_HOW));
-        if (s->inst_queued > 0 && k > 0 && k < (int)sizeof(buf)) {
-            snprintf(buf + k, sizeof(buf) - (size_t)k, "  ·  ");
-            k = (int)strlen(buf);
-            snprintf(buf + k, sizeof(buf) - (size_t)k, TX(s, S_PW_MORE), s->inst_queued);
-        }
-        text(c, RX + 36, iy + 72, buf, 1, C_DIM, RW - 72);
-    } else if (s->inst_present) { /* 0.16.59: the PKG being installed, over the file job's line */
-        int iy = TOP + 730 - 118 * (s->job_present ? 2 : 1);
-        rect(c, RX + 36, iy - 18, RW - 72, 2, C_EDGE);
-        const char *op = s->inst_state == 1 ? TX(s, S_INSTALLED) : s->inst_state == 2 ? TX(s, S_JOBFAIL) : TX(s, S_INSTALLING);
-        uint32_t c1 = s->inst_state == 1 ? C_GREEN : s->inst_state == 2 ? C_RED : C_ACC;
-        uint32_t c2 = s->inst_state == 0 ? C_ACC2 : c1;
-        snprintf(buf, sizeof(buf), "%s  %s", op, s->inst_name);
-        text(c, RX + 36, iy, buf, 1, C_TEXT, RW - 72);
-        int pct = s->inst_state == 1 ? 100 : s->inst_pct;
-        bar(c, RX + 36, iy + 46, RW - 72, 16, pct / 100.0, c1, c2);
-        int k = s->inst_state == 2 ? snprintf(buf, sizeof(buf), "0x%08X%s", s->inst_err, inst_why(s->inst_err, s->lang)) : snprintf(buf, sizeof(buf), "%d%%", pct);
-        if (s->inst_state == 0 && s->inst_eta >= 0 && k > 0 && k < (int)sizeof(buf)) { /* 0.0.105: the time left */
-            char lt[32];
-            fmt_time(s->inst_eta, lt, sizeof(lt), s->lang == 1);
-            snprintf(buf + k, sizeof(buf) - (size_t)k, s->lang == 1 ? "  ·  faltam %s" : s->lang == 2 ? "  ·  %s kaldı" : "  ·  %s left", lt);
-            k = (int)strlen(buf);
-        }
-        if (s->inst_queued > 0 && k > 0 && k < (int)sizeof(buf)) {
-            snprintf(buf + k, sizeof(buf) - (size_t)k, "  ·  ");
-            k = (int)strlen(buf);
-            snprintf(buf + k, sizeof(buf) - (size_t)k, TX(s, S_INST_QUEUE), s->inst_queued);
-        }
-        text(c, RX + 36, iy + 72, buf, 1, s->inst_state == 2 ? C_RED : C_DIM, RW - 72);
-    }
-    if (s->job_present) { /* a file job: extraction, copy, move, delete */
-        int jy = TOP + 730 - 118;
-        rect(c, RX + 36, jy - 18, RW - 72, 2, C_EDGE);
-        const char *op = !strcmp(s->job_op, "extract") ? TX(s, S_EXTRACT) : !strcmp(s->job_op, "copy") ? TX(s, S_COPY) : !strcmp(s->job_op, "move") ? TX(s, S_MOVE) : TX(s, S_DELETE);
-        uint32_t c1 = C_ACC, c2 = C_ACC2;
-        if (s->job_state == 1) { op = TX(s, S_JOBDONE); c1 = c2 = C_GREEN; }
-        else if (s->job_state == 2) { op = TX(s, S_JOBFAIL); c1 = c2 = C_RED; }
-        else if (s->job_state == 3) { op = TX(s, S_JOBCANCEL); c1 = c2 = C_AMBER; }
-        snprintf(buf, sizeof(buf), "%s  %s", op, s->job_cur);
-        text(c, RX + 36, jy, buf, 1, C_TEXT, RW - 72);
-        double frac = s->job_total > 0 ? (double)s->job_done / (double)s->job_total : (s->job_state == 1 ? 1 : 0);
-        bar(c, RX + 36, jy + 46, RW - 72, 16, frac, c1, c2);
-        if (s->job_total > 0 && strcmp(s->job_op, "delete")) {
-            fmt_bytes((double)s->job_done, a, sizeof(a));
-            fmt_bytes((double)s->job_total, b, sizeof(b));
-            snprintf(buf, sizeof(buf), "%.1f%%  ·  %s / %s", frac * 100, a, b);
-            if (s->job_state == 0 && s->job_eta >= 0) {
-                char lt[32];
-                fmt_time(s->job_eta, lt, sizeof(lt), s->lang == 1);
-                size_t k = strlen(buf);
-                snprintf(buf + k, sizeof(buf) - k, s->lang == 1 ? "  ·  faltam %s" : s->lang == 2 ? "  ·  %s kaldı" : "  ·  %s left", lt);
-            }
-        } else {
-            snprintf(buf, sizeof(buf), "%.1f%%", frac * 100);
-        }
-        text(c, RX + 36, jy + 72, buf, 1, C_DIM, RW - 72);
-    }
-
-    /* footer */
-    text(c, 80, 982, TX(s, S_FOOT), 1, C_DIM, UI_W - 160 - 380);
-    fmt_time(s->uptime_s, a, sizeof(a), s->lang == 1);
-    snprintf(buf, sizeof(buf), "%s %s", TX(s, S_UP), a);
-    text_right(c, UI_W - 80, 982, buf, 1, C_DIM);
+    (a->path >= 2000 ? ui_anim_draw_ouro : a->path >= 1000 ? ui_anim_draw_rubi : ui_anim_draw_aurora)(a, pic, dst, was, ms);
 }
+int ui_anim(const ui_state_t *s, ui_anim_t *a, const ui_anim_t *old)
+{
+    a->path = 0;
+    if (s->upd || s->apoio == 2) return 0;
+    return s->theme == 4 ? ui_anim_aurora(a, old) : s->theme == 2 ? ui_anim_ouro(a, old) : s->theme == 5 ? ui_anim_rubi(a, old) : 0;
+}
+#endif
+
+static void draw_main(uint32_t *px, int pitch, const ui_state_t *s) { draw_main_new(px, pitch, s); }

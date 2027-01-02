@@ -6,7 +6,7 @@
 bağlantıyı yapıştırırsınız; konsol dosyayı aynı anda birden fazla bağlantıyla kendisi indirir. Ayrıca sıkıştırılmış
 arşivleri çıkarır ve içindeki PKG dosyalarını otomatik olarak kurar.
 
-PS4 sürümü **Kelvin Ries** (X'te [@KelvinRies_](https://x.com/KelvinRies_)) tarafından geliştirilmiştir. Güncel sürüm: **0.16.61** (`src/version.h` dosyasına bakın).
+PS4 sürümü **Kelvin Ries** (X'te [@KelvinRies_](https://x.com/KelvinRies_)) tarafından geliştirilmiştir. Güncel sürüm: **0.16.62** (`src/version.h` dosyasına bakın).
 
 - **Uygulamayı indir (her zaman en güncel sürüm):** [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg) · [son sürüm sayfası](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)
 - **Kullanıcılar için tam kılavuz (Portekizce):** [`docs/GUIA.md`](docs/GUIA.md)
@@ -39,10 +39,9 @@ PS4 sürümü **Kelvin Ries** (X'te [@KelvinRies_](https://x.com/KelvinRies_)) t
 **3. Kurun:** PS4'te **GoldHEN → Debug Settings → Package Installer** → `PS4DM.pkg` dosyasını seçin. Ana ekranda
 **PS4 Download Manager** simgesi görünür.
 
-**4. Uygulamayı açın.** TV ekranında bir **adres** (örneğin `http://192.168.1.80:8130`) ve **4 haneli bir kod**
-gösterilir.
+**4. Uygulamayı açın.** TV ekranında bir **adres** (örneğin `http://192.168.1.80:8130`) gösterilir.
 
-**5. Bilgisayarda** tarayıcıya bu adresi ve 4 haneli kodu girin. Bağlantıyı yapıştırıp **İndir**'e tıklayın.
+**5. Bilgisayarda** tarayıcıya bu adresi girin. Bağlantıyı yapıştırıp **İndir**'e tıklayın.
 
 **Bilgisayar ekstraları:**
 - **Tarayıcı eklentisi:** bilgisayarda açtığınız sitelerdeki indirme bağlantılarını PS4'e gönderir.
@@ -68,14 +67,16 @@ gösterilir.
 **3. Kurun:** PS4'te **GoldHEN → Debug Settings → Package Installer** → `PS4DM.pkg` dosyasını seçin. Ana ekranda
 **PS4 Download Manager** simgesi görünür.
 
-**4. Uygulamayı açın.** TV ekranında bir **QR kod** ve **4 haneli bir kod** gösterilir.
+**4. Uygulamayı açın.** TV ekranında bir **QR kod** gösterilir.
 
-**5. Telefonda** kamerayı QR koda tutun, bağlantıya dokunun, 4 haneli kodu girin. Bağlantıyı yapıştırıp **İndir**'e
-dokunun.
+**5. Telefonda** kamerayı QR koda tutun, bağlantıya dokunun. İndirme bağlantısını yapıştırıp **İndir**'e dokunun.
 
 > **İpucu:** Telefonun mobil veride değil, PS4 ile **aynı Wi-Fi** ağında olması gerekir.
 
 ---
+
+> **Sayfa kod mu istiyor?** TV'de görünen 4 haneyi girin. Bu, 0.16.61 ve önceki sürümlerde veya **Güvenlik**
+> kartından kodu açtıysanız olur.
 
 **Her iki yolda da:** indirmeyi başlattıktan sonra PS düğmesine basıp oyun oynayabilirsiniz. İndirme, arşiv çıkarma
 ve kurulum arka planda kendiliğinden devam eder (aşağıya bakın). Daha ayrıntılı adımlar
@@ -127,7 +128,7 @@ Uygulama **arka planda** çalışır. İndirmeyi gönderdikten sonra PS düğmes
 ## Özellikler
 
 ### İndirmeler
-- 32 bağlantıya kadar HTTP ve HTTPS, **duraklatma ve devam ettirme** (konsol kapatıldıktan sonra bile),
+- 64 bağlantıya kadar HTTP ve HTTPS (varsayılan 32), **duraklatma ve devam ettirme** (konsol kapatıldıktan sonra bile),
   kuyruk, hız sınırı, başlangıç zamanlama ve aynı anda 1 ila 3 indirme.
 - **Hafif HTTPS:** şifre çözme işlemi PS4 işlemcisinin AES-NI ve PCLMUL komutlarını kullanır; eskisinden yaklaşık 10×
   daha hafiftir. Açık oyun ve hızlı internet için işlemci gücü serbest kalır.
@@ -213,8 +214,9 @@ düğmesi görünür. Yalnızca gerektiğinde ortaya çıkar.
 - **Parçalı arşivler** (`.part1.rar`, `.7z.001`, `.z01`…): uygulama duraklatılmışlar dahil **tüm** parçaları bekler
   ve tek seferde çıkarır.
 - Formatlar: **RAR5** (şifreli, solid, çok parçalı), **7z** (LZMA/LZMA2, BCJ/BCJ2, delta, AES-256),
-  **zip/zip64** (klasik şifreli), **tar**, **tar.gz**, **tar.xz**, **gz** ve **xz**. Eski RAR4 formatı henüz desteklenmez.
-- Konsolda doğrulandı: 6,2 GB RAR5 (32 MB pencere) ve şifreli 1,6 GB RAR5.
+  **zip/zip64** (klasik şifreli), **tar**, **tar.gz**, **tar.xz**, **gz** ve **xz**. Eski **RAR4**
+  formatı (`.rar` + `.r00`, `.r01`… dahil) yalnızca **sıkıştırılmamış** ve şifresizse açılır (0.16.62 ve üzeri).
+- Konsolda doğrulandı: 6,2 GB RAR5 (32 MB pencere), şifreli 1,6 GB RAR5 ve 90 parçalı, sıkıştırılmamış 31,4 GB RAR4.
 - **Anında şifre sorma:** arşiv şifreliyse ve önceden girmediyseniz sayfa sorar; yanlış şifrede uyarıp tekrar sorar.
 - **Tek seferde birden fazla PKG (oyun + güncelleme + DLC'ler):** **Dosyalar** sekmesinde hepsini seçip **Kur**'a
   dokunun. Sıraya alınır ve büyükten küçüğe (DLC'lerden önce oyun) tek tek kurulur.
@@ -241,13 +243,18 @@ Ardından **Dosyalar** veya **PKG Kur** sekmesinden `.pkg` dosyasını kurabilir
 - **PC/telefondan PS4'e dosya gönderme** (yukarıya bakın), doğrudan harici SSD/HDD'ye de.
 - **Chrome/Edge/Brave eklentisi** (`extension/`): PC'de siteden geçersiniz, eklenti son bağlantıyı PS4'e yollar.
 - **TV ekranı:** QR kod, indirmeler (boyut, hız ve kalan süre), çıkarma ve ağ bilgisi (kablo veya Wi-Fi adı).
-- **Sayfa koruması:** TV'deki 4 haneli kodla koruma (kapatılabilir).
+- **8 tema** (0.16.62 ve üzeri): Klasik, Anime, Altın, Mavi, Aurora, Yakut, Panel ve Dalgalar. Sayfadaki **Temalar**
+  düğmesi sayfayı, TV ekranını ve açılışı değiştirir.
+- **Uygulama kapalıyken izleme** (0.16.62 ve üzeri): sayfa ilerlemeyi göstermeye devam eder, yalnızca görüntüleme.
+- **Sayfa koruması:** TV'de gösterilen 4 haneli kodla koruma (isteğe bağlı, varsayılan olarak kapalı).
 - Sayfa, TV ekranı ve bildirimler **Portekizce, İngilizce ve Türkçe** (Türkçe çeviri: [korayaclan](https://github.com/korayaclan)).
   Uygulamanın kendi dilinizde olmasını ister misiniz? [Issue #10](https://github.com/kelvinries/PS4-Download-Manager/issues/10) sayfasına bakın.
 
 ## Bilinen sınırlar
 - **Captcha aşılmaz** (bilinçli bir tercih). TorBox, PC eklentisi veya son bağlantıyı kullanın.
-- **Sayfa HTTPS kullanmaz:** yalnızca güvendiğiniz ağda kullanın. TV kodu sadece meraklıları uzak tutar.
+- **Sayfa HTTPS kullanmaz:** yalnızca güvendiğiniz ağda kullanın. Aynı ağdaki herkes sayfayı yalnızca adresle
+  açabilir. Ağ başkalarıyla paylaşılıyorsa **Güvenlik** kartından 4 haneli kodu açın; bu kod sadece meraklıları uzak
+  tutar.
 - Mega ve AkiraBox **klasörleri** henüz desteklenmez; her dosyanın bağlantısını ayrı yapıştırın.
 - **TorBox üzerinden 1fichier şifresi** henüz iletilmez (uygulamadan doğrudan indirmede çalışır).
 - **Uygulamanın kendi `.pkg` dosyasını uygulama içinden kurmayın** (uygulama reddeder). "Uygulamayı güncelleme" bölümüne bakın.
@@ -335,12 +342,25 @@ Bir hata mesajı veya numarası mı (ör. **403** veya **404**) gördünüz? Ön
 Sayfada **Günlük** sekmesini açıp **Rapor gönder**'e dokunun (0.16.55 ve üzeri): ne olduğunu kısaca (**mümkünse
 İngilizce**) yazıp **Gönder**'e basın. Sürüm, firmware, model, boş alan ve **temizlenmiş** günlükler gönderilir (bağlantılarda sadece site ve dosya
 adı kalır; dış IP'ler, şifreler, çerezler ve anahtarlar silinir). Rapor, geliştiricinin Cloudflare servisi üzerinden
-**özel** bir GitHub deposuna issue olarak düşer: yalnızca geliştirici görür ve siz **Gönder**'e dokunmadan hiçbir şey
+**özel** bir GitHub deposuna issue olarak düşer: yalnızca geliştirici görür ve siz **Gönder**'e dokunmadan hiçbir rapor
 gönderilmez. Yanıt isterseniz isteğe bağlı iletişim alanına X @kullanıcıadınızı veya e-postanızı yazabilirsiniz
 (0.16.56+); boş bırakırsanız anonim kalır. [Ayrıntılar: Kılavuz, bölüm 21](docs/GUIA.md#21-como-pedir-ajuda-mandar-o-log).
 
 Kendiniz göndermeyi mi tercih edersiniz? **Günlüğü kopyala** her şeyi (temizlemeden) kopyalar. Dosyalar ayrıca
 PS4'te `/data/ps4dm/ps4dm.txt` (uygulama) ve `/data/ps4dm/daemon.txt` (arka plan servisi) konumlarındadır.
+
+## 🔒 Gizlilik: kullanıcı sayımı
+**0.16.62** sürümünden itibaren uygulama, PS4DM'yi kaç PS4'ün kullandığını bilmemiz için **anonim bir sayım** yapar.
+Yalnızca şunları gönderir:
+- uygulamanın sürümü (ve resmi sürüm mü, test sürümü mü olduğu);
+- PS4'ün sistem yazılımı sürümü (firmware);
+- son sayımın tarihi.
+
+Bağlantılar, oyun veya dosya adları, PSN hesabı ve seri numarası **gönderilmez**; uygulama sizi tanımlayan bir kimlik de
+oluşturmaz. Sunucu yalnızca günlük, haftalık ve aylık toplamları saklar.
+
+**Katılmak istemiyor musunuz?** Uygulamanın sayfasında **Güvenlik** kartını açıp **Sayımı kapat**'a dokunun. Diğer her
+şey aynı şekilde çalışmaya devam eder. [Ayrıntılar: Kılavuz, bölüm 17](docs/GUIA.md#contagem-anônima-de-usuários-01662-em-diante) (Portekizce).
 
 ## Geliştiriciler için
 

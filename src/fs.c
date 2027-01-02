@@ -933,14 +933,73 @@ int fs_path_busy(const char *path)
     return busy(path);
 }
 
+/* 0.0.136: 1 when path is on a USB/external drive that is not connected. Its folder (/mnt/usb0) is always there: without a
+ * drive it is empty and reports a tiny size (512 KiB). Both are asked for: a connected drive has been seen to answer
+ * "0 bytes" (see free_for() in extract.c). Anything unknown counts as connected. */
+int fs_drive_missing(const char *path)
+{
+    char root[FS_PATH_MAX];
+#ifndef PS4DM_ORBIS
+    const char *t = getenv("PS4DM_TEST_NO_DRIVE"); /* tests: this folder plays the drive that was taken out */
+    if (t && *t && inside(path, t)) return 1;
+#endif
+    if (strncmp(path, "/mnt/usb", 8) && strncmp(path, "/mnt/ext", 8)) return 0;
+    snprintf(root, sizeof(root), "%.*s", (int)(5 + strcspn(path + 5, "/")), path);
+    long long fr, tot;
+    if (space_of(root, &fr, &tot) != 0 || tot >= (64LL << 20)) return 0;
+    DIR *d = opendir(root);
+    if (!d) return 0;
+    struct dirent *e;
+    int empty = 1;
+    while (empty && (e = readdir(d)) != NULL)
+        if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) empty = 0;
+    closedir(d);
+    return empty;
+}
+
+/* What a drive's first sector says: 1 FAT32, 0 another one, -1 neither known */
+int fs_boot_is_fat32(const unsigned char *b)
+{
+    if (b[510] != 0x55 || b[511] != 0xAA) return -1;
+    if (!memcmp(b + 3, "EXFAT   ", 8) || !memcmp(b + 3, "NTFS    ", 8)) return 0;
+    return !memcmp(b + 82, "FAT32   ", 8) ? 1 : -1;
+}
+
 int fs_is_fat32(const char *path)
 {
 #ifdef __PROSPERO__
     struct statfs sf;
     return statfs(path, &sf) == 0 && strstr(sf.f_fstypename, "msdos") != NULL;
+#elif defined(PS4DM_ORBIS)
+    /* 0.0.136: FreeBSD's struct again (see the top): type name at 280 (16 bytes), device at 296 (88). The name alone
+     * may not tell FAT32 from exFAT, so the drive's first sector is read too (only read). Not known: 0, and the
+     * write that passes 4 GB says it. */
+    static unsigned char buf[4096] __attribute__((aligned(4096)));
+    char type[17] = "", from[89] = "", dev[96];
+    int fat = -1;
+    if (strncmp(path, "/mnt/", 5)) return 0;
+    pthread_mutex_lock(&g_space_lock);
+    memset(buf, 0, sizeof(buf));
+    if (statfs(path, buf) == 0) {
+        memcpy(type, buf + 280, 16);
+        memcpy(from, buf + 296, 88);
+    }
+    if (strstr(type, "msdos")) fat = 1;
+    else if (from[0]) {
+        snprintf(dev, sizeof(dev), "%s%s", from[0] == '/' ? "" : "/dev/", from);
+        int fd = strncmp(dev, "/dev/", 5) ? -1 : open(dev, O_RDONLY);
+        if (fd >= 0) {
+            memset(buf, 0, sizeof(buf));
+            if (read(fd, buf, sizeof(buf)) == (ssize_t)sizeof(buf)) fat = fs_boot_is_fat32(buf);
+            close(fd);
+        }
+    }
+    pthread_mutex_unlock(&g_space_lock);
+    log_line("fs: %s is of type \"%s\" on \"%s\": %s", path, type, from, fat == 1 ? "FAT32" : fat == 0 ? "not FAT32" : "not known whether FAT32");
+    return fat == 1;
 #else
-    (void)path;
-    return 0;
+    const char *t = getenv("PS4DM_TEST_FAT32"); /* tests: this folder plays a FAT32 drive */
+    return t && *t && inside(path, t);
 #endif
 }
 

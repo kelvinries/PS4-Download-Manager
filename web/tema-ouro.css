@@ -1,0 +1,113 @@
+/* Tema Ouro, "Deserto": o sol atravessa o céu conforme baixa; as dunas ficam embaixo. Letra Urbanist (OFL). */
+@font-face { font-family: Urb; src: url(/fontes/urbanist.woff); font-weight: 100 900; font-display: swap; }
+:root {
+  --bg-deep: #1a0b06; --surface: #2a130b; --surface-soft: rgba(255,196,120,.12); --surface-soft-hover: rgba(255,196,120,.24);
+  --ink: #fff3dc; --ink-dim: #f0cfa4; --ink-mute: #d9b183; --line: rgba(255,196,120,.18); --line-bright: rgba(255,214,150,.6);
+  --ps-blue: #e08a2e; --ps-cyan: #ffc868; --ok: #b6eba8; --warn: #ffdf9c; --bad: #ffb09a; --bar-bg: #160804;
+  --focus-ring: #fff; --focus-glow: rgba(255,190,90,.5); --acc: #ffc868;
+}
+html { background: #1a0b06; }
+body { position: relative; min-height: 100vh; background: linear-gradient(#3a1a0d 560px, #1a0b06 1150px); padding-bottom: 60px; font-weight: 500; font-family: Urb, "Segoe UI", -apple-system, Roboto, system-ui, sans-serif; }
+#ceu { position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: 600px; overflow: hidden; background: linear-gradient(var(--c1, #100c1c), var(--c2, #381a28) 48%, var(--c3, #b04626) 86%); transition: opacity .4s; }
+#ceu .astros { position: absolute; inset: 0; opacity: var(--noite, 1); transition: opacity 1s; }
+#ceu .sol { position: absolute; left: 0; top: 0; transform: translate3d(var(--x, 400px), var(--y, 500px), 0); will-change: transform; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; background: var(--sol, #fff8e0); box-shadow: 0 0 40px 8px rgba(255,214,130,.65), 0 0 130px 50px rgba(255,180,84,.42), 0 0 300px 150px rgba(255,160,70,.2); transition: transform 1s linear; }
+#ceu svg.arco { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#ceu svg.dunas { position: absolute; left: 50%; bottom: 0; width: max(100%, 1100px); height: 230px; transform: translateX(-50%); filter: brightness(var(--luz, .6)); }
+#ceu::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(transparent, #3a1a0d); }
+header, main, footer, .banner { position: relative; z-index: 1; }
+
+/* topo */
+header { position: relative; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.head-inner { max-width: 1320px; padding: 24px 28px 12px; }
+.brand { gap: 15px; }
+.logo { width: 56px; height: 56px; border-radius: 50%; background: none; box-shadow: 0 0 26px rgba(255,190,90,.45); overflow: hidden; }
+.logo svg { width: 56px; height: 56px; }
+header h1 { flex-direction: column; align-items: flex-start; gap: 2px; line-height: 1.15; font-size: 1.34em; font-weight: 650; letter-spacing: -.01em; color: #fff3dc; }
+header h1 small, header h1 #ver { color: #f0cfa4; font-weight: 450; letter-spacing: 0; }
+nav { background: rgba(30,12,8,.42); border: 0; border-radius: 99px; padding: 5px; gap: 3px; }
+nav button, nav button:hover { background: none; box-shadow: none; border-radius: 99px; color: #ffe6c0; font-weight: 600; }
+nav button:hover { background: rgba(255,214,150,.16); }
+nav button.sel, nav button.sel:hover { background: linear-gradient(#fff2cf, #ffc868); color: #2c1206; box-shadow: none; }
+.phone .qr { border-radius: 18px; box-shadow: none; }
+.phone .addr { color: #ffd68a; }
+.lang-sel, .lang-sel:hover { background: rgba(30,12,8,.42); border: 0; border-radius: 99px; color: #ffe6c0; padding: 11px 16px; }
+.lang-sel option, select option { background: #2a130b; color: #fff3dc; }
+
+/* o que o sol conta */
+#dia { height: 392px; position: relative; }
+#dia .pct { position: absolute; left: 0; top: 26px; font-size: 8.4em; line-height: 1; font-weight: 250; letter-spacing: -.03em; font-variant-numeric: lining-nums tabular-nums; margin-left: -.03em; }
+#dia .txt { position: absolute; left: 0; top: 178px; max-width: 42%; text-shadow: 0 1px 12px rgba(40,14,6,.75); }
+#dia .nome { font-size: 1.45em; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dia .mais { margin-top: 6px; font-size: 1.14em; font-weight: 550; color: #ffe9c6; }
+#dia .mais + .mais { color: #f6d3a2; font-size: 1em; }
+#dia.vazio { height: 250px; } #dia.vazio .pct { display: none; } #dia.vazio .txt { top: 80px; }
+
+/* blocos */
+.card, .modal { border: 0; border-radius: 22px; background: linear-gradient(180deg, rgba(92,44,20,.94), rgba(54,24,12,.95) 130px, rgba(44,19,10,.96)); box-shadow: inset 0 1.5px 0 rgba(255,206,132,.5), 0 18px 44px rgba(18,6,2,.42); }
+main { max-width: 1320px; padding: 0 28px 40px; }
+h2 { font-weight: 650; font-size: 1.4em; color: #fff3dc; }
+.card h2::before { display: none; }
+details.card { padding: 0; }
+details.card > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; font-weight: 650; cursor: pointer; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after { content: ""; width: 9px; height: 9px; border-right: 2.5px solid #ffc868; border-bottom: 2.5px solid #ffc868; border-radius: 2px; transform: rotate(45deg); transition: transform .25s; margin: -4px 4px 0 12px; flex: none; }
+details.card[open] > summary::after { transform: rotate(-135deg); margin-top: 6px; }
+details.card[open] { padding: 0 24px 24px; }
+details.card[open] > summary { margin: 0 -24px 4px; }
+
+/* campos e botões */
+input[type=text], input[type=password], input:not([type]), select, textarea, .folder { width: 100%; font: inherit; color: #fff3dc; background: rgba(20,8,4,.66); border: 1px solid rgba(255,196,120,.3); border-radius: 14px; padding: 12px 15px; }
+input:focus, textarea:focus, select:focus { border-color: #ffc868; }
+::placeholder { color: #c79d70; opacity: 1; }
+.row > .folder.grow { width: auto; }
+.btn { border: 0; border-radius: 14px; background: rgba(255,196,120,.17); color: #ffeccd; box-shadow: none; font-weight: 600; }
+.btn:hover:not(:disabled) { background: rgba(255,196,120,.3); }
+.btn.primary, .btn.primary:hover:not(:disabled) { color: #2c1206; font-weight: 700; background: linear-gradient(180deg, #ffe9b4, #ffc05a 55%, #f09a3a); box-shadow: 0 6px 30px rgba(255,160,60,.36); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+#start { padding: 17px; font-size: 1.16em; }
+.btn.danger { color: #ffc4b2; background: rgba(210,70,40,.3); }
+.fav { background: rgba(255,196,120,.15); border-color: transparent; }
+input[type=checkbox]:not(.box) { background: #1c0a05; border-color: #b9793c; }
+input[type=checkbox]:not(.box)::before { background: #f0cfa4; }
+input[type=checkbox]:not(.box):checked { background: #e08a2e; border-color: #ffc868; }
+input[type=checkbox]:not(.box):checked::before { background: #fffaf0; }
+input.box { accent-color: #e08a2e; }
+
+/* downloads: cada um é um horizonte, com o seu sol */
+.dl-grid { gap: 20px; }
+#dl-clear-row:not(:empty) { margin-bottom: 14px; }
+.dl, .dl:first-child, .dl:last-child { border: 0; border-radius: 18px; padding: 18px 20px; margin-bottom: 12px; background: rgba(22,9,4,.5); }
+.dl:has(.badge.running) { background: linear-gradient(100deg, rgba(150,74,26,.62), rgba(70,30,13,.62)); }
+.dl .name { font-weight: 650; font-size: 1.08em; }
+.bar { --a: #a54f1c; --b: #ffc868; --s: #fff3d0; height: 22px; padding: 0 11px 0 0; border: 0; border-radius: 0; overflow: visible; background: linear-gradient(rgba(255,206,140,.26), rgba(255,206,140,.26)) 0 50%/100% 3px no-repeat; }
+.bar > div, .bar.done > div, .bar.failed > div, .bar.paused > div, .bar:not(.done):not(.failed):not(.paused) > div { position: relative; overflow: visible; animation: none; height: 100%; min-width: 11px; border-radius: 0; box-shadow: none; background: linear-gradient(90deg, var(--a), var(--b)) 0 50%/100% 6px no-repeat; }
+.bar > div::after, .bar:not(.done):not(.failed):not(.paused) > div::after { content: ""; position: absolute; left: auto; transform: none; animation: none; right: -11px; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--s); box-shadow: 0 0 16px 3px var(--b); }
+.bar.done { --a: #2f6b35; --b: #8fd486; --s: #dcffd2; } .bar.failed { --a: #7a2413; --b: #ff8a68; --s: #ffd6c8; } .bar.paused { --a: #6f5a40; --b: #c9ae86; --s: #e6d3b3; }
+.bar.paused > div::after { box-shadow: none; }
+.badge { text-transform: none; letter-spacing: 0; font-weight: 650; border: 0; background: rgba(255,196,120,.18); color: #ffe6c0; }
+.badge.running, .badge.installing { background: linear-gradient(#ffe9b4, #ffc05a); color: #2c1206; }
+.badge.running::before, .badge.installing::before { background: #c25a12; box-shadow: none; }
+.badge.paused { color: #ecd9b8; } .badge.done { background: rgba(120,200,110,.2); color: #c4f2b6; }
+.badge.failed, .badge.deleted, .badge.cancelled { background: rgba(230,80,40,.24); color: #ffc4b2; }
+.stats b { text-transform: none; letter-spacing: 0; font-weight: 500; color: #d9b183; }
+.speed, .stats .speed { color: #ffd68a; text-shadow: none; font-size: 1.06em; }
+footer button, footer button:hover { color: #f0cfa4; }
+.list, .pkgs li, pre.log { background: rgba(20,8,4,.5); border: 0; border-radius: 16px; }
+.roots .root-btn { border-radius: 16px; background: rgba(20,8,4,.5); border: 0; }
+#ceu.ja, #ceu.ja * { transition: none !important; }
+.bar-actions { background: rgba(44,19,10,.97); }
+.roots .root-btn.primary, .roots .root-btn.primary:hover:not(:disabled) { background: linear-gradient(135deg, #a55c22, #5a2a12); border: 0; box-shadow: none; color: #fff; }
+.roots .root-btn small, .roots .root-btn.primary small { color: #ffe9c8; }
+.item.sel { background: rgba(224,138,46,.34); }
+#job { background: linear-gradient(135deg, rgba(150,78,28,.97), rgba(54,24,12,.97)); }
+.themes button { background: #2a1209; }
+.login, .modal-back { background: rgba(20,8,4,.86); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (min-width: 641px) and (max-width: 1160px) { header h1 { font-size: 1.05em; flex: none; } .brand { flex: none; } nav button svg { display: none; } #dia .pct { font-size: 6.4em; } #dia .txt { top: 140px; } }
+@media (max-width: 640px) {
+  .head-inner { padding: 14px 16px 6px; } .logo, .logo svg { width: 44px; height: 44px; } header h1 { font-size: 1.02em; } .lang-sel { padding: 8px 12px; }
+  main { padding: 0 12px 30px; } .card { padding: 18px 16px; } details.card { padding: 0; } details.card[open] { padding: 0 18px 20px; } details.card[open] > summary { margin: 0 -18px 4px; }
+  nav button svg { display: none; }
+  #ceu { height: 540px; } #ceu svg.dunas { height: 130px; } #ceu .sol { width: 70px; height: 70px; margin: -35px 0 0 -35px; }
+  #dia { height: 378px; text-align: center; } #dia .pct { right: 0; top: 14px; font-size: 5.6em; margin: 0; } #dia .txt { right: 0; top: 112px; max-width: none; } #dia .nome { font-size: 1.1em; } #dia .mais { font-size: 1.02em; } #dia .mais + .mais { display: none; }
+}

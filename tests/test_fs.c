@@ -163,8 +163,20 @@ static void test_ratewin(void)
     check(ratewin_rate(&w, 141000, v) == 0, "rate: a stall longer than the window reads as zero");
 }
 
+static void test_fs_boot_sector_tells_fat32(void)
+{
+    unsigned char b[512] = { 0 };
+    check(fs_boot_is_fat32(b) == -1, "boot sector: empty is not known");
+    b[510] = 0x55, b[511] = 0xAA;
+    memcpy(b + 82, "FAT32   ", 8);
+    check(fs_boot_is_fat32(b) == 1, "boot sector: FAT32");
+    memcpy(b + 3, "EXFAT   ", 8);
+    check(fs_boot_is_fat32(b) == 0, "boot sector: exFAT");
+}
+
 int main(void)
 {
+    test_fs_boot_sector_tells_fat32();
     test_ratewin();
     char tmpl[] = "/tmp/ps5dm_fs_XXXXXX", tmpl2[] = "/tmp/ps5dm_out_XXXXXX";
     if (!mkdtemp(tmpl) || !mkdtemp(tmpl2)) return 1;

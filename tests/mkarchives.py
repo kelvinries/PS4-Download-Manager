@@ -366,3 +366,52 @@ for k, u in (("all", "all"), ("first", "first")):
     rar5_stored("unko" + k, two, 399999, fpw="secret", fcont=True, unk=u)
     rar5_stored("unkx" + k, two, 400000, fpw="secret", fcont=True, unk=u, comp=True)
 rar5_stored("litc", two, 400000, comp=True)
+
+# ---- RAR 4 (the older format): stored files only, for walk4 ----
+MARK4 = b"Rar!\x1a\x07\x00"
+def r4_hdr(btype, flags, body):
+    h = bytes([btype]) + struct.pack("<HH", flags, 7 + len(body)) + body
+    return struct.pack("<H", zlib.crc32(h) & 0xFFFF) + h
+def r4_main(flags): return r4_hdr(0x73, flags, struct.pack("<HI", 0, 0))  # HighPosAV, PosAV
+def r4_endarc(nextvol): return r4_hdr(0x7b, 0x0001 if nextvol else 0, b"")
+def r4_file(name, piece, full_unp, full_crc, flags, method=0x30, unpver=20):
+    nm = name.encode()
+    body = struct.pack("<II", len(piece) & 0xFFFFFFFF, full_unp & 0xFFFFFFFF)  # PACK (this piece), UNP (whole file)
+    body += bytes([2]) + struct.pack("<I", full_crc) + struct.pack("<I", 0)    # HOST_OS, whole-file CRC, FTIME
+    body += bytes([unpver, method]) + struct.pack("<H", len(nm)) + struct.pack("<I", 0x20) + nm  # UNP_VER, METHOD, NAME_SIZE, ATTR, name
+    return r4_hdr(0x74, flags, body) + piece
+def rar4_stored(prefix, files, volsize, naming="part", method=0x30, endarc=False):
+    vols = [[]]; room = volsize                     # each item: (name, piece, first, last, whole)
+    for fi, (name, data) in enumerate(files):
+        pos = 0; first = True
+        while True:
+            take = min(room, len(data) - pos) if len(data) else 0
+            last = pos + take >= len(data)
+            vols[-1].append((name, data[pos:pos + take], first, last, data))
+            pos += take; room -= take; first = False
+            if last: break
+            vols.append([]); room = volsize         # the rest of this file continues in a new volume
+        if room <= 0 and fi != len(files) - 1:
+            vols.append([]); room = volsize          # the next file starts in a new volume
+    nvol = len(vols); names = []
+    for v in range(nvol):
+        b = bytearray(MARK4)
+        mflags = 0 if nvol == 1 else (0x0001 | (0x0010 if naming == "part" else 0) | (0x0100 if v == 0 else 0))
+        b += r4_main(mflags)
+        for name, piece, first, last, whole in vols[v]:
+            fflags = (0 if first else 0x01) | (0 if last else 0x02)
+            b += r4_file(name, piece, len(whole), crc(whole if last else piece), fflags, method=method)
+        if endarc: b += r4_endarc(v < nvol - 1)
+        fn = "%s.rar" % prefix if nvol == 1 else \
+             ("%s.part%d.rar" % (prefix, v + 1) if naming == "part" else
+              ("%s.rar" % prefix if v == 0 else "%s.r%02d" % (prefix, v - 1)))
+        open(w(fn), "wb").write(bytes(b)); names.append(fn)
+    return names
+
+rar4_stored("r4one", [("a.bin", open(src + "/random.bin", "rb").read()[:5000]), ("b/c.txt", b"hello rar\n")], 10**9)
+r4set = [("a.bin", open(src + "/random.bin", "rb").read()[:700000]), ("sub/t.txt", open(src + "/text.txt", "rb").read()[:900000]), ("empty.txt", b""), ("last.txt", b"the end\n")]
+rar4_stored("r4vol", r4set, 400000)
+rar4_stored("r4old", r4set, 400000, naming="old")
+rar4_stored("r4end", r4set, 400000, endarc=True)
+rar4_stored("r4comp", [("a.bin", open(src + "/random.bin", "rb").read()[:5000])], 10**9, method=0x35)
+rar4_stored("r4dir", [("one\\two\\c.txt", b"folders as WinRAR writes them\n")], 10**9)

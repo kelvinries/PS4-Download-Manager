@@ -25,7 +25,8 @@
 #define PSDM_TITLE_ID "BREW00084"
 #endif
 
-#define FIRST_CHECK_MS (20 * 1000)
+#define FIRST_CHECK_MS (5 * 1000)
+#define RETRY_MS       (20 * 1000) /* the first look failed (the network may still be connecting): once more */
 #define EVERY_MS       (6LL * 3600 * 1000)
 #define ANSWER_MAX     (256 * 1024)
 
@@ -477,6 +478,7 @@ static void *thread_main(void *arg)
     (void)arg;
     log_thread_name("update");
     long long next = now_ms() + FIRST_CHECK_MS, last_watch = 0;
+    int first = 1;
     while (!U.stop) {
         sleep_ms(500);
         long long now = now_ms();
@@ -494,6 +496,10 @@ static void *thread_main(void *arg)
         if (asked || now >= next) {
             next = now + EVERY_MS;
             check();
+            pthread_mutex_lock(&U.lock);
+            if (first && U.state == U_ERROR) next = now_ms() + RETRY_MS;
+            pthread_mutex_unlock(&U.lock);
+            first = 0;
         }
     }
     return NULL;

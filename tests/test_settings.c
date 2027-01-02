@@ -73,7 +73,9 @@ static void test_guard_and_code(void)
     settings_init(g_root);
     settings_code(code, sizeof(code));
     check(strlen(code) == 4 && strspn(code, "0123456789") == 4, "code: 4 digits");
-    check(settings_guard_on() && settings_code_ok(code) && !settings_code_ok("abcd") && !settings_code_ok(NULL), "guard on by default: only the code passes");
+    check(!settings_guard_on() && settings_code_ok(NULL), "guard off by default (0.0.159): nobody is asked for the code");
+    settings_set_guard(1);
+    check(settings_guard_on() && settings_code_ok(code) && !settings_code_ok("abcd") && !settings_code_ok(NULL), "guard turned on: only the code passes");
     settings_code(code2, sizeof(code2));
     check(!strcmp(code, code2), "code: the same one until the app restarts");
     for (int i = 0; i < 4; i++) settings_code_ok("same");

@@ -3,7 +3,7 @@
  * can be loaded once through GoldHEN (see daemon/README.md) and keep the queue going from boot,
  * independent of whatever game is open.
  *
- * This is NOT the full app: no screen, no QR code, no web page (:8130), no TorBox job management,
+ * This is NOT the full app: no screen, no QR code, only a page to look at (:8132, src/view.c), no TorBox job management,
  * no PKG install, no "open a page link in the browser" -- just the plain HTTP(S) download queue
  * (dl.c), talking the same app<->daemon protocol (src/dl.c's g_is_daemon path, from 0.15.15/0.15.16)
  * so the app can still show and control the queue while this is the one actually downloading.
@@ -23,6 +23,8 @@
 #include "log.h"
 #include "settings.h"
 #include "history.h"
+#include "exhistory.h"
+#include "view.h"
 #include "ui_text.h"
 #include "util.h"
 #include "version.h"
@@ -45,6 +47,7 @@ static void path_changed(const char *from, const char *to)
 {
     history_path_changed(from, to);
     settings_path_changed(from, to);
+    exhist_path_changed(from, to);
 }
 
 static void on_signal(int sig)
@@ -159,6 +162,7 @@ int main(void)
     pkg_install_init(STATE_DIR);
     settings_init(STATE_DIR);
     history_init(STATE_DIR);
+    exhist_init(STATE_DIR); /* it was missing: what this service extracted never reached the extraction history */
     dl_daemon_mode();
     if (!dl_init(STATE_DIR)) {
         log_line("daemon: the download queue did not start, giving up");
@@ -178,6 +182,7 @@ int main(void)
     log_line("chmod(%s, 0777) -> %d (errno=%d %s)", inbox_path, rc_chmod_inbox, errno,
               rc_chmod_inbox ? strerror(errno) : "-");
     log_line("daemon: started, queue running");
+    if (!view_start(STATE_DIR)) log_line("daemon: the following page did not start (downloads go on)");
     if (!bgft_heap_reserve()) log_line("daemon: WARNING no memory kept for installs");
     log_line("daemon: HTTPS decryption %s", crypt_hw_active() ? "by the CPU's AES-NI/PCLMUL instructions (same answer as the software, checked)" : "in software");
 
@@ -258,6 +263,7 @@ int main(void)
     }
 
     log_line("daemon: stopping");
+    view_stop();
     dl_stop();
     fs_stop(); /* cancels a running extraction (its .extracting folder is removed by the job itself) */
     log_line("daemon: stopped");

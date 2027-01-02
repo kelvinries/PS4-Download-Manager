@@ -19,4 +19,7 @@ void tvpad_view(char *dismissed, size_t n, int *usable);
 int tvpad_scroll(void);
 void tvpad_scroll_max(int max);
 
+/* Support on the TV (ui_apoio.h): 0 no controller or not in Portuguese, 1 Triangle can open its window, 2 it is open */
+int tvpad_apoio(void);
+
 #endif

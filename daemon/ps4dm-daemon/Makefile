@@ -38,7 +38,8 @@ SRCS := main.c \
     $(SRC)/tls.c $(SRC)/x509.c $(SRC)/dns.c $(SRC)/compat.c \
     $(SRC)/extract.c $(SRC)/exhistory.c $(SRC)/arcx.c $(SRC)/arc_rar.c $(SRC)/arc_7z.c \
     $(SRC)/arc_tar.c $(SRC)/zipx.c $(SRC)/inflate.c $(SRC)/lzma.c $(SRC)/vfile.c $(SRC)/readahead.c \
-    $(SRC)/pkg_probe.c $(SRC)/auto.c $(SRC)/pkg.c $(SRC)/pkgdel.c
+    $(SRC)/pkg_probe.c $(SRC)/auto.c $(SRC)/pkg.c $(SRC)/pkgdel.c \
+    $(SRC)/view.c $(SRC)/viewkey.c $(SRC)/webio.c $(SRC)/theme.c $(SRC)/errtr.c
 
 CFLAGS := -Wall -std=gnu11 -O2 -DPS4DM_ORBIS -DPS4DM_DAEMON -DPS4DM_NEED_GETENTROPY_SHIM -DPS4DM_OWN_TLS -DSSL_POOL=4194304 -DHTTP_POOL=4194304 \
     -I$(SRC) -I$(GEN)
@@ -49,7 +50,15 @@ $(GEN)/certs_pem.h:
 	mkdir -p $(GEN)
 	python3 $(HERE)/tools/embed_web.py $(HERE)/certs/mozilla-roots.pem $(GEN)/certs_pem.h CERTS_PEM
 
-$(PAYLOAD): $(SRCS) $(GEN)/certs_pem.h
+$(GEN)/view_page.h: $(wildcard $(HERE)/web/index.html $(HERE)/web/tema-*) $(HERE)/tools/embed_view.py
+	mkdir -p $(GEN)
+	python3 $(HERE)/tools/embed_view.py $(HERE)/web $@
+
+$(GEN)/web_fonts.h: $(wildcard $(HERE)/web/fontes/*.woff) $(HERE)/tools/embed_fonts.py
+	mkdir -p $(GEN)
+	python3 $(HERE)/tools/embed_fonts.py $(HERE)/web $@
+
+$(PAYLOAD): $(SRCS) $(wildcard $(SRC)/*.h) $(GEN)/certs_pem.h $(GEN)/view_page.h $(GEN)/web_fonts.h
 	$(CC) $(CFLAGS) $(SRCS) -o $@
 
 clean:

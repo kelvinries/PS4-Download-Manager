@@ -109,6 +109,18 @@ api "{\"path\":\"$H/rv1/vol.part1.rar\",\"to\":\"$H/rv1\",\"subfolder\":true}" >
 api "{\"path\":\"$H/rv2/vol.part3.rar\",\"to\":\"$H/rv2\",\"subfolder\":true,\"delete\":true}" >/dev/null; R=$(job); ok "${R%% *}" "done" "rar volumes from part3, delete"; same "$T/rv" "$H/rv2/vol" "rar volumes (part3)"
 [ "$(ls "$H/rv2" | grep -c 'vol.part')" = 0 ] && echo "  all volumes deleted: OK" || { echo "  volumes left: FAIL"; FAIL=1; }
 rm "$H/rv3/vol.part3.rar"; api "{\"path\":\"$H/rv3/vol.part1.rar\",\"to\":\"$H/rv3\",\"subfolder\":true}" >/dev/null; R=$(job); case "$R" in failed*) echo "  a volume missing refused ($R): OK" ;; *) echo "  volume missing: FAIL ($R)"; FAIL=1 ;; esac
+echo "== rar 4 (stored, the older format)"
+R=$(x r4one.rar); ok "${R%% *}" "done" "r4one.rar"; same "$T/ro" "$H/r4one" "single rar4"
+mkdir "$H/r4v"; cp "$T"/out/r4vol.part*.rar "$H/r4v/"
+api "{\"path\":\"$H/r4v/r4vol.part1.rar\",\"to\":\"$H/r4v\",\"subfolder\":true}" >/dev/null; R=$(job); ok "${R%% *}" "done" "rar4 volumes from part1"; same "$T/rv" "$H/r4v/r4vol" "rar4 volumes"
+mkdir "$H/r4o"; cp "$T"/out/r4old.rar "$H/r4o/"; cp "$T"/out/r4old.r[0-9][0-9] "$H/r4o/"
+api "{\"path\":\"$H/r4o/r4old.rar\",\"to\":\"$H/r4o\",\"subfolder\":true}" >/dev/null; R=$(job); ok "${R%% *}" "done" "rar4 old naming (.r00)"; same "$T/rv" "$H/r4o/r4old" "rar4 .r00 volumes"
+mkdir "$H/r4e"; cp "$T"/out/r4end.part*.rar "$H/r4e/"
+api "{\"path\":\"$H/r4e/r4end.part1.rar\",\"to\":\"$H/r4e\",\"subfolder\":true}" >/dev/null; R=$(job); ok "${R%% *}" "done" "rar4 with ENDARC blocks"; same "$T/rv" "$H/r4e/r4end" "rar4 ENDARC volumes"
+R=$(x r4comp.rar); case "$R" in failed\ unsupported*) echo "  compressed rar4 refused ($R): OK" ;; *) echo "  compressed rar4 should be refused: FAIL ($R)"; FAIL=1 ;; esac
+mkdir "$H/r4g"; cp "$T"/out/r4old.rar "$H/r4g/"; cp "$T"/out/r4old.r[0-9][0-9] "$H/r4g/"; ls "$H"/r4g/r4old.r[0-9][0-9] | tail -2 | xargs rm
+api "{\"path\":\"$H/r4g/r4old.rar\",\"to\":\"$H/r4g\",\"subfolder\":true}" >/dev/null; R=$(job); case "$R" in failed*) echo "  rar4, the last volume missing refused ($R): OK" ;; *) echo "  rar4 volume missing: FAIL ($R)"; FAIL=1 ;; esac
+mkdir -p "$T/r4d/one/two"; printf 'folders as WinRAR writes them\n' > "$T/r4d/one/two/c.txt"; R=$(x r4dir.rar); ok "${R%% *}" "done" "r4dir.rar"; same "$T/r4d" "$H/r4dir" "rar4 folders"
 echo "== rar (encrypted headers)"
 mkdir -p "$T/rh" && python3 -I - "$T" <<'PY'
 import sys

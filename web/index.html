@@ -364,6 +364,7 @@ input[type=checkbox].box { width: 20px; height: 20px; margin: 0; flex: none; cur
   border: 1px solid var(--line);
 }
 .pkgs li span { flex: 1; min-width: 0; word-break: break-all; font-size: .9em; display: flex; align-items: center; gap: 8px; }
+.pkgs li .pkg-ic { flex: none; } /* the icon stays by the name */
 .pkg-ic { width: 18px; height: 18px; display: inline-flex; flex: none; color: #a78bfa; }
 .pkg-ic svg { width: 100%; height: 100%; }
 
@@ -439,26 +440,16 @@ pre.log {
 .by-hand:hover { color: #fff; background: rgba(255, 255, 255, .1); }
 
 footer { text-align: center; padding-top: 8px; }
+#apoio { display: flex; flex: 1 0 100%; box-sizing: border-box; align-items: center; gap: 20px; text-align: left; margin: 6px 0 14px; padding: 20px 24px; }
+#apoio .heart { flex: none; width: 56px; height: 56px; }
+#apoio .words { flex: 1; min-width: 0; } #apoio .words b { display: block; font-size: 1.14em; color: var(--ink); margin-bottom: 4px; } #apoio p { margin: 0; color: var(--ink-dim); line-height: 1.45; }
+#apoio .more { margin-top: 9px; font-size: .88em; } #apoio .more a { color: var(--acc, var(--ps-cyan)); text-decoration: none; margin-right: 18px; white-space: nowrap; } #apoio .more a:hover { text-decoration: underline; }
+#apoio .act { flex: none; text-align: center; } #apoio .act .btn { padding: 13px 24px; font-size: 1em; } #apoio .act .btn + .btn:not([hidden]) { margin-left: 10px; } #apoio [hidden] { display: none !important; } #apoio .act small { display: block; margin-top: 9px; color: var(--ink-mute); }
+#apoio .qr { flex: none; width: 176px; height: 176px; padding: 2px; box-sizing: border-box; background: #fff; border-radius: 16px; overflow: hidden; } #apoio .qr svg { width: 100%; height: 100%; display: block; }
+@media (max-width: 900px) { #apoio { flex-wrap: wrap; gap: 12px 14px; padding: 16px; } #apoio .heart { width: 38px; height: 38px; } #apoio .words { flex: 1 1 0; } #apoio .words b { font-size: 1.04em; margin-bottom: 2px; } #apoio p { font-size: .92em; }
+  #apoio .more, #apoio .act small, #apoio .qr { display: none; } #apoio .act, #apoio .act .btn { width: 100%; } #apoio .act .btn + .btn:not([hidden]) { margin: 10px 0 0; } }
 footer button { border: 0; background: transparent; color: var(--ink-mute); font: inherit; font-size: .82em; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
 footer button:hover { color: var(--ink-dim); background: rgba(255, 255, 255, .05); }
-footer .support-foot { color: #f9a8d4; }
-.support-btn {
-  font: inherit; font-size: .86em; font-weight: 600; cursor: pointer;
-  border: 1px solid rgba(244, 114, 182, .45); border-radius: 999px; padding: 6px 14px;
-  background: rgba(244, 114, 182, .12); color: #fbcfe8;
-}
-.support-btn:hover { background: rgba(244, 114, 182, .22); }
-.support { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-.support-way {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
-  border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: rgba(255, 255, 255, .03);
-}
-.support-way b { font-size: 1.05em; color: #fff; }
-.support-way .qr { width: 160px; height: 160px; background: #fff; border-radius: 12px; padding: 6px; margin: 6px 0; }
-.support-way .qr svg { width: 100%; height: 100%; display: block; }
-.support-way .addr { font-family: ui-monospace, Consolas, monospace; font-size: .82em; color: var(--ink-dim); word-break: break-all; }
-.support-way a.btn { text-decoration: none; margin-top: 4px; }
-.tv .support-way .qr { width: 210px; height: 210px; }
 
 @media (max-width: 900px) {
   .dl-grid { grid-template-columns: 1fr; }
@@ -471,9 +462,6 @@ footer .support-foot { color: #f9a8d4; }
   #job { top: 104px; }
 }
 @media (max-width: 640px) {
-  .support { grid-template-columns: 1fr; }
-  .support-btn { padding: 5px 10px; font-size: .8em; }
-  .support-btn [data-t] { display: none; }
   .brand { gap: 8px; }
   .logo { width: 30px; height: 30px; border-radius: 9px; }
   .logo svg { width: 22px; height: 22px; }
@@ -488,7 +476,6 @@ footer .support-foot { color: #f9a8d4; }
 }
 [hidden] { display: none !important; }
 /* PS4 Download Manager: features of the PS5 original that are not here yet */
-#support, #support-foot { display: none !important; }
 .login { position: fixed; inset: 0; z-index: 100; background: rgba(5,8,18,.92); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .login .card { max-width: 360px; width: 100%; }
 .login input { width: 100%; margin: 10px 0; }
@@ -506,6 +493,27 @@ footer .support-foot { color: #f9a8d4; }
 .pw-wait { background: #3a2a05; color: #ffd98a; border: 1px solid #6b5212; border-radius: 12px; padding: 12px 16px; margin: 0 0 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .pw-wait span { flex: 1 1 260px; word-break: break-word; }
 .banner { background: #3a2a05; color: #ffd98a; padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: .92em; }
+/* the themes (0.16.62): the button and the pictures of the choice, the same in every theme */
+.theme-btn { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font: inherit; font-size: .85em; font-weight: 600; width: auto; }
+.theme-btn svg { width: 16px; height: 16px; flex: none; }
+.themes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 6px; }
+.themes button { position: relative; padding: 0; border: 2px solid rgba(255,255,255,.18); border-radius: 14px; overflow: hidden; background: #0b1020; color: #fff; cursor: pointer; text-align: left; font: inherit; }
+.themes button:hover { border-color: rgba(255,255,255,.55); }
+.themes button.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.28); }
+.themes button:disabled { opacity: .6; }
+.themes .pic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.themes .nm { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; font-weight: 650; font-size: .95em; }
+.themes .nm small { font-weight: 500; font-size: .8em; opacity: .85; }
+@media (max-width: 640px) { .themes { grid-template-columns: 1fr 1fr; } .theme-btn span { display: none; } .theme-btn { padding: 6px 9px; } .head-right { gap: 6px; } header h1 { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.2; } }
+/* following only (the app is closed or behind a game): what needs the app goes away */
+.view nav { visibility: hidden; }
+.view #themes, .view #dl-side, .view #by-hand, .view #phone-card, .view #upd-card, .view #dl-clear-row, .view #tb-list, .view #tb-failed,
+.view #history-clear, .view #ex-clear, .view #job-cancel, .view #foot, .view #page-dl .actions, .view .pw-wait button, .view #ex-history button { display: none !important; }
+.view .dl-grid { grid-template-columns: minmax(0, 1fr) !important; }
+@media (max-width: 900px) { .view nav { display: none !important; } }
+.view-box { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.view-box .qr { width: 150px; flex: none; }
+.view-box .addr { word-break: break-all; }
 </style>
 </head>
 <body>
@@ -536,7 +544,7 @@ footer .support-foot { color: #f9a8d4; }
     </nav>
 
     <div class="head-right">
-      <button id="support" class="support-btn" type="button" aria-label="Support"><span aria-hidden="true">♥</span> <span data-t="support_btn"></span></button>
+      <button id="themes" class="lang-sel theme-btn" type="button" aria-label="Themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-.9.8-1.4 1.8-1.4H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11.5" r=".9"/><circle cx="11" cy="7.5" r=".9"/><circle cx="16" cy="8.5" r=".9"/></svg><span data-t="themes"></span></button>
       <select id="lang" class="lang-sel" aria-label="Language">
         <option value="pt">PT</option><option value="en">EN</option><option value="tr">TR</option>
       </select>
@@ -585,7 +593,7 @@ footer .support-foot { color: #f9a8d4; }
           <div class="row" style="margin-top:6px">
             <div class="grow">
               <label for="conns" data-t="connections"></label>
-              <select id="conns"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select>
+              <select id="conns"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option></select>
             </div>
             <div class="grow">
               <label for="limit" data-t="limit"></label>
@@ -610,6 +618,13 @@ footer .support-foot { color: #f9a8d4; }
           <input type="file" id="up-file" multiple>
           <div class="row" style="margin-top:12px"><button class="btn primary" id="up-go" data-t="up_btn" style="width:100%"></button></div>
           <div id="up-list"></div>
+        </details>
+        <details class="card" id="view-card" hidden>
+          <summary data-t="view_t"></summary>
+          <p class="hint" data-t="view_hint"></p>
+          <div class="view-box"><div class="qr" id="view-qr" aria-hidden="true"></div>
+            <div class="grow"><p class="addr" id="view-addr"></p>
+              <div class="actions"><button class="btn primary" id="view-open" data-t="view_open"></button><button class="btn" id="view-copy" data-t="view_copy"></button></div></div></div>
         </details>
         <details class="card" id="pw-card">
           <summary data-t="guard_title"></summary>
@@ -705,7 +720,12 @@ footer .support-foot { color: #f9a8d4; }
       <pre class="log" id="log"></pre>
     </div>
   </section>
-  <footer id="foot"><button id="support-foot" class="support-foot" data-t="support_foot"></button><button id="show-log" data-t="tab_log"></button></footer>
+  <footer id="foot"><div class="card" id="apoio">
+    <svg class="heart" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sup-g" x1="0" y1="0" x2="1" y2="1"><stop style="stop-color:var(--sup-a, var(--ps-cyan))"/><stop offset="1" style="stop-color:var(--sup-b, var(--ps-blue))"/></linearGradient></defs><path d="M32 55C14 42 6 32 6 21.500C6 13 12.500 8 19.500 8C25 8 29.500 11 32 15.500C34.500 11 39 8 44.500 8C51.500 8 58 13 58 21.500C58 32 50 42 32 55Z" fill="url(#sup-g)"/><path d="M15 20C15.500 16.500 18 14.500 21 14.500" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".85"/></svg>
+    <div class="words"><b data-t="support_t"></b><p data-t="support_text"></p><p class="more"><a id="sup-star" target="_blank" rel="noopener" data-t="support_star"></a><a id="sup-tr" target="_blank" rel="noopener" data-t="support_tr"></a></p></div>
+    <div class="act"><button class="btn primary" id="sup-go" type="button"></button><button class="btn" id="sup-tr2" type="button" data-t="support_tr"></button><small id="sup-scan" data-t="support_scan"></small></div>
+    <div class="qr" id="sup-qr" aria-hidden="true"></div>
+  </div><button id="show-log" data-t="tab_log"></button></footer>
 </main>
 
 <div class="modal-back" id="modal" hidden>
@@ -723,6 +743,7 @@ footer .support-foot { color: #f9a8d4; }
 "use strict";
 const I18N = {
   en: {
+    themes: "Themes", themes_hint: "Applies to this page, the TV and the opening of the app.", theme_classic: "Classic", theme_anime: "Anime", theme_gold: "Gold", theme_blue: "Blue", theme_aurora: "Aurora", theme_ruby: "Ruby", theme_panel: "Panel", theme_waves: "Waves", theme_on: "in use", theme_err: "The theme was not changed: {e}",
     tab_downloads: "Downloads", tab_files: "Files", tab_log: "Log", tab_pkg: "Install PKG",
     pkg_installs: "Installs", pkg_no_installs: "Nothing installed from here yet.", pkg_found: "PKGs on the PS4 and drives", pkg_rescan: "Scan again", pkg_scanning: "Scanning the drives…", pkg_none: "No .pkg files found on the drives.", pkg_capped: "Showing the first results only — narrow down by moving pkgs into fewer folders.", pkg_delete_hint: "To save space you can delete the PKG of an already-installed game. The game stays installed.", pkg_space: "Needs {need} · {free} free", pkg_type_game: "game", pkg_type_ps2: "game (PS2)", pkg_type_homebrew: "homebrew", pkg_type_patch: "update", pkg_type_dlc: "DLC", pkg_type_other: "package", pkg_delete: "Delete PKG", pkg_rename: "Rename to the game name", pkg_rename_t: "Rename to \"{name}\"?", pkg_rename_text: "Only the file name changes; the game and the PKG stay the same.", pkg_delete_t: "Delete \"{name}\"?", pkg_delete_confirm: "This deletes the .pkg file. An already-installed game is not removed.", pkg_pick: "Choose another file", pkg_pick_title: "Choose a .pkg file", pkg_pick_text: "Browse the drives and tap a .pkg file to add it to the list.", pkg_pick_bad: "That file could not be read as a PKG.", pkg_usb_note: "On an external drive: the PS4 installs it straight from here, with no copy.", pkg_usb_refused: "If it is an update, install the base game first. If the PS4 still refuses, use GoldHEN → Debug Settings → Package Installer.",
     new_download: "New download", link: "Paste your link here",
@@ -766,9 +787,8 @@ const I18N = {
     yes_cancel: "Cancel and delete", keep: "Keep downloading", back: "Back",
     new_link_t: "New link for \"{name}\"", new_link_hint: "Paste a fresh direct link to the same file. It resumes where it stopped if the file is the same.",
     save: "Save", ok: "OK",
-    support_btn: "Support", support_foot: "Like the project? Support my work", support_t: "Like the project? Support my work",
-    support_text: "PS4 Download Manager is free. Any amount helps keep it going.", support_scan: "Point your phone's camera at one of the codes.",
-    support_livepix: "Pix, from Brazil", support_kofi: "Card or PayPal, from anywhere", support_open: "Open {name}", support_close: "Close",
+    support_t: "Enjoying PS4DM?", support_text: "It is free, with everything unlocked. You can help with a star or a translation.",
+    support_pix: "Copy the Pix key", support_scan: "or point your bank's app here", support_copied: "Key copied", support_star: "Give it a star on GitHub", support_tr: "Help translate",
     up: "Up", new_folder: "New folder", rename: "Rename", copy: "Copy",
     delete: "Delete", select_all: "Select all", select_none: "Clear", download_here: "Save downloads here", back_to: "Back to {name}", picked: "{n} selected",
     empty_folder: "This folder is empty.", free_of: "{used} / {total}", free_unknown: "free space unknown", no_roots: "No drive found.",
@@ -825,8 +845,16 @@ const I18N = {
     auto_label: "When done: extract and install", auto_pw: "Archive password (if it has one)", auto_del: "Delete the archive after extracting",
     auto_hint: "A .pkg is installed. An archive is extracted into a new folder next to it (after its other parts finish), then the PKGs inside are installed: game, update, then DLC.",
     auto_marked: "When done: extract and install.",
+    view_t: "Follow with the app closed", view_hint: "With a game open or the app closed, this page goes on showing the progress by itself. To open it later, on the phone or PC, save this address: scan the code or copy it.",
+    view_open: "Open", view_copy: "Copy address", view_only: "Open the app on the PS4 to change this.", view_none: "No downloads in the list.",
+    view_banner: "👁️ Progress only. To add or control downloads, open the app on the PS4.",
+    bg_view: "👁️ The PS4 app is closed or behind a game. The progress goes on here; to add or control downloads, open the app on the PS4.",
+    view_down: "⏸️ The PS4 is not answering: it is off, in rest mode, or the background service is not running.",
+    view_login: "Type the 4-digit code the TV shows with the app open. This is only asked once on this device.", view_wait: "Too many wrong codes. Wait 5 minutes and try again.",
     up_title: "Send files from this device", up_hint: "Choose files on this PC or phone. They go over the network into the folder chosen in Save to, above. Big files are fine; keep this page open until they finish.", up_btn: "Send", up_none: "Choose at least one file.", up_sent: "sent", up_moving: "sent; the PS4 is now moving it to the drive", up_fail: "failed", up_cancel: "Cancel", up_wait: "waiting", up_to: "to",
-    guard_title: "Security", guard_on: "The page asks for the code shown on the TV.", guard_off: "The page is open to everyone on your network.",
+    guard_title: "Security", guard_on: "The page asks for the code shown on the TV.", guard_off: "Any device on your network can use the page with just the address. On a shared network, turn on the 4-digit code.",
+    usage_on: "Anonymous count on: the app sends its version, the firmware and the date of the last count. Each PS4 counts once a day. No ID, no links, no names.", usage_off: "Anonymous count off: the app sends nothing.",
+    usage_turn_off: "Turn off the count", usage_turn_on: "Turn on the count",
     guard_turn_off: "Stop asking for the code", guard_turn_on: "Ask for the code",
     verify_on: "HTTPS certificates are checked: a site with an invalid certificate is refused.", verify_off: "HTTPS certificates are only looked at (see the log): downloads go on even if one is invalid.",
     verify_turn_on: "Refuse sites with an invalid certificate", verify_turn_off: "Do not refuse (only look)",
@@ -847,6 +875,7 @@ const I18N = {
     lang_name: "English",
   },
   pt: {
+    themes: "Temas", themes_hint: "Vale para esta página, a TV e a abertura do app.", theme_classic: "Clássico", theme_anime: "Anime", theme_gold: "Ouro", theme_blue: "Azul", theme_aurora: "Aurora", theme_ruby: "Rubi", theme_panel: "Painel", theme_waves: "Ondas", theme_on: "em uso", theme_err: "O tema não mudou: {e}",
     tab_downloads: "Downloads", tab_files: "Arquivos", tab_log: "Log", tab_pkg: "Instalar PKG",
     pkg_installs: "Instalações", pkg_no_installs: "Nada foi instalado por aqui ainda.", pkg_found: "PKGs no PS4 e nos HDs", pkg_rescan: "Procurar de novo", pkg_scanning: "Procurando nos HDs…", pkg_none: "Nenhum arquivo .pkg encontrado nos HDs.", pkg_capped: "Mostrando só os primeiros resultados — junte os pkgs em menos pastas pra ver todos.", pkg_delete_hint: "Para economizar espaço, você pode excluir o PKG de um jogo já instalado. O jogo continua instalado.", pkg_space: "Precisa de {need} · {free} livres", pkg_type_game: "jogo", pkg_type_ps2: "jogo (PS2)", pkg_type_homebrew: "homebrew", pkg_type_patch: "atualização", pkg_type_dlc: "DLC", pkg_type_other: "pacote", pkg_delete: "Excluir PKG", pkg_rename: "Renomear pelo nome do jogo", pkg_rename_t: "Renomear para \"{name}\"?", pkg_rename_text: "Só o nome do arquivo muda; o jogo e o PKG continuam iguais.", pkg_delete_t: "Excluir \"{name}\"?", pkg_delete_confirm: "Isso apaga o arquivo .pkg. Um jogo já instalado não é removido.", pkg_pick: "Escolher outro arquivo", pkg_pick_title: "Escolher um arquivo .pkg", pkg_pick_text: "Navegue pelos HDs e toque num arquivo .pkg para adicioná-lo à lista.", pkg_pick_bad: "Não foi possível ler esse arquivo como PKG.", pkg_usb_note: "No HD externo: o PS4 instala direto daqui, sem cópia.", pkg_usb_refused: "Se for um update, instale antes o jogo base. Se o PS4 ainda recusar, use o GoldHEN → Configurações de depuração → Package Installer.",
     new_download: "Novo download", link: "Cole seu link aqui",
@@ -890,9 +919,8 @@ const I18N = {
     yes_cancel: "Cancelar e apagar", keep: "Continuar baixando", back: "Voltar",
     new_link_t: "Novo link para \"{name}\"", new_link_hint: "Cole um link direto novo do mesmo arquivo. Ele continua de onde parou se o arquivo for o mesmo.",
     save: "Salvar", ok: "OK",
-    support_btn: "Apoiar", support_foot: "Curtiu o projeto? Apoie meu trabalho", support_t: "Curtiu o projeto? Apoie meu trabalho",
-    support_text: "O PS4 Download Manager é grátis. Qualquer valor ajuda a manter o projeto.", support_scan: "Aponte a câmera do celular para um dos códigos.",
-    support_livepix: "Pix, do Brasil", support_kofi: "Cartão ou PayPal, de qualquer país", support_open: "Abrir {name}", support_close: "Fechar",
+    support_t: "Apoiar o projeto", support_text: "O PS4DM é gratuito, com tudo liberado. Se ele te ajudou, ajude a pagar as ferramentas que mantêm o app. Vale um Pix de qualquer valor.",
+    support_pix: "Copiar chave Pix", support_scan: "ou aponte o app do banco", support_copied: "Chave copiada", support_star: "Dar uma estrela no GitHub", support_tr: "Ajudar a traduzir",
     up: "Subir", new_folder: "Nova pasta", rename: "Renomear", copy: "Copiar",
     delete: "Apagar", select_all: "Selecionar tudo", select_none: "Limpar", download_here: "Salvar downloads aqui", back_to: "Voltar para {name}", picked: "{n} selecionado(s)",
     empty_folder: "Esta pasta está vazia.", free_of: "{used} / {total}", free_unknown: "espaço livre desconhecido", no_roots: "Nenhum disco encontrado.",
@@ -949,8 +977,16 @@ const I18N = {
     auto_label: "Ao terminar: extrair e instalar", auto_pw: "Senha do arquivo compactado (se tiver)", auto_del: "Apagar o compactado depois de extrair",
     auto_hint: "Um .pkg é instalado. Um arquivo compactado é extraído numa pasta nova ao lado dele (depois que as outras partes terminarem), e os PKGs de dentro são instalados: jogo, atualização e depois DLC.",
     auto_marked: "Ao terminar: extrair e instalar.",
+    view_t: "Acompanhar com o app fechado", view_hint: "Com um jogo aberto ou o app fechado, esta página continua mostrando o progresso sozinha. Para abrir depois, no celular ou PC, salve este endereço: aponte a câmera para o código ou copie.",
+    view_open: "Abrir", view_copy: "Copiar endereço", view_only: "Abra o app no PS4 para mudar isso.", view_none: "Nenhum download na lista.",
+    view_banner: "👁️ Só o progresso. Para adicionar ou controlar downloads, abra o app no PS4.",
+    bg_view: "👁️ O app está fechado ou atrás de um jogo no PS4. O progresso continua aqui; para adicionar ou controlar downloads, abra o app no PS4.",
+    view_down: "⏸️ O PS4 não responde: está desligado, em repouso ou sem o serviço de fundo.",
+    view_login: "Digite o código de 4 números que a TV mostra com o app aberto. Só é pedido uma vez neste aparelho.", view_wait: "Muitos códigos errados. Espere 5 minutos e tente de novo.",
     up_title: "Enviar arquivos deste aparelho", up_hint: "Escolha arquivos deste PC ou celular. Eles vão pela rede para a pasta escolhida em Salvar em, acima. Arquivos grandes funcionam; deixe esta página aberta até terminar.", up_btn: "Enviar", up_none: "Escolha pelo menos um arquivo.", up_sent: "enviado", up_moving: "enviado; o PS4 está passando para o disco", up_fail: "falhou", up_cancel: "Cancelar", up_wait: "aguardando", up_to: "para",
-    guard_title: "Segurança", guard_on: "A página pede o código mostrado na TV.", guard_off: "A página está aberta a todos na sua rede.",
+    guard_title: "Segurança", guard_on: "A página pede o código mostrado na TV.", guard_off: "Qualquer aparelho da sua rede usa a página só com o endereço. Se a rede for dividida com outras pessoas, ligue o código de 4 dígitos.",
+    usage_on: "Contagem anônima ligada: o app envia a versão, a firmware e a data da última contagem. Cada PS4 conta uma vez por dia. Sem identificação, links ou nomes.", usage_off: "Contagem anônima desligada: o app não envia nada.",
+    usage_turn_off: "Desligar a contagem", usage_turn_on: "Ligar a contagem",
     guard_turn_off: "Parar de pedir o código", guard_turn_on: "Pedir o código",
     verify_on: "Os certificados HTTPS são conferidos: um site com certificado inválido é recusado.", verify_off: "Os certificados HTTPS só são observados (veja o log): o download continua mesmo se um for inválido.",
     verify_turn_on: "Recusar sites com certificado inválido", verify_turn_off: "Não recusar (só observar)",
@@ -971,6 +1007,7 @@ const I18N = {
     lang_name: "Português",
   },
   tr: {
+    themes: "Temalar", themes_hint: "Bu sayfa, TV ve uygulamanın açılışı için geçerlidir.", theme_classic: "Klasik", theme_anime: "Anime", theme_gold: "Altın", theme_blue: "Mavi", theme_aurora: "Aurora", theme_ruby: "Yakut", theme_panel: "Panel", theme_waves: "Dalgalar", theme_on: "kullanımda", theme_err: "Tema değişmedi: {e}",
     tab_downloads: "İndirmeler", tab_files: "Dosyalar", tab_log: "Günlük", tab_pkg: "PKG Kur",
     pkg_installs: "Kurulumlar", pkg_no_installs: "Buradan henüz bir şey kurulmadı.", pkg_found: "PS4 ve disklerdeki PKG'ler", pkg_rescan: "Tekrar tara", pkg_scanning: "Diskler taranıyor…", pkg_none: "Disklerde .pkg dosyası bulunamadı.", pkg_capped: "Yalnızca ilk sonuçlar gösteriliyor — tümünü görmek için pkg dosyalarını daha az klasöre taşıyın.", pkg_delete_hint: "Yer açmak için kurulu bir oyunun PKG dosyasını silebilirsiniz. Oyun kurulu kalır.", pkg_space: "{need} gerekli · {free} boş", pkg_type_game: "oyun", pkg_type_ps2: "oyun (PS2)", pkg_type_homebrew: "homebrew", pkg_type_patch: "güncelleme", pkg_type_dlc: "DLC", pkg_type_other: "paket", pkg_delete: "PKG'yi sil", pkg_rename: "Oyun adına göre yeniden adlandır", pkg_rename_t: "\"{name}\" olarak yeniden adlandırılsın mı?", pkg_rename_text: "Yalnızca dosya adı değişir; oyun ve PKG aynı kalır.", pkg_delete_t: "\"{name}\" silinsin mi?", pkg_delete_confirm: "Bu işlem .pkg dosyasını siler. Kurulu bir oyun kaldırılmaz.", pkg_pick: "Başka dosya seç", pkg_pick_title: "Bir .pkg dosyası seçin", pkg_pick_text: "Disklere göz atın ve listeye eklemek için bir .pkg dosyasına dokunun.", pkg_pick_bad: "Bu dosya PKG olarak okunamadı.", pkg_usb_note: "Harici diskte: PS4 kopyalamadan doğrudan buradan kurar.", pkg_usb_refused: "Bir güncelleme ise önce ana oyunu kurun. PS4 yine reddederse GoldHEN → Debug Settings → Package Installer kullanın.",
     new_download: "Yeni indirme", link: "Bağlantınızı buraya yapıştırın",
@@ -1014,9 +1051,8 @@ const I18N = {
     yes_cancel: "İptal et ve sil", keep: "İndirmeye devam et", back: "Geri",
     new_link_t: "\"{name}\" için yeni bağlantı", new_link_hint: "Aynı dosya için yeni bir doğrudan bağlantı yapıştırın. Dosya aynıysa kaldığı yerden devam eder.",
     save: "Kaydet", ok: "Tamam",
-    support_btn: "Destek ol", support_foot: "Projeyi beğendiniz mi? Çalışmama destek olun", support_t: "Projeyi beğendiniz mi? Çalışmama destek olun",
-    support_text: "PS4 Download Manager ücretsizdir. Her destek projenin sürmesine yardımcı olur.", support_scan: "Telefon kamerasını kodlardan birine tutun.",
-    support_livepix: "Pix, Brezilya'dan", support_kofi: "Kart veya PayPal, her ülkeden", support_open: "{name} aç", support_close: "Kapat",
+    support_t: "PS4DM'yi beğendiniz mi?", support_text: "Ücretsizdir, her şey açıktır. GitHub'da bir yıldız vermeniz veya çeviriye yardım etmeniz bize çok yardımcı olur.",
+    support_pix: "Pix anahtarını kopyala", support_scan: "veya banka uygulamanızı buraya tutun", support_copied: "Anahtar kopyalandı", support_star: "GitHub'da yıldız ver", support_tr: "Çeviriye yardım et",
     up: "Yukarı", new_folder: "Yeni klasör", rename: "Yeniden adlandır", copy: "Kopyala",
     delete: "Sil", select_all: "Tümünü seç", select_none: "Temizle", download_here: "İndirmeleri buraya kaydet", back_to: "{name} konumuna dön", picked: "{n} seçili",
     empty_folder: "Bu klasör boş.", free_of: "{used} / {total}", free_unknown: "boş alan bilinmiyor", no_roots: "Disk bulunamadı.",
@@ -1073,8 +1109,16 @@ const I18N = {
     auto_label: "Bittiğinde: çıkar ve kur", auto_pw: "Arşiv şifresi (varsa)", auto_del: "Çıkardıktan sonra arşivi sil",
     auto_hint: ".pkg dosyası doğrudan kurulur. Arşiv yanındaki yeni klasöre çıkarılır (tüm parçaları bitince) ve içindeki PKG'ler sırayla kurulur: oyun, güncelleme, DLC.",
     auto_marked: "Bittiğinde: çıkar ve kur.",
+    view_t: "Uygulama kapalıyken takip et", view_hint: "Oyun açıkken veya uygulama kapalıyken bu sayfa ilerlemeyi kendiliğinden göstermeye devam eder. Daha sonra telefonda veya PC'de açmak için bu adresi kaydedin: kodu tarayın veya kopyalayın.",
+    view_open: "Aç", view_copy: "Adresi kopyala", view_only: "Bunu değiştirmek için PS4'te uygulamayı açın.", view_none: "Listede indirme yok.",
+    view_banner: "👁️ Yalnızca ilerleme. İndirme eklemek veya yönetmek için PS4'te uygulamayı açın.",
+    bg_view: "👁️ PS4 uygulaması kapalı veya bir oyunun arkasında. İlerleme burada devam eder; indirme eklemek veya yönetmek için PS4'te uygulamayı açın.",
+    view_down: "⏸️ PS4 yanıt vermiyor: kapalı, dinlenme modunda veya arka plan servisi çalışmıyor.",
+    view_login: "Uygulama açıkken TV'de görünen 4 haneli kodu yazın. Bu cihazda yalnızca bir kez sorulur.", view_wait: "Çok fazla yanlış kod. 5 dakika bekleyip tekrar deneyin.",
     up_title: "Bu cihazdan dosya gönder", up_hint: "Bu PC veya telefondan dosya seçin. Dosyalar ağ üzerinden yukarıda Kaydet alanında seçili klasöre gönderilir. Büyük dosyalar gönderilebilir; bitene kadar bu sayfayı açık tutun.", up_btn: "Gönder", up_none: "En az bir dosya seçin.", up_sent: "gönderildi", up_moving: "gönderildi; PS4 şimdi diske taşıyor", up_fail: "başarısız", up_cancel: "İptal", up_wait: "bekliyor", up_to: "hedef:",
-    guard_title: "Güvenlik", guard_on: "Sayfa, TV'de gösterilen kodu ister.", guard_off: "Sayfa ağınızdaki herkese açık.",
+    guard_title: "Güvenlik", guard_on: "Sayfa, TV'de gösterilen kodu ister.", guard_off: "Ağınızdaki her cihaz sayfayı yalnızca adresle kullanabilir. Ağ başkalarıyla paylaşılıyorsa 4 haneli kodu açın.",
+    usage_on: "Anonim sayım açık: uygulama sürümünü, sistem yazılımını ve son sayım tarihini gönderir. Her PS4 günde bir kez sayılır. Kimlik, bağlantı veya ad gönderilmez.", usage_off: "Anonim sayım kapalı: uygulama hiçbir şey göndermez.",
+    usage_turn_off: "Sayımı kapat", usage_turn_on: "Sayımı aç",
     guard_turn_off: "Kod istemeyi kapat", guard_turn_on: "Kod iste",
     verify_on: "HTTPS sertifikaları doğrulanır: geçersiz sertifikalı siteler reddedilir.", verify_off: "HTTPS sertifikaları yalnızca kontrol edilir (günlüğe bakınız): geçersiz olsa da indirme sürer.",
     verify_turn_on: "Geçersiz sertifikalı siteleri reddet", verify_turn_off: "Reddetme (sadece uyar)",
@@ -1121,7 +1165,7 @@ function applyLang() {
   document.documentElement.lang = lang === "pt" ? "pt-BR" : lang === "tr" ? "tr" : "en";
   $("lang").value = lang;
   document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.getAttribute("data-t")); });
-  renderDownloads(); renderHistory(); renderExtractions(); renderFs(); settingsShown = ""; renderSettings();
+  drawSupport(); renderDownloads(); renderHistory(); renderExtractions(); renderFs(); settingsShown = ""; renderSettings();
   tbKeyShown = tbListShown = ""; optShown = ""; renderTorbox();
   ["add-msg", "fs-msg", "lc-msg", "lc-direct", "tb-file-msg"].forEach(function (id) {
     const m = $(id);
@@ -1157,26 +1201,48 @@ function fmtDate(t) { const d = new Date(t * 1000); return d.toLocaleDateString(
 /* The page's code (shown on the TV): the box below asks for it, and every request to the API carries it (HTTP Basic, user name empty) */
 const nativeFetch = window.fetch.bind(window);
 let loginShown = false;
+/* Following with the app closed (src/view.c): the background service has a page of its own on VIEW_PORT, to look at only. It is
+ * this same file: VIEW when it was opened there. The app's page goes on through it when the app stops answering
+ * (viewing). The key, asked once with the TV's code, is what lets this browser in. */
+const VIEW_PORT = "8132", VIEW = location.port === VIEW_PORT;
+let viewing = VIEW, viewKey = store("ps4dm.vk") || "";
+if (VIEW && /^#k=[0-9a-f]{32}$/.test(location.hash)) store("ps4dm.pw", location.hash.slice(3));
+function viewUrl(path) { return "http://" + location.hostname + ":" + VIEW_PORT + path; }
+function viewFetch(path) {
+  const ac = typeof AbortController === "function" ? new AbortController() : null, opt = { cache: "no-store" };
+  if (viewKey) opt.headers = { Authorization: "Basic " + btoa(":" + viewKey) };
+  if (ac) { opt.signal = ac.signal; setTimeout(function () { ac.abort(); }, 5000); }
+  return nativeFetch(viewUrl(path), opt);
+}
 window.fetch = function (url, opt) {
   opt = opt || {};
+  if (viewing) {
+    if ((opt.method || "GET") !== "GET") return Promise.reject(new Error(t("view_only")));
+    if (!VIEW && /^\/api\/(history$|extractions$|pkg\/icon)/.test(url)) return viewFetch(url);
+  }
   const pw = store("ps4dm.pw");
   if (pw) { const h = new Headers(opt.headers || {}); h.set("Authorization", "Basic " + btoa(":" + pw)); opt.headers = h; }
   return nativeFetch(url, opt).then(function (r) {
-    if (r.status === 401 && String(url).indexOf("/api/") === 0) showLogin(!!pw);
+    if ((r.status === 401 || r.status === 429) && String(url).indexOf("/api/") === 0) showLogin(!!pw, r.status === 429);
     return r;
   });
 };
-function showLogin(wrong) {
-  if (loginShown) { if (wrong) $("login-msg").textContent = t("login_bad"); return; }
+function showLogin(wrong, wait) {
+  const bad = wait ? t("view_wait") : wrong ? t("login_bad") : "";
+  if (loginShown) { if (bad) $("login-msg").textContent = bad; return; }
   loginShown = true;
   const box = el("div", "login");
   const card = el("div", "card");
   card.appendChild(el("h2", "", t("login_title")));
-  card.appendChild(el("p", "hint", t("login_hint")));
+  card.appendChild(el("p", "hint", t(VIEW ? "view_login" : "login_hint")));
   const input = el("input"); input.type = "text"; input.inputMode = "numeric"; input.maxLength = 4; input.autocomplete = "off"; input.placeholder = t("pw_label"); input.setAttribute("aria-label", t("pw_label"));
-  const msg = el("p", "msg bad", wrong ? t("login_bad") : ""); msg.id = "login-msg";
+  const msg = el("p", "msg bad", bad); msg.id = "login-msg";
   const go = el("button", "btn primary", t("login_btn"));
-  const submit = function () { store("ps4dm.pw", input.value.trim()); location.reload(); };
+  const submit = function () {
+    store("ps4dm.pw", input.value.trim());
+    if (VIEW) history.replaceState(null, "", location.pathname); /* a key that no longer works is not tried again */
+    location.reload();
+  };
   go.onclick = submit; input.onkeydown = function (e) { if (e.key === "Enter") submit(); };
   card.appendChild(input); card.appendChild(msg); card.appendChild(go); box.appendChild(card);
   document.body.appendChild(box); input.focus();
@@ -1394,32 +1460,33 @@ function renderPhone() {
 }
 $("by-hand").onclick = function () { byHand = true; renderPhone(); $("url").focus(); };
 
-/* ---------- ways to support the project ---------- */
-const SUPPORT = [
-  { id: "livepix", name: "LivePix", url: "https://livepix.gg/jpemendonca" },
-  { id: "kofi", name: "Ko-fi", url: "https://ko-fi.com/jpemendonca" }
-];
-function showSupport() {
-  const box = el("div", "support"), ways = lang === "pt" ? SUPPORT : SUPPORT.slice().reverse();
-  ways.forEach(function (w) {
-    const c = el("div", "support-way"), q = el("div", "qr");
-    q.innerHTML = qrSvg(w.url);
-    c.appendChild(el("b", "", w.name));
-    c.appendChild(el("span", "hint", t("support_" + w.id)));
-    c.appendChild(q);
-    c.appendChild(el("span", "addr", w.url.replace("https://", "")));
-    /* On the TV the phone does the paying: a link would only leave the page */
-    if (!TV) {
-      const a = el("a", "btn primary", t("support_open", { name: w.name }));
-      a.href = w.url; a.target = "_blank"; a.rel = "noopener";
-      c.appendChild(a);
-    }
-    box.appendChild(c);
-  });
-  modal({ title: t("support_t"), text: t("support_text") + (TV ? " " + t("support_scan") : ""), node: box, yes: t("support_close"), no: null });
+/* ---------- support (Kelvin, 01/01/2027): a small card at the end of the page. Pix, his key and no amount, only in Portuguese (it is
+   for Brazil); in the other languages a star and the translations. The TV has the Pix too, only in Portuguese (src/ui_apoio.h, src/pix_qr.h) ---------- */
+const PIX = { key: "3572f47b-f9ba-435a-b092-2d6aceed314b", code: "00020126580014br.gov.bcb.pix01363572f47b-f9ba-435a-b092-2d6aceed314b5204000053039865802BR5911KELVIN RIES6006BRASIL62070503***63042977" };
+const REPO = "https://github.com/kelvinries/PS4-Download-Manager";
+function drawSupport() {
+  const pix = lang === "pt", go = $("sup-go");
+  $("sup-qr").innerHTML = pix ? qrSvg(PIX.code) : ""; $("sup-qr").hidden = !pix; $("sup-scan").hidden = !pix; $("sup-star").parentNode.hidden = !pix; $("sup-tr2").hidden = pix;
+  go.textContent = t(pix ? "support_pix" : "support_star");
+  $("sup-star").href = REPO; $("sup-tr").href = REPO + "/issues/10";
 }
-$("support").onclick = showSupport;
-$("support-foot").onclick = showSupport;
+/* over http there is no navigator.clipboard: the older way */
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+  const ta = el("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { /* the key is shown instead */ }
+  ta.remove();
+  return Promise.resolve(ok);
+}
+$("sup-tr2").onclick = function () { window.open(REPO + "/issues/10", "_blank", "noopener"); };
+$("sup-go").onclick = function () {
+  if (lang !== "pt") { window.open(REPO, "_blank", "noopener"); return; }
+  copyText(PIX.key).then(function (ok) {
+    $("sup-go").textContent = ok ? t("support_copied") : PIX.key;
+    if (ok) setTimeout(drawSupport, 2500);
+  });
+};
 
 /* ---------- modal ---------- */
 let modalDone = null;
@@ -1485,6 +1552,48 @@ function sendLang() { api("POST", "/api/lang", { lang: lang }).catch(function ()
 $("lang").onchange = function () { lang = $("lang").value; langFromUser = true; store("ps4dm.lang", lang); applyLang(); sendLang(); };
 let langSynced = false;
 
+/* ---------- themes ---------- */
+/* The server puts the theme's style and script in the page, so a change loads the page again. themeHere: the one this page came with */
+let themeHere = "";
+const THEME_PIC = {
+  classic: '<rect width="160" height="90" fill="#05060f"/><path d="M44 0C36 14 24 20 0 27V0Z" fill="#2150b8"/><path d="M160 58C146 76 126 78 104 90H160Z" fill="#3b22a0"/><path d="M17 8l7 7M24 8l-7 7" stroke="#9cc8ff" stroke-width="1.6" fill="none"/><path d="M139 9l5 8h-10z" stroke="#a58bff" stroke-width="1.6" fill="none"/><rect x="68" y="18" width="24" height="24" rx="6" fill="#2f6fe0"/><path d="M78.500 23h3v7h5L80 36l-6.500-6h5zM74 38h12v2H74z" fill="#fff"/><rect x="38" y="52" width="84" height="7" rx="3.500" fill="#171b47"/><rect x="38" y="52" width="38" height="7" rx="3.500" fill="#2f9bff"/><rect x="66" y="52" width="26" height="7" rx="3.500" fill="#8a5cff"/>',
+  anime: '<defs><linearGradient id="tp1" x2="0" y2="1"><stop stop-color="#7a4a1e"/><stop offset=".8" stop-color="#f0a83c"/></linearGradient><radialGradient id="tp2"><stop stop-color="#fffbe0"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></radialGradient></defs><rect width="160" height="90" fill="url(#tp1)"/><circle cx="92" cy="14" r="26" fill="url(#tp2)"/><path d="M92 14L30 0M92 14L56 50M92 14L128 50M92 14L160 4" stroke="#ffe9a8" stroke-width="1.5" opacity=".6"/><path d="M92 22C94 30 99 31 99 38 102 35 103 32 102 29 109 36 110 47 108 60V76H76V60C74 47 75 36 82 29 81 32 82 35 85 38 85 31 90 30 92 22Z" fill="#ffd24a"/><g fill="#1c0c16"><path d="M87 76l1-20h8l1 20zM43 76l1-16h7l1 16zM63 76l1-18h7l2 18zM113 76l1-15h7l1 15zM134 76l1-22h10l1 22z"/><circle cx="92" cy="51" r="4"/><circle cx="47.500" cy="56" r="3.200"/><circle cx="67.500" cy="54" r="3.400"/><circle cx="117.500" cy="57" r="3.200"/><circle cx="140" cy="49" r="3.800"/></g><path d="M0 75Q40 70 80 75T160 73V90H0z" fill="#14080f"/><rect x="8" y="10" width="26" height="12" rx="2" fill="#fff"/><rect x="8" y="27" width="34" height="3" rx="1.500" fill="#ffdf74"/>',
+  gold: '<defs><linearGradient id="tp4" x2="0" y2="1"><stop stop-color="#3e2420"/><stop offset=".62" stop-color="#d07c34"/></linearGradient><radialGradient id="tp5"><stop stop-color="#ffe2a0" stop-opacity=".8"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient></defs><rect width="160" height="90" fill="url(#tp4)"/><circle cx="108" cy="24" r="30" fill="url(#tp5)"/><path d="M62 46Q96-10 134 46" fill="none" stroke="#ffecc4" stroke-width=".9" stroke-dasharray="1 3" opacity=".7"/><circle cx="108" cy="21" r="8" fill="#fff6de"/><path d="M0 50C26 42 44 52 66 52S100 44 122 46 150 52 160 50V90H0Z" fill="#9c5a24"/><path d="M0 60C20 56 34 66 52 63S84 50 102 54 138 68 160 60V90H0Z" fill="#d68a36"/><path d="M102 54C90 64 78 66 74 78H130C138 70 126 58 102 54Z" fill="#6e3c18"/><path d="M0 72C30 70 42 78 70 76S120 70 160 74V90H0Z" fill="#3a1c0e"/><path d="M12 24h7l-4 14M25 24v14" fill="none" stroke="#fff3d8" stroke-width="2.200"/><path d="M12 45h34" stroke="#fff" stroke-width="2"/><path d="M12 82h22M50 82h22M88 82h22M126 82h22" stroke="#ffd98a" stroke-width="2"/>',
+  blue: '<defs><linearGradient id="tp6"><stop stop-color="#012a6e"/><stop offset=".6" stop-color="#0356c5"/><stop offset="1" stop-color="#2b8bff"/></linearGradient><linearGradient id="tp7" x2="1" y2="1"><stop stop-color="#02060e"/><stop offset="1" stop-color="#062a6c"/></linearGradient></defs><rect width="160" height="90" fill="url(#tp7)"/><path d="M0 0H108L87 90H0z" fill="url(#tp6)"/><path d="M70 0h7L56 90h-7zM92 0h8L79 90h-8z" fill="#fff" fill-opacity=".09"/><path d="M108 0L87 90" stroke="#e6f3ff" stroke-width="1.500"/><path d="M15 22h36M14 27h26" stroke="#fff" stroke-width="2.500"/><path d="M34 38H20L13 66H27L30 53H17M56 38L49 66M46 42L56 38" fill="none" stroke="#fff" stroke-width="5.500"/><g fill="none" stroke-width="3"><path d="M118 18h32M115 32h35M111 46h39" stroke="#fff" stroke-opacity=".2"/><path d="M118 18h14" stroke="#ffc257"/><path d="M115 32h35" stroke="#37d69a"/><path d="M111 46h20" stroke="#4fa2ff"/></g><rect x="130" y="60" width="20" height="20" rx="2" fill="#fff"/>',
+  aurora: '<defs><radialGradient id="tp9" cx=".5" cy="0" r=".62" gradientTransform="matrix(1 0 0 .75 0 0)"><stop stop-color="#0048b0"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><radialGradient id="tpa" cx=".5" cy="1" r=".62" gradientTransform="matrix(1 0 0 .75 0 .25)"><stop stop-color="#5a1ec0"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="tpb" x2="1" y2="1"><stop stop-color="#0b5cff"/><stop offset=".4" stop-color="#8f30f5"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="160" height="90" fill="#000"/><rect width="160" height="90" fill="url(#tp9)"/><rect width="160" height="90" fill="url(#tpa)"/><g transform="matrix(1 .03 0 1 0 -2.4)" fill="none"><g stroke="#3a5bff" stroke-width=".9"><rect x="63" y="25" width="34" height="30" rx="6"/><rect x="60.5" y="22.8" width="39" height="34.4" rx="6.8"/><rect x="57.5" y="20.2" width="45" height="39.6" rx="7.6"/></g><rect x="54" y="17" width="52" height="46" rx="9" stroke="url(#tpb)" stroke-width="2.500"/><rect x="48" y="12" width="64" height="56" rx="11" stroke="#5f6fd0" stroke-opacity=".5" stroke-width=".7"/></g><path d="M80 31v14m-6-5.500l6 6 6-6M73 51.500h14" fill="none" stroke="#45c8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fff"><rect x="10" y="22" width="22" height="5"/><rect x="10" y="36" width="16" height="5"/></g><rect x="10" y="50" width="15" height="15" rx="1.5" fill="#fff"/><path d="M126 24h26M126 38h26M126 52h26" stroke="#8c9bff" stroke-opacity=".4"/><path d="M126 23.500l14-1v3l-14-1M126 51.500l9-1v3l-9-1" fill="#45c8ff"/><path d="M126 37.500l26-1v3l-26-1" fill="#86f5cc"/>',
+  ruby: '<defs><linearGradient id="tpr" x2="0" y2="1"><stop stop-color="#1c0410"/><stop offset=".8" stop-color="#842040"/></linearGradient></defs><rect width="160" height="90" fill="url(#tpr)"/><path d="M45 73C47 60 44 54 46 42M46 56L30 40M46 54L62 38M38 48L24 46M54 46L70 46" fill="none" stroke="#2a0712" stroke-width="2.600"/><circle cx="35" cy="36" r="3.5" fill="#ff6b98"/><circle cx="34" cy="40" r="3.5" fill="#ffc4d2"/><circle cx="76" cy="43" r="3" fill="#d3336a"/><circle cx="47" cy="26" r="3" fill="#ec467a"/><circle cx="22" cy="24" r="3" fill="#a81d50"/><circle cx="60" cy="37" r="3.5" fill="#a81d50"/><circle cx="58" cy="21" r="3.5" fill="#ec467a"/><circle cx="64" cy="38" r="3.5" fill="#ffc4d2"/><circle cx="33" cy="34" r="3.5" fill="#ec467a"/><circle cx="77" cy="45" r="4" fill="#a81d50"/><circle cx="27" cy="47" r="4" fill="#a81d50"/><circle cx="68" cy="37" r="3.5" fill="#ff6b98"/><circle cx="53" cy="25" r="3" fill="#d3336a"/><circle cx="28" cy="23" r="3" fill="#ec467a"/><circle cx="20" cy="45" r="3.5" fill="#ffc4d2"/><circle cx="49" cy="23" r="3.5" fill="#d3336a"/><circle cx="63" cy="47" r="3.5" fill="#d3336a"/><circle cx="56" cy="26" r="3" fill="#a81d50"/><circle cx="41" cy="22" r="4" fill="#ffc4d2"/><circle cx="30" cy="36" r="3" fill="#d3336a"/><circle cx="29" cy="28" r="3" fill="#ec467a"/><circle cx="37" cy="32" r="3.5" fill="#ec467a"/><circle cx="18" cy="46" r="3.5" fill="#a81d50"/><circle cx="27" cy="46" r="3" fill="#ff6b98"/><circle cx="76" cy="37" r="4" fill="#ec467a"/><circle cx="36" cy="33" r="3.5" fill="#a81d50"/><circle cx="27" cy="39" r="3" fill="#a81d50"/><circle cx="51" cy="26" r="3.5" fill="#d3336a"/><circle cx="33" cy="20" r="3.5" fill="#ffc4d2"/><circle cx="13" cy="41" r="3.5" fill="#d3336a"/><circle cx="33" cy="41" r="4" fill="#d3336a"/><circle cx="57" cy="15" r="4" fill="#ec467a"/><circle cx="50" cy="21" r="3.5" fill="#ec467a"/><circle cx="23" cy="40" r="3.5" fill="#d3336a"/><circle cx="45" cy="28" r="3.5" fill="#ff6b98"/><circle cx="24" cy="46" r="3" fill="#ff6b98"/><circle cx="67" cy="36" r="3" fill="#ec467a"/><circle cx="33" cy="34" r="3" fill="#d3336a"/><circle cx="41" cy="28" r="3.5" fill="#ec467a"/><circle cx="65" cy="41" r="3" fill="#ffc4d2"/><circle cx="36" cy="17" r="4" fill="#ec467a"/><circle cx="46" cy="31" r="3" fill="#ffc4d2"/><circle cx="78" cy="41" r="3.5" fill="#a81d50"/><circle cx="61" cy="21" r="4" fill="#a81d50"/><circle cx="67" cy="35" r="4" fill="#a81d50"/><circle cx="35" cy="28" r="3.5" fill="#ec467a"/><circle cx="63" cy="39" r="4" fill="#d3336a"/><circle cx="13" cy="46" r="3" fill="#a81d50"/><circle cx="53" cy="33" r="3" fill="#ff6b98"/><circle cx="53" cy="19" r="3.5" fill="#d3336a"/><circle cx="60" cy="36" r="3" fill="#ec467a"/><circle cx="52" cy="29" r="3.5" fill="#ff6b98"/><circle cx="69" cy="40" r="3" fill="#d3336a"/><circle cx="57" cy="29" r="4" fill="#ff6b98"/><circle cx="68" cy="43" r="3" fill="#ec467a"/><circle cx="55" cy="33" r="4" fill="#a81d50"/><circle cx="51" cy="31" r="3.5" fill="#ec467a"/><circle cx="65" cy="32" r="3" fill="#a81d50"/><circle cx="74" cy="35" r="3" fill="#ffc4d2"/><circle cx="43" cy="29" r="3.5" fill="#ff6b98"/><circle cx="28" cy="32" r="3.5" fill="#ec467a"/><circle cx="14" cy="43" r="3.5" fill="#ffc4d2"/><circle cx="68" cy="48" r="4" fill="#ff6b98"/><circle cx="14" cy="44" r="3" fill="#a81d50"/><rect y="73" width="160" height="17" fill="#2a0511"/><path d="M0 73H160" stroke="#ffaac0" stroke-width=".7" opacity=".7"/><ellipse cx="46" cy="80" rx="30" ry="4" fill="#a81d50" opacity=".5"/><path d="M94 20h40" stroke="#fff6f2" stroke-width="2.500"/><path d="M95 30h8l-5 14M108 30v14" fill="none" stroke="#ffd9e0" stroke-width="2.200"/><path d="M94 51h28" stroke="#ff9dbd" stroke-width="2"/><path d="M100 73V65M118 73V65M136 73V65" stroke="#2a0712"/><circle cx="100" cy="63" r="5" fill="#a08088"/><circle cx="118" cy="63" r="5" fill="#78cea8"/><circle cx="136" cy="63" r="5" fill="#ec467a"/>',
+  panel: '<defs><linearGradient id="tpp" x2="1" y2=".3"><stop stop-color="#0b62f5"/><stop offset=".5" stop-color="#062a86"/><stop offset="1" stop-color="#0a4ad8"/></linearGradient></defs><rect width="160" height="90" fill="#050a14"/><rect width="160" height="10" fill="#101c33"/><rect y="10" width="30" height="80" fill="#0a1426"/><rect x="4" y="15" width="22" height="7" rx="2" fill="#1a5ad8"/><rect x="4" y="26" width="16" height="3" rx="1.5" fill="#5a73a6"/><rect x="4" y="33" width="19" height="3" rx="1.5" fill="#5a73a6"/><rect x="35" y="15" width="120" height="26" rx="4" fill="url(#tpp)" stroke="#7cbcff" stroke-opacity=".7"/><rect x="40" y="20" width="16" height="16" rx="4" fill="#4bb0ff"/><path d="M48 23.500v6m-3-3l3 3 3-3M44.500 32.500h7" stroke="#fff" stroke-width="1.500" fill="none"/><rect x="61" y="23" width="40" height="4" rx="2" fill="#fff"/><rect x="61" y="30" width="28" height="3" rx="1.5" fill="#bcd8ff"/><g fill="#101b30" stroke="#35507f" stroke-width=".7"><rect x="35" y="46" width="120" height="17" rx="3"/><rect x="35" y="67" width="120" height="17" rx="3"/></g><circle cx="44" cy="54.500" r="5" fill="#2b86ff"/><circle cx="44" cy="75.500" r="5" fill="#2ee27d"/><rect x="54" y="53" width="94" height="4" rx="2" fill="#02060e"/><rect x="54" y="53" width="58" height="4" rx="2" fill="#45a6ff"/><rect x="54" y="74" width="94" height="4" rx="2" fill="#2ee27d"/>',
+  waves: '<defs><linearGradient id="tpw" x2="0" y2="1"><stop stop-color="#1c86ff" stop-opacity=".8"/><stop offset="1" stop-color="#0a4fd8" stop-opacity="0"/></linearGradient><linearGradient id="tpx" x1="1" x2=".3" y2="1"><stop stop-color="#0a4fd8"/><stop offset=".7" stop-color="#01071c"/></linearGradient></defs><rect width="160" height="90" fill="url(#tpx)"/><path d="M0 62C30 44 52 44 80 60S130 76 160 54V90H0z" fill="url(#tpw)" stroke="#7ccaff" stroke-opacity=".7"/><rect x="7" y="8" width="146" height="34" rx="6" fill="#03123a" stroke="#6cb4ff"/><path d="M52 31C58 16 63 18 68 24S78 27 84 18 94 22 101 17V34H52z" fill="url(#tpw)"/><path d="M52 31C58 16 63 18 68 24S78 27 84 18 94 22 101 17" fill="none" stroke="#7ccaff" stroke-width="1.500"/><rect x="13" y="15" width="30" height="13" rx="3" fill="#4db0ff"/><rect x="109" y="15" width="16" height="13" rx="3" fill="#fff"/><rect x="131" y="15" width="16" height="13" rx="3" fill="#fff"/><rect x="13" y="34" width="134" height="4" rx="2" fill="#020a1e"/><rect x="13" y="34" width="84" height="4" rx="2" fill="#4db0ff"/><g fill="none" stroke="#a5dcff" stroke-width="2"><path d="M30 55l7 12H23z"/><circle cx="58" cy="62" r="6.500"/><path d="M79 56l11 11m0-11L79 67"/></g>'
+};
+$("themes").onclick = function () {
+  const box = el("div", "themes"), msg = el("p", "err");
+  Object.keys(THEME_PIC).forEach(function (n) {
+    const b = el("button"), on = n === (themeHere || "classic");
+    b.type = "button"; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.innerHTML = '<svg class="pic" viewBox="0 0 160 90" aria-hidden="true">' + THEME_PIC[n] + "</svg>";
+    const nm = el("span", "nm"); nm.appendChild(el("span", "", t("theme_" + n))); if (on) nm.appendChild(el("small", "", t("theme_on")));
+    b.appendChild(nm);
+    b.onclick = async function () {
+      if (on) { modalDone(false); return; }
+      box.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      try { await api("POST", "/api/theme", { theme: n }); location.reload(); }
+      catch (e) { msg.textContent = t("theme_err", { e: e.message }); box.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); }
+    };
+    box.appendChild(b);
+  });
+  const all = el("div"); all.appendChild(box); all.appendChild(msg);
+  modal({ title: t("themes"), text: t("themes_hint"), node: all, yes: t("ok"), no: null });
+};
+/* changed on another device: this page follows, unless something is being typed or chosen here */
+function themeCheck(now) {
+  if (!now) return;
+  if (!themeHere) { themeHere = now; return; }
+  if (now === themeHere || modalDone || document.hidden) return;
+  const a = document.activeElement;
+  if ((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) || $("url").value) return;
+  location.reload();
+}
+
 /* ---------- state ---------- */
 let state = null;
 let fsRootsTick = 0, updAutoAsked = false;
@@ -1502,10 +1611,55 @@ function showDiag(d) {
   $("dm-text").textContent = code === "late" ? "" : t("dm_" + code);
   $("dm-detail").textContent = d.detail && (code === "stopped" || code === "not_started" || code === "no_goldhen" || code === "send_failed") ? "(" + d.detail + ")" : "";
 }
+let viewAnswer = 0, viewBusy = false, viewAsked = 0, viewReady = false;
 function showBg() {
-  const off = Date.now() - lastAnswer > 8000;
-  if (off) $("bg-text").textContent = t("bg_text"); /* the language may have changed */
-  if ($("bg-banner").hidden === off) $("bg-banner").hidden = !off;
+  const off = Date.now() - lastAnswer > 8000, show = VIEW || off;
+  if (show) $("bg-text").textContent = t(VIEW ? (off ? "view_down" : "view_banner") : viewing ? "bg_view" : "bg_text"); /* the language may have changed */
+  if ($("bg-banner").hidden === show) $("bg-banner").hidden = !show;
+}
+function setViewing(on) {
+  if (VIEW || viewing === on) return;
+  viewing = on;
+  document.body.classList.toggle("view", on);
+  if (on && tab !== "dl") showTab("dl");
+}
+/* The app does not answer (the PS4 froze it behind a game, or it is closed): the background service does */
+async function viewPoll() {
+  if (VIEW) return;
+  if (Date.now() - lastAnswer <= 8000) { setViewing(false); return; }
+  if (viewing && Date.now() - viewAnswer > 8000) setViewing(false);
+  if (viewBusy) return;
+  viewBusy = true;
+  try {
+    const r = await viewFetch("/api/state"), s = r.ok ? await r.json() : null;
+    if (s && s.view && Date.now() - lastAnswer > 8000) {
+      viewAnswer = Date.now(); state = s;
+      setViewing(true); showBg(); renderState();
+    }
+  } catch (e) { /* no service either: the banner says so */ }
+  finally { viewBusy = false; }
+}
+/* With the app answering: the key to follow with later, and the address to save when the service is there */
+async function askView() {
+  if (VIEW || viewReady || Date.now() - viewAsked < 20000) return;
+  viewAsked = Date.now();
+  try {
+    const v = await api("GET", "/api/view");
+    viewKey = v.key || ""; store("ps4dm.vk", viewKey);
+    const p = await nativeFetch(viewUrl("/ping"), { cache: "no-store" });
+    if ((await p.text()) !== "ps4dm-view") return;
+    viewReady = true;
+    const host = state && state.address ? state.address.replace(/:\d+$/, "") : "http://" + location.hostname;
+    const url = host + ":" + VIEW_PORT + "/" + (viewKey ? "#k=" + viewKey : "");
+    $("view-qr").innerHTML = qrSvg(url); $("view-addr").textContent = url.replace("http://", "").replace(/\/.*/, "");
+    $("view-open").onclick = function () { window.open(url, "_blank"); };
+    $("view-copy").onclick = function () {
+      const b = this, ta = el("textarea"); ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+      try { if (document.execCommand("copy")) { b.textContent = t("copied"); setTimeout(function () { b.textContent = t("view_copy"); }, 1500); } } catch (e) { /* the code can still be scanned */ }
+      ta.remove();
+    };
+    $("view-card").hidden = false;
+  } catch (e) { /* no service yet: asked again */ }
 }
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden) lastAnswer = Math.max(lastAnswer, Date.now() - 3000); /* the phone slept: give it a moment */
@@ -1519,7 +1673,12 @@ async function poll() {
     const r = await fetch("/api/state", ac ? { cache: "no-store", signal: ac.signal } : { cache: "no-store" });
     lastAnswer = Date.now(); /* any answer, even an error page, means the app is awake */
     showBg();
+    if (VIEW && !r.ok) return;
     state = await r.json();
+    if (VIEW && state.view_key && state.view_key !== store("ps4dm.pw")) store("ps4dm.pw", state.view_key);
+    if (VIEW && state.view_key && location.hash !== "#k=" + state.view_key) history.replaceState(null, "", "#k=" + state.view_key); /* so a bookmark, or an icon on the phone's home screen, opens it */
+    setViewing(false);
+    themeCheck(state.theme);
     if (!langFromUser && state.lang && state.lang !== lang) { lang = state.lang; applyLang(); }
     /* a language picked here before 0.16.54 never reached the TV: send it once */
     showDiag(state.daemon_diag);
@@ -1530,13 +1689,18 @@ async function poll() {
       updAutoAsked = true; /* the page was opened long after the last look: look now, quietly (the card shows if newer) */
       api("POST", "/api/update/check").catch(function () {});
     }
-    renderPhone();
-    renderDownloads(); renderInstall(); renderJob(); renderSettings(); renderTorbox(); renderUpdate();
-    if (tab === "dl") { loadHistory(); loadExtractions(); }
+    renderState();
+    askView();
     if (tab === "fs" && fsRootsTick-- <= 0) { fsRootsTick = 2; refreshFsRoots(); } /* ~3s: live drive space */
     if (tab === "pkg") loadInstalls();
   } catch (e) { /* no answer, or not the state: the next poll tries again */ }
   finally { clearTimeout(timer); pollBusy = false; showBg(); }
+}
+
+function renderState() {
+  renderPhone();
+  renderDownloads(); renderInstall(); renderJob(); renderSettings(); renderTorbox(); renderUpdate();
+  if (tab === "dl") { loadHistory(); loadExtractions(); }
 }
 
 /* ---------- the update notice (0.16.43, src/update.h) ---------- */
@@ -1708,7 +1872,7 @@ function showFolder() { $("dl-folder").textContent = dlFolder; }
    the downloads running; the card's "Connections" button changes one. The box was remembered per browser and an
    AkiraBox game went with 4 by mistake. */
 /* 0.16.54 (Issue #7): the number comes from Options ("Connections per download"), 32 unless changed */
-function newConns() { return state && state.settings && state.settings.conns > 0 ? Math.min(state.settings.conns, 32) : 32; }
+function newConns() { return state && state.settings && state.settings.conns > 0 ? Math.min(state.settings.conns, 64) : 32; }
 /* The box above Download shows the number saved in the PS4 (Options until 0.0.67) and changes it for every new download,
    from any phone or PC; it no longer hides a number kept only in one browser (Kelvin, 19/12) */
 $("conns").onchange = function () {
@@ -2145,7 +2309,7 @@ function renderDownloads() {
   const byNew = function (a, b) { return newest(b) - newest(a); };
   const items = all.filter(function (d) { return d.state !== "done"; }).sort(byNew)
     .concat(all.filter(function (d) { return d.state === "done"; }).sort(byNew));
-  if (!items.length) { if (!(state && state.torbox && state.torbox.length)) list.appendChild(el("p", "empty", t("no_downloads"))); return; }
+  if (!items.length) { if (!(state && state.torbox && state.torbox.length)) list.appendChild(el("p", "empty", t(viewing ? "view_none" : "no_downloads"))); return; }
   items.forEach(function (d) {
     const box = el("div", "dl");
     const title = el("div", "name", d.name || d.host);
@@ -2163,7 +2327,7 @@ function renderDownloads() {
     } else if (d.avg > 0) {
       stats.appendChild(stat(t("average"), fmtSpeed(d.avg)));
     }
-    let c = d.ranges || d.state !== "running" ? t("conns_val", { active: d.active, asked: Math.min(d.conns, 32) }) : t("no_ranges");
+    let c = d.ranges || d.state !== "running" ? t("conns_val", { active: d.active, asked: Math.min(d.conns, 64) }) : t("no_ranges");
     if (d.accepted) c += " · " + t("conns_accepted", { n: d.accepted });
     if (d.refused) c += " · " + t("conns_refused", { n: d.refused });
     if (d.state === "running" || d.accepted) stats.appendChild(stat(t("conns"), c));
@@ -2171,16 +2335,16 @@ function renderDownloads() {
     box.appendChild(stats);
     if (d.state === "failed" && d.error) box.appendChild(el("p", "msg bad", d.pass_error ? t(d.pass_error === 2 ? "pass_wrong" : "pass_need") : d.page_error ? t("page_error") : errText(d.error) + (/HTTP (404|410)\b/.test(d.error) ? " " + t("lc_hint_broken") : "")));
     if (d.after && d.state !== "done") box.appendChild(el("p", "hint", t("auto_marked")));
-    if (d.state === "running" && d.ranges && d.conns <= 4 && d.active >= d.conns) box.appendChild(el("p", "hint", t("conns_few", { n: d.conns })));
+    if (!viewing && d.state === "running" && d.ranges && d.conns <= 4 && d.active >= d.conns) box.appendChild(el("p", "hint", t("conns_few", { n: d.conns })));
     if (d.sha) box.appendChild(el("p", d.sha === 3 ? "msg bad" : d.sha === 2 ? "msg ok" : "hint", t(d.sha === 3 ? "sha_bad" : d.sha === 2 ? "sha_ok" : "sha_checking")));
     const a = el("div", "actions");
     const id = d.id;
     if (d.state === "running" || d.state === "queued") a.appendChild(actionBtn(t("pause"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/pause"); }); }));
     if (d.state === "paused") a.appendChild(actionBtn(t("resume"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/resume"); }); }, "primary"));
     /* 0.16.54 (Kelvin): change the connections without losing what was downloaded */
-    if (d.ranges && (d.state === "running" || d.state === "queued" || d.state === "paused")) a.appendChild(actionBtn(t("conns_btn", { n: Math.min(d.conns, 32) }), async function () {
+    if (d.ranges && (d.state === "running" || d.state === "queued" || d.state === "paused")) a.appendChild(actionBtn(t("conns_btn", { n: Math.min(d.conns, 64) }), async function () {
       const sel = el("select");
-      [1, 2, 4, 8, 16, 32].forEach(function (n) { const o = el("option", "", String(n)); o.value = String(n); if (n === Math.min(d.conns, 32)) o.selected = true; sel.appendChild(o); });
+      [1, 2, 4, 8, 16, 32, 64].forEach(function (n) { const o = el("option", "", String(n)); o.value = String(n); if (n === Math.min(d.conns, 64)) o.selected = true; sel.appendChild(o); });
       const ok = await modal({ title: t("conns_t"), text: t("conns_text"), node: sel, yes: t("conns_yes") });
       if (ok && parseInt(sel.value, 10) !== d.conns) act(function () { return api("POST", "/api/downloads/" + id + "/conns", { connections: parseInt(sel.value, 10) }); });
     }));
@@ -2405,7 +2569,7 @@ function renderTorbox() {
   renderOptions();
   renderConnsBox();
   renderUseTb();
-  const guardOn = state.settings.guard !== false, verifyOn = !!state.settings.verify, nowGuard = lang + guardOn + verifyOn;
+  const guardOn = state.settings.guard === true, verifyOn = !!state.settings.verify, usage = state.usage, nowGuard = lang + guardOn + verifyOn + usage;
   if (nowGuard !== pwShown) {
     pwShown = nowGuard;
     const gbox = $("pw-box"); gbox.innerHTML = "";
@@ -2417,6 +2581,12 @@ function renderTorbox() {
     const va = el("div", "actions");
     va.appendChild(actionBtn(t(verifyOn ? "verify_turn_off" : "verify_turn_on"), function () { act(function () { return api("POST", "/api/verify", { on: !verifyOn }); }); }));
     gbox.appendChild(va);
+    if (usage !== undefined) { /* 0.0.138: the active users count; not there on the follow page */
+      gbox.appendChild(el("p", "msg", t(usage ? "usage_on" : "usage_off")));
+      const ua = el("div", "actions");
+      ua.appendChild(actionBtn(t(usage ? "usage_turn_off" : "usage_turn_on"), function () { act(function () { return api("POST", "/api/usage", { on: !usage }); }); }));
+      gbox.appendChild(ua);
+    }
   }
   /* 0.16.54: a TorBox job just sent that failed: its error under the Download button, not only on its card at the
      bottom of the list (Kelvin, 19/12: an AkiraBox link TorBox refused, and he saw nothing) */
@@ -3259,7 +3429,8 @@ showFolder();
 poll();
 /* Every second, visible or not: the PS4's browser may call a page on screen hidden, which froze
  * the progress there */
-setInterval(function () { poll(); if (tab === "log") loadLog(false); }, 1000);
+if (VIEW) document.body.classList.add("view");
+setInterval(function () { poll(); viewPoll(); if (tab === "log") loadLog(false); }, 1000);
 </script>
 </body>
 </html>

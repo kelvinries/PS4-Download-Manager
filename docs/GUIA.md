@@ -3,7 +3,7 @@
 Guia passo a passo, do zero ao primeiro download, e depois cada recurso do app. Os nomes de botões
 estão **em negrito**, exatamente como aparecem na página em português.
 
-> Versão do app neste guia: **0.16.61**.
+> Versão do app neste guia: **0.16.62**.
 
 ---
 
@@ -59,7 +59,7 @@ aberto: ela fica dentro do app, então com ele fechado não abre. Abra o app de 
 - [ ] **PS4 com GoldHEN.** Testado e funcionando na 9.00, no PS4 Pro 13.04, no PS4 Slim 14.02 e no PS4 Pro 14.04. Na 14.05, use a 0.16.61 ou mais nova.
       Outras versões com GoldHEN devem funcionar, mas ainda não foram confirmadas.
 - [ ] **Celular ou PC na mesma rede Wi‑Fi/cabo** do PS4.
-- [ ] **O arquivo do app:** `PS4DM-0.16.61.pkg`.
+- [ ] **O arquivo do app:** `PS4DM-0.16.62.pkg`.
 - [ ] Um jeito de levar o pkg ao PS4: **pendrive** (formatado em exFAT ou FAT32) **ou** FTP pelo
       GoldHEN.
 - [ ] *(Opcional)* **Conta no TorBox**, um serviço pago que baixa por você de sites difíceis ou lentos.
@@ -85,11 +85,11 @@ sozinho, sem PC.
 ## 4. Instalar o app
 
 ### Pelo pendrive
-1. No PC, copie o `PS4DM-0.16.61.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
+1. No PC, copie o `PS4DM-0.16.62.pkg` para a **raiz** do pendrive (fora de qualquer pasta).
 2. Ligue o pendrive no PS4.
 3. Abra **Configurações → Debug Settings → Game → Package Installer** (ou o instalador de pacotes do
    GoldHEN).
-4. Escolha o `PS4DM-0.16.61.pkg` e confirme.
+4. Escolha o `PS4DM-0.16.62.pkg` e confirme.
 5. Espere terminar. O ícone **PS4 Download Manager** aparece na tela inicial.
 
 ### Por FTP (sem pendrive)
@@ -110,7 +110,6 @@ sozinho, sem PC.
 4. A TV mostra:
    - um **QR code**;
    - o **endereço** da página, por exemplo `http://192.168.1.80:8130`;
-   - um **código de 4 dígitos** no alto da tela (muda a cada abertura);
    - os downloads em andamento, a extração e a rede.
 
 > Se você ativou o GoldHEN **depois** de abrir o app, feche o app e abra de novo: ele liga o serviço de fundo
@@ -122,18 +121,31 @@ sozinho, sem PC.
 
 1. **No celular:** aponte a câmera para o **QR code** da TV e toque no link que aparecer.
    **No PC:** digite no navegador o endereço que a TV mostra (por exemplo `http://192.168.1.80:8130`).
-2. A página pede o **Código**. Digite os **4 dígitos** do alto da tela da TV e toque em **Entrar**.
-3. Pronto: a página mostra **Novo download**, a lista de **Downloads** e as abas
+2. Pronto: a página mostra **Novo download**, a lista de **Downloads** e as abas
    **Downloads**, **Arquivos**, **Log** e **Instalar PKG**.
 
 > **Idioma:** a página e a TV seguem o idioma do PS4 (português, turco, ou inglês nos outros idiomas). Para trocar,
 > use o seletor de idioma da página (**PT/EN/TR**): a TV muda junto em poucos segundos.
 >
 > **Saiu do app no PS4?** A página mostra uma faixa laranja avisando que o app está em segundo plano. Os downloads,
-> a extração e a instalação continuam; abra o app de novo para ver o progresso.
+> a extração e a instalação continuam. Da 0.16.62 em diante, a página segue mostrando o progresso, só para olhar; para
+> pausar ou mandar outro link, abra o app de novo.
 
-> Cada aparelho digita o código uma vez. Para não pedir código nunca, use
-> **Parar de pedir o código** no card **Segurança**. Faça isso só numa rede de confiança.
+### Código da TV (opcional)
+
+Da versão 0.16.62 em diante, a página abre só com o endereço: **não precisa de código**. Ao atualizar de uma versão
+anterior, o código também fica desligado.
+
+Isso quer dizer que qualquer pessoa na **mesma rede** pode usar a página. Se você divide o Wi-Fi com outras pessoas,
+ligue o código:
+
+1. Na página, abra o card **Segurança** e toque em **Pedir o código**.
+2. A TV passa a mostrar um **código de 4 dígitos**, que muda a cada abertura do app.
+3. Em cada aparelho, digite os 4 dígitos e toque em **Entrar**.
+
+Para desligar, use **Parar de pedir o código** no mesmo card.
+
+> **Na versão 0.16.61 e anteriores,** o código vem ligado: digite os 4 dígitos que a TV mostra.
 
 ---
 
@@ -161,7 +173,7 @@ sozinho, sem PC.
 - **Pausar** / **Continuar**: continua de onde parou, mesmo depois de desligar o PS4.
 - **Cancelar**: para e apaga a parte baixada.
 - **Tentar de novo**: quando falhou.
-- **Conexões: N**: muda as conexões desse download (1 a 32). Ele continua de onde estava. Útil quando um site
+- **Conexões: N**: muda as conexões desse download (1 a 32, ou 64 da 0.16.62 em diante). Ele continua de onde estava. Útil quando um site
   reclama de muitas conexões (use 4 ou 8).
 - **Novo link**: troca o link (por exemplo, quando ele expirou) e continua do mesmo ponto, se o arquivo
   for o mesmo.
@@ -379,7 +391,7 @@ Para sites difíceis, você passa pelo site no PC e a extensão entrega o link f
 
 1. Baixe o **[PS4DM-extensao.zip](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM-extensao.zip)** (também está na
    [página da versão](https://github.com/kelvinries/PS4-Download-Manager/releases/latest)) e **descompacte**: vai
-   aparecer a pasta `PS4DM-extensao`. Guarde-a num lugar fixo (não apague depois: o navegador usa essa pasta).
+   aparecer a pasta `PS4DM-extensao`, com todos os arquivos dentro. Guarde-a num lugar fixo (não apague depois: o navegador usa essa pasta).
 2. Abra a página de extensões do seu navegador e ligue o **Modo do desenvolvedor**:
 
    | Navegador | Endereço |
@@ -391,10 +403,11 @@ Para sites difíceis, você passa pelo site no PC e a extensão entrega o link f
    | Vivaldi | `vivaldi://extensions` |
 
    Firefox e Safari ainda não são compatíveis. No celular não há extensões.
-3. Clique em **Carregar sem compactação** e escolha a pasta `PS4DM-extensao`. Fixe o ícone da extensão na barra
+3. Clique em **Carregar sem compactação** e escolha a pasta `PS4DM-extensao` (a que tem o arquivo
+   `manifest.json`; se o Windows criou uma pasta dentro da outra, escolha a de dentro). Fixe o ícone da extensão na barra
    (ícone de quebra-cabeça → alfinete).
 4. Clique no ícone da extensão → **Configurar**: ponha o endereço do PS4 (o que aparece na TV, ex.:
-   `192.168.0.50:8130`), o código da TV e a pasta. Em **Conexões**, deixe **0** (usa a caixinha Conexões do app).
+   `192.168.0.50:8130`) e a pasta. O código só é pedido se a TV mostrar um. Em **Conexões**, deixe **0** (usa a caixinha Conexões do app).
 5. Ligue o **Modo PS4**.
 6. Agora, no site, clique em baixar normalmente: a extensão cancela o download no PC e manda o link
    ao PS4. Também dá para clicar com o botão direito num link → **Enviar link para o PS4**.
@@ -444,11 +457,54 @@ conexões **não aceleram** e ainda deixam a internet da casa (celular, streamin
 2. No cartão, toque em **Conexões** e mude para **8**. Espere 30 segundos e anote de novo.
 3. **Velocidade parecida?** Escolha **8** na caixinha **Conexões**: você não perde nada e a rede da casa fica leve.
 4. **Com 8 ficou bem mais lento?** Fique com **32**.
+5. **No cabo ou no Wi-Fi 5 GHz, quer tentar mais?** Da 0.16.62 em diante existe o **64**. Alguns sites recusam tantas
+   conexões; se o download cair ou ficar mais lento, volte para **32**.
 
 
 No card **Segurança**:
-- **Pedir o código** / **Parar de pedir o código**.
+- **Pedir o código** / **Parar de pedir o código** (vem desligado; veja a [seção 6](#6-conectar-o-celular-ou-o-pc)).
 - **Recusar sites com certificado inválido** (por padrão, o app só observa e anota no log).
+- **Desligar a contagem** / **Ligar a contagem** (0.16.62 em diante, veja abaixo).
+
+### Temas (0.16.62 em diante)
+
+Toque em **Temas** na página e escolha: **Clássico** (o padrão), **Anime**, **Ouro**, **Azul**, **Aurora**, **Rubi**,
+**Painel** ou **Ondas**. O tema vale para a página, a TV e a abertura do app.
+
+> A abertura do **Anime** tem um som próprio, mais alto que o dos outros. Na primeira vez, deixe o volume da TV baixo.
+
+### Contagem anônima de usuários (0.16.62 em diante)
+
+Serve para sabermos quantos PS4 usam o app e em quais versões e firmwares vale a pena testar mais. Vem **ligada**.
+
+**O que o app envia:**
+
+| Dado | Exemplo |
+|---|---|
+| Versão do app | `0.16.62` |
+| Oficial ou Teste | oficial |
+| Firmware do PS4 | `13.04` |
+| Data da última contagem | `2027-01-01` |
+
+**O que não vai:** links, nomes de jogos ou arquivos, conta da PSN, número de série, código da TV e chave do TorBox.
+O app também não cria nenhum código para identificar o seu PS4.
+
+**Quando:** uns 30 segundos depois de abrir o app e, se ele continuar aberto, de novo a cada 6 horas. Se a internet
+falhar, ele tenta outra vez em 30 minutos. Mesmo enviando mais de uma vez, cada PS4 conta **uma vez por dia**: é para
+isso que serve a data.
+
+**Para onde vai:** um pequeno serviço do desenvolvedor no Cloudflare, que guarda só **totais** por dia, semana e mês,
+separados por versão e firmware. Como em qualquer site, o seu endereço IP chega ao servidor. Nosso serviço não o grava
+em lugar nenhum: usa só na memória, para barrar envios em excesso, e não o junta aos totais.
+
+**Para desligar:**
+1. Na página do app, abra o card **Segurança**.
+2. Toque em **Desligar a contagem**.
+
+A escolha fica salva no PS4, e nada mais é enviado para a contagem. Downloads, extração e instalação funcionam igual.
+
+**Quer conferir?** A aba **Log** mostra o texto enviado quando o seu PS4 é contado, na linha `usage: counted for`. O
+código está em `src/usage.c` (app) e `tools/count-worker` (servidor).
 
 ---
 
@@ -465,7 +521,7 @@ No card **Segurança**:
 > ⚠️ **Tem a 0.16.44 ou anterior?** Essas versões **não recebem o aviso**. Atualize uma única vez do jeito manual
 > (abaixo), com o [PS4DM.pkg](https://github.com/kelvinries/PS4-Download-Manager/releases/latest/download/PS4DM.pkg). Depois disso, as próximas chegam pelo aviso.
 
-Quando sai uma versão nova, o app avisa sozinho. Ele procura 20 segundos depois de abrir e depois a cada 6 horas.
+Quando sai uma versão nova, o app avisa sozinho. Ele procura 5 segundos depois de abrir e depois a cada 6 horas.
 
 1. O PS4 mostra a notificação **"PS4DM X disponível"**, e a página mostra o cartão **"Versão X disponível"**,
    com o que mudou. Para procurar na hora, use **Opções → Procurar atualização** (o botão azul). **Pela TV:** o cartão da versão nova também aparece na tela do app, com as novidades (role com as setas ou o analógico direito); aperte **✕** para baixar e **✕** de novo para instalar. A página também procura sozinha ao abrir, se a última procura tiver mais de 1 hora.
@@ -505,7 +561,7 @@ Se aparecer **"A atualização do PS4DM falhou. Instale ... pelo Package Install
 |---|---|
 | **O PS4 não responde.** | Confira se o PS4 está ligado, com o app aberto, e se o celular está **na mesma rede**. Confira o endereço na TV. |
 | A página não abre pelo QR code | Digite o endereço à mão. Alguns celulares bloqueiam endereço `http://` local na câmera. |
-| **Código errado.** | O código muda a cada abertura do app; use o que está na TV agora. |
+| **Código necessário** ou **Código errado.** | Digite os 4 dígitos que estão na TV agora: eles mudam a cada abertura do app. Para não precisar mais de código, veja a [seção 6](#6-conectar-o-celular-ou-o-pc). |
 | **O download parou durante a noite.** | Provavelmente o PS4 entrou em **modo repouso**: em repouso o app não baixa. Acorde o PS4, ative o GoldHEN e abra o app: o download continua de onde parou. Para não acontecer de novo: **Configurações → Economia de energia → Definir tempo até o PS4 entrar no modo de repouso → "Não entrar no modo de repouso"**. Pode desligar só a TV. |
 | **O PS4 parece travado** (botão PS e controle não respondem) | Antes de desligar na força: ligue o controle no **cabo USB** e aperte o botão PS, teste outro controle, ou tente navegar pelo app **PS Remote Play** / **PlayStation App** no celular. Se algo responder, o PS4 está vivo e o problema é o controle. Se nada responder, desligue e, **antes de abrir o app de novo**, pegue o log (`/data/ps4dm/ps4dm.txt` e `daemon.txt`) e mande na Issue #6 com o resultado do teste. |
 | Downloads não andam com o app fechado | O serviço de fundo não subiu. Confira o **PayLoader Server** (seção 3), depois feche e abra o app de novo. |
@@ -593,7 +649,7 @@ os logs do app e do serviço de fundo. Antes de sair do PS4, eles são **limpos*
 
 **Para onde vai:** o PS4 manda o relatório a um pequeno serviço do desenvolvedor no Cloudflare, que o guarda como
 uma issue num **repositório privado** do GitHub. Só o desenvolvedor vê. O relatório só é enviado quando você toca
-em **Enviar**: o app nunca manda nada sozinho.
+em **Enviar**: o app nunca manda relatórios nem logs sozinho. A contagem anônima de usuários é outra coisa (seção 17).
 
 ### O jeito manual
 

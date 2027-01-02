@@ -47,6 +47,8 @@ O número vem **do site**, não do app. É o jeito de o site dizer por que não 
 | *"o arquivo mudou no servidor"* / *"o tamanho do arquivo mudou no servidor"* | O arquivo do link não é mais o mesmo de quando o download começou. | Comece o download de novo, do zero. |
 | *"o servidor não consegue continuar de onde parou"* | O site não deixa retomar o download. | O download recomeça do início. Se cair sempre, use 1 conexão ou o TorBox. |
 | *"sem espaço suficiente"* / *"disco cheio"* | Não cabe no disco escolhido. | Apague coisas, ou escolha outra pasta ou outro HD. |
+| *"este disco é FAT32 e não aceita arquivo maior que 4 GB"* | O pendrive ou HD está em FAT32, e o arquivo passa de 4 GB. | Baixe para o `/data`, ou use um disco em **exFAT** (formatar apaga tudo que está nele). |
+| *"o disco USB/externo não está conectado"* | O PS4 não está vendo o pendrive ou HD da pasta escolhida. | Conecte o mesmo disco e toque em **Tentar de novo**: o download continua de onde parou. |
 | *"o PS4 ficou 30 minutos sem memória livre para este download"* | Havia coisa demais rodando ao mesmo tempo. | Deixe menos downloads ao mesmo tempo e tente de novo. |
 
 ---
@@ -58,7 +60,7 @@ O número vem **do site**, não do app. É o jeito de o site dizer por que não 
 | *"senha errada"* / *"a senha do arquivo está errada"* | A senha digitada não é a do compactado. | A senha do compactado pode ser diferente da do site. Confira com quem publicou. |
 | *"falta uma parte do compactado"* / *"falta um volume do compactado"* | O arquivo vem dividido em partes (`.part1.rar`, `.part2.rar`… ou `.rar`, `.r00`, `.r01`…), e uma delas não está na pasta. | Baixe **todas as partes** para a **mesma pasta** e extraia de novo. |
 | *"uma parte ainda está sendo baixada"* | Uma das partes ainda não terminou. | Espere todas terminarem. |
-| *"compactados RAR 4 (o formato antigo) ainda não são suportados"* | O RAR foi feito no formato antigo. O app abre o **RAR 5**, o atual. | Extraia no PC ou no celular e mande o `.pkg` ao PS4 (pela página, aba **Arquivos**, ou por FTP). |
+| *"este RAR 4 (formato antigo) é comprimido…"* ou *"…tem senha, e o app ainda não lê esse tipo"* | O RAR foi feito no formato antigo. Da 0.16.62 em diante, o app só abre o RAR 4 **sem compressão e sem senha**; até a 0.16.61, nenhum RAR 4 (a mensagem era *"compactados RAR 4 (o formato antigo) ainda não são suportados"*). O **RAR 5**, o atual, abre normalmente. | Extraia no PC ou no celular e mande o `.pkg` ao PS4 (pela página, aba **Arquivos**, ou por FTP). |
 | *"este disco é FAT32 e o compactado tem um arquivo maior que 4 GB"* | Disco em FAT32 não guarda arquivos maiores que 4 GB. | Extraia no disco interno, ou num HD em **exFAT**. |
 | *"os dados não conferem: o arquivo está danificado"* / *"o zip está incompleto"* | O arquivo baixado veio com defeito ou pela metade. | Baixe de novo. Se continuar, o arquivo do site está com defeito: procure outro link. |
 | *"este item usa criptografia AES, que não é suportada"* | É um ZIP com um tipo de senha que o app ainda não abre. | Extraia no PC ou no celular. |
@@ -119,7 +121,7 @@ box.
 | "the site asks for a captcha" | The app never bypasses captchas, by design. | Use the PC extension, Link Grabber or TorBox. |
 | "a certificate is not valid yet" | The PS4 date is wrong. | Fix the date and time in the PS4 settings. |
 | "a part/volume of the archive is missing" | A split archive needs all its parts in the same folder. | Download every part to the same folder. |
-| "RAR 4 archives are not supported yet" | Old RAR format (RAR 5 works). | Extract on a PC or phone and send the `.pkg`. |
+| "compressed RAR 4 archives are not supported yet" / "encrypted RAR 4 archives are not supported yet" | Old RAR format. Only RAR 4 stored without compression and without a password works (0.16.62 and later). RAR 5 works. | Extract on a PC or phone and send the `.pkg`. |
 | Install `0x80990015` / `0x80990088` | Already installed (or the update/DLC needs the game). | Check the base game is installed. |
 | Install `0x80f00612` | The update does not match the installed game. | Use a game and update with the same CUSA code, from the same source. |
 | Install `0xd1c0000e` | The DLC needs the game first. | Install the game, then the DLC. |

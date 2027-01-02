@@ -48,6 +48,8 @@ Bu numara uygulamadan değil, **siteden** gelir. Sitenin dosyayı neden vermedi�
 | *"dosya sunucuda değişti"* / *"dosya boyutu sunucuda değişti"* | Bağlantıdaki dosya indirme başladığındakiyle aynı değil. | İndirmeyi sıfırdan yeniden başlatın. |
 | *"sunucu kaldığı yerden devam etmeyi desteklemiyor"* | Site indirmeye devam ettirmeye izin vermiyor. | İndirme baştan başlar. Sürekli kopuyorsa 1 bağlantı veya TorBox kullanın. |
 | *"yeterli boş alan yok"* / *"disk dolu"* | Seçilen diskte yer kalmadı. | Dosya silin veya başka bir klasör / harici disk seçin. |
+| *"bu disk FAT32 ve 4 GB'tan büyük dosya kabul etmez"* | USB bellek veya disk FAT32 biçiminde ve dosya 4 GB'tan büyük. | `/data` klasörüne indirin veya **exFAT** bir disk kullanın (biçimlendirme diskteki her şeyi siler). |
+| *"USB/harici disk bağlı değil"* | PS4 seçilen klasörün diskini görmüyor. | Aynı diski bağlayıp tekrar deneyin: indirme kaldığı yerden devam eder. |
 | *"PS4 bu indirme için 30 dakika boyunca boş bellek bulamadı"* | Aynı anda çok fazla işlem çalışıyordu. | Eşzamanlı indirme sayısını azaltıp tekrar deneyin. |
 
 ---
@@ -59,7 +61,7 @@ Bu numara uygulamadan değil, **siteden** gelir. Sitenin dosyayı neden vermedi�
 | *"yanlış şifre"* / *"arşiv şifresi yanlış"* | Girilen şifre arşive ait değil. | Arşiv şifresi site şifresinden farklı olabilir. Paylaşan kaynaktan kontrol edin. |
 | *"arşivin bir parçası eksik"* / *"arşivin bir cildi eksik"* | Dosya parçalara bölünmüş (`.part1.rar`, `.part2.rar`… veya `.rar`, `.r00`, `.r01`…) ve biri klasörde yok. | **Tüm parçaları aynı klasöre** indirip tekrar çıkarın. |
 | *"bir parça hâlâ indiriliyor"* | Parçalardan biri henüz bitmedi. | Tüm parçaların bitmesini bekleyin. |
-| *"RAR 4 arşivleri (eski format) henüz desteklenmiyor"* | RAR dosyası eski formatla oluşturulmuş. Uygulama güncel **RAR 5** formatını açar. | PC veya telefonda çıkarıp `.pkg` dosyasını PS4'e gönderin (**Dosyalar** sekmesi veya FTP ile). |
+| *"bu RAR 4 (eski format) sıkıştırılmış…"* veya *"…parolalı ve uygulama bu türü henüz okuyamıyor"* | RAR dosyası eski formatla oluşturulmuş. 0.16.62 ve üzeri, yalnızca **sıkıştırılmamış ve şifresiz** RAR 4 açar; 0.16.61 ve öncesi hiçbir RAR 4 açmaz (mesaj: *"RAR 4 arşivleri (eski format) henüz desteklenmiyor"*). Güncel **RAR 5** normal şekilde açılır. | PC veya telefonda çıkarıp `.pkg` dosyasını PS4'e gönderin (**Dosyalar** sekmesi veya FTP ile). |
 | *"bu disk FAT32 ve arşivde 4 GB'tan büyük bir dosya var"* | FAT32 diskler 4 GB'tan büyük tek dosya tutamaz. | Dahili diske veya **exFAT** biçimli bir harici diske çıkarın. |
 | *"veriler uyuşmuyor: dosya bozuk"* / *"zip eksik"* | İndirilen dosya bozuk veya yarım gelmiş. | Tekrar indirin. Devam ederse sitedeki dosya bozuktur; başka bir bağlantı bulun. |
 | *"bu öğe desteklenmeyen AES şifrelemesi kullanıyor"* | Uygulamanın henüz açamadığı bir ZIP şifreleme türü. | PC veya telefonda çıkarın. |

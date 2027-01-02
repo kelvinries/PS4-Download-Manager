@@ -1,0 +1,15 @@
+name = "ps4dm-count"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = false # no request logs are kept
+
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Counter"]
+# PANEL_KEY is a secret: wrangler secret put PANEL_KEY

@@ -51,7 +51,28 @@ typedef struct {
     /* the release's text on the card, like the page's (0.16.52), and how far it is scrolled with the d-pad */
     char upd_notes[8192];
     int upd_scroll;
+    int theme; /* theme_get() */
+    int apoio; /* support: 0 nothing (no controller, or not in Portuguese), 1 the small line, 2 its window is open (ui_apoio.h) */
+#define UI_HIST 60
+    float hist[UI_HIST]; /* the total speed, one a second, the newest last (themes only) */
 } ui_state_t;
+
+/* What moves between two pictures (src/ui_aurora.h, ui_ouro.h, ui_rubi.h; the other looks have none). ui_anim: right after ui_draw, by the same thread; 1 when
+ * something moves, 2 when also where it moves is another than in old (then the picture has to be copied whole). ui_anim_draw: puts the
+ * moving lights of the moment ms on dst (video memory: only written), which holds pic and the lights drawn there before (*was). */
+#define UI_ANIM_MAX 90000
+#define UI_ANIM_STEPS 1024
+#define UI_ANIM_BITS 56
+typedef struct {
+    int path; /* which way the lights go; 0: nothing moves; 1000 and more: the ruby's petals, 2000 and more: the gold's sand */
+    int from[UI_ANIM_STEPS + 1]; /* the points of each step along it */
+    int at[UI_ANIM_MAX];
+    uint16_t s[UI_ANIM_MAX];
+    uint8_t a[UI_ANIM_MAX], glow[UI_ANIM_MAX];
+} ui_anim_t;
+typedef struct { uint8_t step[UI_ANIM_STEPS]; short x[UI_ANIM_BITS], y[UI_ANIM_BITS], w[UI_ANIM_BITS], h[UI_ANIM_BITS]; } ui_anim_was_t;
+int ui_anim(const ui_state_t *s, ui_anim_t *a, const ui_anim_t *old);
+void ui_anim_draw(const ui_anim_t *a, const uint32_t *pic, uint32_t *dst, ui_anim_was_t *was, long long ms);
 
 /* Draws the whole screen into px (UI_W x UI_H, 0xAARRGGBB, pitch in pixels) */
 void ui_draw(uint32_t *px, int pitch, const ui_state_t *s);

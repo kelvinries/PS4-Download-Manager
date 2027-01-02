@@ -4,10 +4,10 @@
 #define PSDM_NAME    "PS4 Download Manager"
 /* Test builds pass their own label and number (make VERSION=... BUILD_NUM=...) */
 #ifndef PSDM_VERSION
-#define PSDM_VERSION "0.16.61"
+#define PSDM_VERSION "0.16.62"
 #endif
 #ifndef PSDM_BUILD
-#define PSDM_BUILD   255
+#define PSDM_BUILD   268
 #endif
 
 /* The update notice (0.16.43, src/update.h): the GitHub repository ("owner/repo") whose releases carry new versions.
@@ -22,5 +22,7 @@
 
 /* Not 8095 (Dump Forge), 8105 (OmniPad), 8090 (HearBridge) nor 8120 (BlueBird) */
 #define PSDM_PORT    8130
+/* The background service's page, to look at with the app closed (view.c; also in web/index.html). 8131 is probe.c */
+#define PSDM_VIEW_PORT 8132
 
 #endif /* VERSION_H */

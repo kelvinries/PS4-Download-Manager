@@ -30,7 +30,7 @@ typedef struct {
     char sha_url[1024];  /* the .sha256 asset, when there is one */
 } upd_release_t;
 
-/* Starts the checking thread (first look ~20 s after the start, then every 6 h). pkg_dir is where the new pkg is
+/* Starts the checking thread (first look ~5 s after the start, once more 20 s later if it failed, then every 6 h). pkg_dir is where the new pkg is
  * downloaded (/data/pkg on the console). */
 void upd_init(const char *state_dir, const char *pkg_dir);
 void upd_stop(void);

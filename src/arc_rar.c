@@ -29,6 +29,7 @@ typedef struct {
 typedef struct {
     char *name;
     int dir, link, solid, method, ver, enc, tweaked, has_check, lg2, crc_def;
+    int rar4;           /* this entry came from a RAR 4 (older format) archive */
     int unk;            /* the header says the unpacked size is not known (0x0008): the data goes on until its own end */
     uint64_t usize, dict;
     uint32_t crc;
@@ -1038,6 +1039,189 @@ out:
     return ok;
 }
 
+/* ---------------------------------------------------------------- RAR 4 (the older format)
+ * Reads the blocks of a RAR 4 archive and fills the same rent_t/seg_t as walk() does, so a stored file (method 0x30) is
+ * then extracted by the shared raw-copy path. A compressed RAR 4 file (the LZ of RAR 2.9/3.x, PPMd or the VM filters) is
+ * still listed, but its extraction says it is not read yet; so is an encrypted (password) RAR 4. Fixed-size little-endian
+ * header fields, not the vints of RAR 5. The header CRC is not checked: the file's own CRC-32, checked after the data, is
+ * the real guard, and a wrong header CRC formula would only reject good archives. */
+static inline unsigned r4_u16(const uint8_t *p) { return (unsigned)(p[0] | (p[1] << 8)); }
+static inline uint32_t r4_u32(const uint8_t *p) { return (uint32_t)(p[0] | (p[1] << 8) | (p[2] << 16) | ((uint32_t)p[3] << 24)); }
+
+static int walk4(rar_t *r, const char *password, int *code, char *err, size_t errn)
+{
+    vfile_t *vf = r->a.vf;
+    long long size = vf_size(vf), pos = 0;
+    int part = -1, nparts = vf_parts(vf);
+    uint8_t *buf = big_alloc(HDR_MAX + 64);
+    int ok = 0, goes_on = 0; /* goes_on: the last file continues in the next volume */
+    (void)password; /* RAR 4 encryption is not read yet */
+    if (!buf) return fail(code, err, errn, ZIPX_MEM, "out of memory");
+    for (;;) {
+        if (pos >= size) { ok = 1; break; }
+        /* each volume starts with the 7-byte RAR 4 marker */
+        for (int i = 0; i < nparts; i++)
+            if (vf_part_start(vf, i) == pos && i != part) {
+                uint8_t sig[7];
+                part = i;
+                if (!vf_read_at(vf, sig, 7, pos) || memcmp(sig, "Rar!\x1a\x07\x00", 7)) {
+                    fail(code, err, errn, ZIPX_BAD, "a volume is not a RAR 4 archive");
+                    goto out;
+                }
+                pos += 7;
+                if (pos >= size) { ok = 1; goto out; }
+            }
+        if (pos + 7 > size || !vf_read_at(vf, buf, 7, pos)) {
+            fail(code, err, errn, ZIPX_BAD, "the RAR archive is cut short");
+            goto out;
+        }
+        unsigned htype = buf[2], hflags = r4_u16(buf + 3);
+        size_t hlen = r4_u16(buf + 5);
+        if (hlen < 7 || hlen > HDR_MAX) {
+            fail(code, err, errn, ZIPX_BAD, "a RAR header is damaged");
+            goto out;
+        }
+        if (pos + (long long)hlen > size || !vf_read_at(vf, buf, hlen, pos)) {
+            fail(code, err, errn, ZIPX_BAD, "the RAR archive is cut short");
+            goto out;
+        }
+        long long block_end = pos + (long long)hlen, data = 0;
+        if ((htype == 0x74 || htype == 0x7a || (hflags & 0x8000)) && hlen >= 11)
+            data = (long long)r4_u32(buf + 7); /* ADD_SIZE: data follows the header */
+        if (data > size - block_end) {
+            fail(code, err, errn, ZIPX_BAD, "the RAR archive is cut short");
+            goto out;
+        }
+        if (htype == 0x73) { /* the archive header */
+            if (hflags & 0x0080) { /* whole-archive (header) encryption */
+                fail(code, err, errn, ZIPX_UNSUPPORTED, "encrypted RAR 4 archives are not supported yet");
+                goto out;
+            }
+            pos = block_end + data;
+            continue;
+        }
+        if (htype == 0x7b) { /* end of the archive */
+            if (hflags & 0x0001) { /* another volume follows */
+                long long next = part + 1 < nparts ? vf_part_start(vf, part + 1) : -1;
+                if (next < 0) {
+                    char m[200];
+                    snprintf(m, sizeof(m), "the archive goes on after volume %d, but only %d volume(s) were found next to it", part + 1, nparts);
+                    fail(code, err, errn, ZIPX_MISSING, m);
+                    goto out;
+                }
+                pos = next;
+                continue;
+            }
+            pos = block_end + data;
+            continue;
+        }
+        if (htype != 0x74) { /* comments, sub blocks, anything unknown: skipped with their data */
+            pos = block_end + data;
+            continue;
+        }
+        /* ---- a file ---- */
+        if (hlen < 32) {
+            fail(code, err, errn, ZIPX_BAD, "a RAR header is damaged");
+            goto out;
+        }
+        {
+            unsigned ff = hflags;
+            uint64_t upack = r4_u32(buf + 7), uunp = r4_u32(buf + 11);
+            uint32_t fcrc = r4_u32(buf + 16);
+            unsigned unpver = buf[24], method = buf[25];
+            unsigned namesz = r4_u16(buf + 26);
+            size_t off = 32;
+            if (ff & 0x100) { /* 64-bit sizes */
+                if (hlen < 40) {
+                    fail(code, err, errn, ZIPX_BAD, "a RAR header is damaged");
+                    goto out;
+                }
+                upack |= (uint64_t)r4_u32(buf + 32) << 32;
+                uunp |= (uint64_t)r4_u32(buf + 36) << 32;
+                off = 40;
+            }
+            if (namesz > hlen - off) {
+                fail(code, err, errn, ZIPX_BAD, "a RAR header is damaged");
+                goto out;
+            }
+            if (upack > (uint64_t)(size - block_end)) {
+                fail(code, err, errn, ZIPX_BAD, "the RAR archive is cut short");
+                goto out;
+            }
+            goes_on = (ff & 0x02) != 0;
+            /* a unicode name (flag 0x200) follows a NUL: keep the plain name before it */
+            size_t nl = namesz;
+            for (size_t k = 0; k < namesz; k++)
+                if (buf[off + k] == 0) { nl = k; break; }
+            int is_dir = (ff & 0xE0) == 0xE0;
+            if ((ff & 0x01) && r->ne == 0) {
+                fail(code, err, errn, ZIPX_MISSING, "the first volume of the archive is missing");
+                goto out;
+            }
+            if (ff & 0x01) { /* the file goes on from the volume before: a new piece of the last entry */
+                rent_t *last = &r->e[r->ne - 1];
+                seg_t *ns = realloc(last->seg, (size_t)(last->nseg + 1) * sizeof(seg_t));
+                if (!ns) {
+                    fail(code, err, errn, ZIPX_MEM, "out of memory");
+                    goto out;
+                }
+                last->seg = ns;
+                memset(&ns[last->nseg], 0, sizeof(seg_t));
+                ns[last->nseg].off = block_end;
+                ns[last->nseg].len = (long long)upack;
+                last->nseg++;
+                /* 01/01/2027, seen in the volumes of Hitman 2: each header before the last holds the CRC of its own piece; the
+                 * one of the whole file is in the last piece's */
+                last->crc = fcrc;
+                pos = block_end + (long long)upack;
+                continue;
+            }
+            rent_t e;
+            memset(&e, 0, sizeof(e));
+            e.rar4 = 1;
+            e.name = malloc(nl + 1);
+            if (!e.name) {
+                fail(code, err, errn, ZIPX_MEM, "out of memory");
+                goto out;
+            }
+            memcpy(e.name, buf + off, nl);
+            e.name[nl] = 0;
+            for (char *c = e.name; *c; c++) if (*c == '\\') *c = '/'; /* RAR 4 writes folders as a\b */
+            e.dir = is_dir;
+            e.usize = uunp;
+            e.crc = fcrc;
+            e.crc_def = 1;
+            e.ver = unpver;                     /* 15..29 for RAR 4: tells rar_extract it is the old format */
+            e.method = method == 0x30 ? 0 : 1;  /* 0 = stored (shared raw path); non-0 = compressed (not read yet) */
+            if (ff & 0x04) e.enc = 1;           /* a password file: not read yet */
+            e.seg = malloc(sizeof(seg_t));
+            if (!e.seg) {
+                fail(code, err, errn, ZIPX_MEM, "out of memory");
+                goto out;
+            }
+            memset(&e.seg[0], 0, sizeof(seg_t));
+            e.seg[0].off = block_end;
+            e.seg[0].len = (long long)upack;
+            e.nseg = 1;
+            if (!add_entry(r, &e)) {
+                rent_free(&e);
+                fail(code, err, errn, ZIPX_MEM, "out of memory");
+                goto out;
+            }
+            pos = block_end + (long long)upack;
+        }
+    }
+out:
+    if (ok && goes_on) { /* older archives have no end block to say it */
+        char m[200];
+        snprintf(m, sizeof(m), "the archive goes on after volume %d, but only %d volume(s) were found next to it", nparts, nparts);
+        fail(code, err, errn, ZIPX_MISSING, m);
+        ok = 0;
+    }
+    big_free(buf);
+    return ok;
+}
+
 /* ---- the packed data of an entry: its segments, one after the other, and decrypted ---- */
 
 typedef struct {
@@ -1222,13 +1406,16 @@ arcx_t *rar_open(vfile_t *vf, const char *path, const char *password, int *code,
     }
     r->a.ops = &rar_ops;
     snprintf(r->a.password, sizeof(r->a.password), "%s", password ? password : "");
-    if (!vf_read_at(vf, sig, 8, 0) || memcmp(sig, "Rar!\x1a\x07\x01\x00", 8)) {
+    int is4 = 0;
+    if (!vf_read_at(vf, sig, 8, 0) ||
+        (memcmp(sig, "Rar!\x1a\x07\x01\x00", 8) && memcmp(sig, "Rar!\x1a\x07\x00", 7))) {
         vf_close(vf);
         free(r);
         *code = ZIPX_UNSUPPORTED;
-        arcx_say(err, errn, memcmp(sig, "Rar!\x1a\x07\x00", 7) ? "this is not a RAR archive" : "RAR 4 archives (the older format) are not supported yet");
+        arcx_say(err, errn, "this is not a RAR archive");
         return NULL;
     }
+    if (memcmp(sig, "Rar!\x1a\x07\x01\x00", 8)) is4 = 1; /* the older RAR 4 format: stored files only, see walk4 */
     /* the volumes of the set, if it is one */
     if (vf_parts(vf) == 1) {
         int n = 0;
@@ -1252,7 +1439,7 @@ arcx_t *rar_open(vfile_t *vf, const char *path, const char *password, int *code,
     }
     r->a.vf = vf;
     r->idx = -1;
-    if (!walk(r, password, code, err, errn)) {
+    if (!(is4 ? walk4 : walk)(r, password, code, err, errn)) {
         rar_close(&r->a);
         return NULL;
     }
@@ -1337,6 +1524,14 @@ static int rar_extract(arcx_t *a, zipx_sink_t sink, void *ctx, char *err, size_t
     uint32_t crc = 0;
     r->pending = 0;
     if (e->dir || e->link) return ZIPX_OK;
+    if (e->rar4 && e->enc) {
+        arcx_say(err, errn, "encrypted RAR 4 archives are not supported yet");
+        return ZIPX_UNSUPPORTED;
+    }
+    if (e->rar4 && e->method != 0) {
+        arcx_say(err, errn, "compressed RAR 4 archives are not supported yet (only stored RAR 4 is read)");
+        return ZIPX_UNSUPPORTED;
+    }
     if (e->usize == 0 && e->method == 0 && !e->unk) {
         if (packed_size(e) == 0) return ZIPX_OK;
         arcx_say(err, errn, "a RAR header is damaged"); /* data, but a size of 0: never a silent "done" */

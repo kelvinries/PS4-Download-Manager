@@ -1,0 +1,19 @@
+<script>/* the intro, painted on one picture: what intro.html does with the page's own elements */
+async function filme(j,g,gl,manda){const E=i=>document.getElementById(i),[A,B]=TX[j],m=B.match(/^(.*?)<b>(.*?)<\/b>(.*)$/);window.SO=false;window.CEUT=null;
+await Promise.all(["500 30px","600 36px","700 30px","800 112px"].map(f=>document.fonts.load("italic "+f+" Saira")));
+const el=(id,x,y,w,h,f)=>{const s=getComputedStyle(E(id)),o=+s.opacity;if(o<=.002)return;const M=new DOMMatrix(s.transform),O=s.transformOrigin.split(" ").map(parseFloat);g.save();g.globalAlpha=o;g.translate(x+O[0],y+O[1]);g.transform(M.a,M.b,M.c,M.d,M.e,M.f);g.translate(-O[0],-O[1]);f(w,h);g.restore()};
+const rad=(cx,cy,rx,ry,st,w,h)=>{g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.translate(cx,cy);g.scale(rx,ry);const q=g.createRadialGradient(0,0,0,0,0,1);for(const[a,c]of st)q.addColorStop(a,c);g.fillStyle=q;g.fillRect(-9,-9,18,18);g.restore()};
+const txt=(s,x,y,f,c,sh)=>{g.font="italic "+f+" Saira";g.fillStyle=c;g.textBaseline="alphabetic";g.shadowColor=sh?"rgba(40,14,4,.6)":"transparent";g.shadowBlur=sh||0;g.shadowOffsetY=sh?4:0;g.fillText(s,x,y);g.shadowColor="transparent";return g.measureText(s).width};
+const N=NN||180;for(let i=0;i<N;i++){const t=i*(NN?180/NN:1)/30;QUADRO(t);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle="#07030a";g.fillRect(0,0,1920,1080);g.imageSmoothingQuality="high";const C=new DOMMatrix(getComputedStyle(E("cam")).transform);g.setTransform(C);g.drawImage(gl,0,0);g.setTransform(1,0,0,1,0,0);
+el("som",0,0,1100,860,(w,h)=>rad(w/2,h/2,w/2,h/2,[[0,"rgba(30,12,14,.72)"],[.5,"rgba(30,12,14,.4)"],[1,"rgba(30,12,14,0)"]],w,h));
+el("luz",0,0,1920,1080,(w,h)=>rad(w*.58,h*.48,1500,1100,[[0,"#fff"],[.3,"#ffe9a8"],[.62,"rgba(255,190,70,.75)"],[1,"rgba(255,150,40,.35)"]],w,h));
+el("onda",1110,560,900,900,(w,h)=>rad(450,450,450,450,[[0,"rgba(255,196,70,0)"],[.62,"rgba(255,196,70,0)"],[.8,"rgba(255,196,70,.35)"],[.9,"rgba(255,244,200,.95)"],[.93,"rgba(255,206,90,.5)"],[1,"rgba(255,206,90,0)"]],w,h));
+const ba=(w,h,c)=>{const q=g.createLinearGradient(0,0,w,0);c.forEach(([a,k])=>q.addColorStop(a,k));g.fillStyle=q;g.beginPath();g.roundRect(0,0,w,h,9);g.fill()};
+[124,224,324].forEach((y,k)=>el("r"+k,0,y,900,10,(w,h)=>{g.shadowColor="rgba(255,190,60,.8)";g.shadowBlur=26;ba(w,h,[[0,"rgba(255,197,58,0)"],[.6,"#ffc53a"],[1,"#fff"]]);g.shadowColor="transparent"}));
+["PS4","Download","Manager"].forEach((s,k)=>el("t"+k,92,70+100*k,500,112,()=>{g.letterSpacing="-3.36px";txt(s,0,95,"800 112px",k?"#fff":"#ffdc5e",26);g.letterSpacing="0px"}));
+el("s",96,958,800,45,()=>txt(A,0,36,"600 36px","#fff"));
+g.font="italic 500 30px Saira";const a=g.measureText(m[1]).width,c=g.measureText(m[3]).width;g.font="italic 700 30px Saira";const b=g.measureText(m[2]).width;
+el("c",1824-a-b-c,962,a+b+c,38,()=>{txt(m[1],0,30,"500 30px","#ffe9c4");txt(m[2],a,30,"700 30px","#fff");txt(m[3],a+b,30,"500 30px","#ffe9c4")});
+el("l",96,1018,1728,8,(w,h)=>{g.fillStyle="rgba(255,255,255,.16)";g.beginPath();g.roundRect(0,0,w,h,9);g.fill();const k=new DOMMatrix(getComputedStyle(E("lb")).transform).a;g.shadowColor="#ff9a1f";g.shadowBlur=16;ba(Math.max(9,w*k),h,[[0,"#ff8a1e"],[.8,"#ffd24a"],[1,"#fff"]]);g.shadowColor="transparent"});
+const p=+E("preto").style.opacity;if(p>.002){g.globalAlpha=p;g.fillStyle="#07030a";g.fillRect(0,0,1920,1080);g.globalAlpha=1}
+await manda(j)}}</script>

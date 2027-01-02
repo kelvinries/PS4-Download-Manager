@@ -63,6 +63,7 @@ want "after they end, a new one is taken" "$(put "$T/n.txt" "$D" "again.txt" | f
 kill $APP; sleep 0.5
 
 # with the code on, the upload needs it too
+echo '{"guard":true,"guard_v":2}' > "$T/home/ps4dm/settings.json" # off by default since 0.0.159
 PS4DM_TEST_PIN=4321 PS4DM_HOME="$T/home" "$BIN" >"$T/app.log" 2>&1 & APP=$!; sleep 2
 want "without the code: 401" "$(curl -s -o /dev/null -w '%{http_code}' -T "$T/n.txt" "$U/api/upload?dir=$D&name=c.txt")" 401
 want "with the code: taken" "$(curl -s -u :4321 -T "$T/n.txt" "$U/api/upload?dir=$D&name=c.txt" | field "d['ok']")" True
